@@ -33,6 +33,7 @@ const { corridorStatusFromFeed, tallyExitStatuses } = requireFe("../../../Front-
 const { FALLBACK_EXITS } = requireFe("../../../Front-End-Dashboard/lib/nlex-exits.ts");
 import { readSource, declaration } from "../support/source-extract.js";
 import { nlexStreetSql } from "../../src/utils/nlex-street.js";
+import { WARMER_KEY } from "../../src/middleware/route-cache.js";
 
 const T = { timeout: 300_000 };
 before(start);
@@ -41,7 +42,9 @@ after(async () => { await stop(); await closeAll(); });
 test("TC-IT-11: Total CO2 (Modeled), Q1 2024, equals SUM over gold.fact_emissions_hourly", T, async (t) => {
   const why = await dbUnavailable();
   if (why) return t.skip(why);
-  const r = await get(`/api/emissions/analytics?from=2024-01-01&to=2024-03-31`);
+  // Emissions is TCC operator / Data analyst only since 30 Nov 2026; this test checks the number, not the role, so it
+  // reads as the in-process server's own warmer does (the app runs here, so its boot key is this process's).
+  const r = await get(`/api/emissions/analytics?from=2024-01-01&to=2024-03-31`, { "x-cache-warmer": WARMER_KEY });
   assert.equal(r.status, 200, `HTTP ${r.status}: ${JSON.stringify(r.body).slice(0, 300)}`);
   const [s] = await q(`SELECT ROUND(SUM(co2_tonnes)::numeric, 1)::float AS t, (SUM(co2_tonnes) * 1000)::float AS kg
                          FROM gold.fact_emissions_hourly WHERE date BETWEEN '2024-01-01' AND '2024-03-31'`);

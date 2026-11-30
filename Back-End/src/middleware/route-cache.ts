@@ -1,5 +1,22 @@
 import type { Request, Response, NextFunction } from "express";
+import { randomBytes, timingSafeEqual } from "node:crypto";
 import { bypassScope } from "../utils/ttl-cache.js";
+
+/* The server's own warmer and refresher prove who they are with a key made fresh at every boot and never sent
+   anywhere but this machine (30 Nov 2026, role-based access). Since Emissions became TCC operator and Data analyst
+   only, its records are read behind a role check (middleware/role-gate.ts); the warmer has no account, and this key
+   is how the gate knows a token-less refill came from here and not from a caller who only set x-cache-bypass. */
+export const WARMER_KEY = randomBytes(24).toString("hex");
+const WARMER_KEY_BUF = Buffer.from(WARMER_KEY);
+const LOOPBACK = ["127.0.0.1", "::1", "::ffff:127.0.0.1"];
+
+/** True for a request from this server's own warmer or refresher: from this machine and carrying the boot key. */
+export function isWarmerRequest(req: Request): boolean {
+  if (!LOOPBACK.includes(req.socket.remoteAddress ?? "")) return false;
+  const h = req.headers["x-cache-warmer"];
+  if (typeof h !== "string" || h.length !== WARMER_KEY.length) return false;
+  return timingSafeEqual(Buffer.from(h), WARMER_KEY_BUF);
+}
 
 /* Route-level cache for GET JSON responses.
  *
@@ -20,7 +37,9 @@ import { bypassScope } from "../utils/ttl-cache.js";
  *     PATCH to /maintenance/:id/status is followed by a fresh list. A
  *     published upload or undo refreshes everything.
  *   - Only 200 JSON bodies are stored; errors and 401s pass through untouched,
- *     and so does anything a route behind authenticateToken answers.
+ *     and so does anything a route behind authenticateToken answers -- except
+ *     a role-gated record (middleware/role-gate.ts), which is the same for
+ *     every allowed role and is checked before this layer serves it.
  *   - x-cache-bypass: 1 skips the cache and refills it (the refresher and the
  *     warmer use it).
  */
@@ -38,8 +57,9 @@ const refreshing = new Set<string>();
  * an authorization bypass through the cache rather than around the middleware.
  * The 10-minute default TTL applied to most of these.
  *
- * Only the protected members of each group are listed. /emissions/analytics is public by design and keeps its
- * caching. /audit-log/list and /summary are signed-in only now (data analyst); they are not listed, but
+ * Only the protected members of each group are listed. /emissions/analytics, /forecast, /prescriptive and /fleet-mix
+ * are TCC operator and Data analyst only since 30 Nov 2026 but keep their caching: middleware/role-gate.ts checks the
+ * caller's role BEFORE this layer, so an answer stored here is only ever served to an allowed role. /audit-log/list and /summary are signed-in only now (data analyst); they are not listed, but
  * authenticateToken marks their answers and a marked answer is never stored (below), so no one is served
  * another reader's audit log (checked 24 Nov 2026, ZAP review).
  */
@@ -178,7 +198,7 @@ export function setSelfBase(base: string): void { selfBase = base; }
 function refreshInBackground(url: string): void {
   if (!selfBase || refreshing.has(url)) return;
   refreshing.add(url);
-  fetch(`${selfBase}${url}`, { headers: { "x-cache-bypass": "1" } })
+  fetch(`${selfBase}${url}`, { headers: { "x-cache-bypass": "1", "x-cache-warmer": WARMER_KEY } })
     .catch(() => undefined)
     .finally(() => refreshing.delete(url));
 }
@@ -241,7 +261,7 @@ export function routeCache(req: Request, res: Response, next: NextFunction): voi
 
   // Only the server's own warmer and refresher send this, from this machine. From anyone else it would let a
   // stranger force every heavy query to rerun on the shared database at will (2 Nov 2026), so it is ignored.
-  const fromHere = ["127.0.0.1", "::1", "::ffff:127.0.0.1"].includes(req.socket.remoteAddress ?? "");
+  const fromHere = LOOPBACK.includes(req.socket.remoteAddress ?? "");
   const bypass = req.headers["x-cache-bypass"] === "1" && fromHere;
   if (!bypass) {
     if (lastRead.size >= MAX_ENTRIES && !lastRead.has(url)) lastRead.delete(lastRead.keys().next().value as string);
@@ -301,10 +321,12 @@ function runHandler(res: Response, next: NextFunction, url: string, bypass: bool
   const originalJson = res.json.bind(res);
   const startedUnder = generationOf(url);
   res.json = ((body: unknown) => {
-    // authRequired: authenticateToken let this through, so the answer depends on who asked.
+    // authRequired: authenticateToken let this through, so the answer depends on who asked -- unless sharedAnswer:
+    // the role gate passed it, ahead of this layer, and the answer is the same for every role it lets in.
     // startedUnder: a write to this group since the handler began makes this answer stale.
     // noStore: the route answered, but with something incomplete it does not want kept (17 Oct 2026).
-    if (res.statusCode === 200 && !res.locals.authRequired && !res.locals.noStore && generationOf(url) === startedUnder) {
+    const shareable = !res.locals.authRequired || res.locals.sharedAnswer === true;
+    if (res.statusCode === 200 && shareable && !res.locals.noStore && generationOf(url) === startedUnder) {
       // Bounded: every new query string used to add a 3-hour entry with no limit (security audit #7). The oldest
       // entry goes first; Map keeps insertion order.
       if (store.size >= MAX_ENTRIES && !store.has(url)) store.delete(store.keys().next().value as string);

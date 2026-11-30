@@ -1,7 +1,7 @@
 import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { verifyDbConnection } from "./config/db.js";
-import { lastReadAt, setSelfBase } from "./middleware/route-cache.js";
+import { lastReadAt, setSelfBase, WARMER_KEY } from "./middleware/route-cache.js";
 
 /* A rejected promise that escapes a handler must not take the API down.
  *
@@ -52,7 +52,7 @@ function startCacheWarmer(): void {
   const base = `http://127.0.0.1:${env.PORT}/api`;
   // x-cache-bypass makes the warmer refill the entry rather than read it.
   const warm = (path: string) =>
-    fetch(`${base}${path}`, { headers: { "x-cache-bypass": "1" } }).catch(() => undefined);
+    fetch(`${base}${path}`, { headers: { "x-cache-bypass": "1", "x-cache-warmer": WARMER_KEY } }).catch(() => undefined);
 
   /* Interval sits inside the TTL the route cache assigns (30 s live, 10 min
      otherwise). The list is every route that measured over ~1 s: the first

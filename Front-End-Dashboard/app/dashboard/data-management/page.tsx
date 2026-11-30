@@ -7,6 +7,8 @@ import StateNote from "../../../components/stage/StateNote";
 import InfoTooltip from "../../../components/dashboard/InfoTooltip";
 import { apiFetch, BACKEND } from "../../../lib/api";
 import { SERVER_UNREACHABLE } from "../../../lib/server-status";
+import { canUploadData } from "../../../lib/auth-access";
+import { useServerRole } from "../../../lib/use-server-role";
 
 
 type PipelineGateLog = {
@@ -488,6 +490,10 @@ function Pager({ page, total, onPage, label }: { page: number; total: number; on
 const groupReason = (r: string) => (/^no new data since it was last trained$/i.test(r.trim()) ? "No new data since the last training" : r);
 
 export default function DataManagementPage() {
+  /* Every role may open this page (30 Nov 2026, role-based access); loading, publishing and undoing are the Data
+     analyst's (lib/auth-access DATA_WRITE_ROLES, and the API refuses the others). The rest read the history, the data
+     freshness and the retrain schedule. Until the server has said, the API decides. */
+  const canUpload = canUploadData(useServerRole());
   const [fileName, setFileName] = useState("");
   const [loading, setLoading] = useState<Mode | null>(null);
   const [elapsed, setElapsed] = useState(0);
@@ -713,7 +719,14 @@ export default function DataManagementPage() {
         icon={Brain}
         title="Data Management"
         subtitle="Upload datasets into the AWS database"
-        actions={backendDown ? <span className="pill red">Backend offline</span> : <span className="pill blue">ETL Pipeline Ready</span>}
+        actions={
+          <>
+            {!canUpload && (
+              <span className="pill blue" title="View only: your role can't change this. Uploading, publishing and undoing data is for Data Analysts.">View only for your role</span>
+            )}
+            {backendDown ? <span className="pill red">Backend offline</span> : <span className="pill blue">ETL Pipeline Ready</span>}
+          </>
+        }
       />
 
       {backendDown && (
@@ -729,7 +742,11 @@ export default function DataManagementPage() {
         </section>
       )}
 
-      <article className="upload-zone">
+      {!canUpload && (
+        <p className="muted" style={{ marginTop: 14 }}>View only: your role can&apos;t change this. Uploading, publishing and undoing data is for Data Analysts.</p>
+      )}
+
+      {canUpload && <article className="upload-zone">
         {/* Was a literal "?" - a placeholder glyph that shipped. The drop
             target's only picture said "I do not know what this is". */}
         <div className="upload-icon"><UploadCloud size={30} strokeWidth={2} aria-hidden="true" /></div>
@@ -753,9 +770,9 @@ export default function DataManagementPage() {
             {loading === "check" ? "Checking" : "Loading"} {fileName}: {elapsed} s (a year of hourly toll data takes 1–2 min)
           </small>
         )}
-      </article>
+      </article>}
 
-      {pendingFile && (
+      {canUpload && pendingFile && (
         <div
           className="ds-modal-backdrop"
           role="presentation"
@@ -816,7 +833,7 @@ export default function DataManagementPage() {
         </div>
       )}
 
-      {undoTarget && (
+      {canUpload && undoTarget && (
         <div
           className="ds-modal-backdrop"
           role="presentation"
@@ -1109,7 +1126,7 @@ export default function DataManagementPage() {
                     <td style={{ textAlign: "right", fontVariantNumeric: "tabular-nums" }}>{n(u.processed_records)}</td>
                     <td className="muted" style={{ whiteSpace: "nowrap" }}>{when(u.uploaded_at)}</td>
                     <td style={{ textAlign: "right" }}>
-                      {(u.undo === "available" || u.undo === "blocked") && (
+                      {canUpload && (u.undo === "available" || u.undo === "blocked") && (
                         <button
                           type="button"
                           className="btn-muted"

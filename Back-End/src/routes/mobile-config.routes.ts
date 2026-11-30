@@ -12,6 +12,8 @@ router.get("/", asyncHandler(readMobileConfig));
 // Saving puts words on drivers' phones, so it takes a signed-in user (31 Oct 2026). It was open to anyone who could
 // reach the API, and the audit entry named whoever the caller claimed to be. Every role may open the Mobile App page; only the two below may save.
 // Write access as Chapter 3's access table gives it: Data Analyst and TCC Operator (fix list A23, 2 Nov 2026).
-router.put("/", authenticateToken, authorizeRoles(["data-analyst", "tcc-operator"]), asyncHandler(writeMobileConfig));
+/* TCC operator only (30 Nov 2026, role-based access): the TCC issues what drivers are told. The Data analyst and the
+   Incident operator see the control center read-only. */
+router.put("/", authenticateToken, authorizeRoles(["tcc-operator"]), asyncHandler(writeMobileConfig));
 
 export default router;

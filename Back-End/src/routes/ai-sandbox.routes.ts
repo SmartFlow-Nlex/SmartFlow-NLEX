@@ -12,7 +12,8 @@ const router = Router();
  * sandbox now sends one (lib/api.ts apiFetch). The status check stays open: it says only whether the parser is set up.
  */
 router.get("/command/status", asyncHandler(commandStatus));
-router.post("/command", authenticateToken, authorizeRoles(["data-analyst", "tcc-operator"]), aiLimiter, asyncHandler(parseSandboxCommand));
+// Every role may use the sandbox and its Command box (30 Nov 2026, role-based access); still signed in, still limited.
+router.post("/command", authenticateToken, authorizeRoles(["data-analyst", "tcc-operator", "incident-operator"]), aiLimiter, asyncHandler(parseSandboxCommand));
 router.get("/scenario", asyncHandler(scenarioContext));
 
 /* Observed demand. Public for the same reason as the routes above: the

@@ -24,9 +24,10 @@ const router = Router();
 // GET /api/maintenance/list — public: consumed by the mobile application
 router.get("/list", asyncHandler(listSchedules));
 
-// Everything below changes a schedule and requires an authenticated operator.
+// Everything below changes a schedule: the TCC operator only (30 Nov 2026, role-based access). Scheduling roadworks
+// and closures is an operations decision; the Data analyst and the Incident operator see the page read-only.
 router.use(authenticateToken);
-router.use(authorizeRoles(["data-analyst", "tcc-operator"]));
+router.use(authorizeRoles(["tcc-operator"]));
 
 router.post("/schedule", asyncHandler(createSchedule));
 router.put("/:id", asyncHandler(updateSchedule));

@@ -39,7 +39,7 @@ import PageHeader from "../../../components/dashboard/PageHeader";
 import { apiFetch } from "../../../lib/api";
 import StateNote from "../../../components/stage/StateNote";
 import { failureText, SERVER_UNREACHABLE } from "../../../lib/server-status";
-import { canWriteOps } from "../../../lib/auth-access";
+import { canWriteMobile } from "../../../lib/auth-access";
 import { useServerRole } from "../../../lib/use-server-role";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
@@ -192,9 +192,9 @@ export default function MobileControlPage() {
   const [flash, setFlash] = useState<string | null>(null);
   const [open, setOpen] = useState<TabKey | null>("dashboard");
   const [previewTab, setPreviewTab] = useState<TabKey>("dashboard");
-  /* Saving is for the roles the API allows (lib/auth-access OPS_WRITE_ROLES, 21 Nov 2026); the others see the
-     settings with the switches and advisory editor locked. Until the server has said, the API decides. */
-  const readOnly = !canWriteOps(useServerRole());
+  /* Saving is for the role the API allows: the TCC operator (lib/auth-access MOBILE_WRITE_ROLES, 30 Nov 2026); the
+     others see the settings with the switches and advisory editor locked. Until the server has said, the API decides. */
+  const readOnly = !canWriteMobile(useServerRole());
 
   /* Which ends of the tab list have content beyond them.
    *
@@ -342,7 +342,7 @@ export default function MobileControlPage() {
   // disabled and says why, rather than letting the operator find out from a red
   // banner after pressing Save.
   const blockedReason = useMemo(() => {
-    if (readOnly) return "View only: publishing to the app is for Data Analysts and TCC Operators.";
+    if (readOnly) return "View only: your role can't change this. Publishing to the app is for TCC Operators.";
     if (draft.advisories.some((a) => a.active && a.message.trim().length < MIN_MESSAGE)) {
       return `A published advisory needs at least ${MIN_MESSAGE} characters.`;
     }
@@ -402,7 +402,7 @@ export default function MobileControlPage() {
         actions={
           <>
             {readOnly && (
-              <span className="pill blue" title="Changing what the app shows is for Data Analysts and TCC Operators.">View only for your role</span>
+              <span className="pill blue" title="View only: your role can't change this. Changing what the app shows is for TCC Operators.">View only for your role</span>
             )}
             <button className="btn-muted" onClick={() => void load()} disabled={loading || saving}>
               <RotateCcw size={14} aria-hidden="true" /> Reload

@@ -14,6 +14,8 @@ import {
   ChartColumn, FileText, Gauge, Info, Lightbulb, MapPin, Megaphone, ShieldCheck, Target, Ticket, TrendingUp, Trophy, Users,
 } from "lucide-react";
 import { fmtKm } from "../../lib/km-post";
+import { canPublishToMobile } from "../../lib/auth-access";
+import { useServerRole } from "../../lib/use-server-role";
 import InfoTooltip from "./InfoTooltip";
 import StateNote from "../stage/StateNote";
 import { SourceBadge, ForecastAge } from "./prescriptiveShell";
@@ -747,6 +749,8 @@ function hoursSummary(hours: HourPt[], cut: number | null, at: (h: number) => st
 const CONGESTION_AUTO_RETRIES = 6;
 const CONGESTION_RETRY_MS = 15_000;
 export function CongestionResponsePanel() {
+  // Publishing to drivers is the TCC operator's (30 Nov 2026, role-based access); the others copy the advisory.
+  const mayPublish = canPublishToMobile(useServerRole());
   const [showMonitor, setShowMonitor] = useState(false);
   const [allAct, setAllAct] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -911,7 +915,7 @@ export function CongestionResponsePanel() {
                   <button type="button" className="nct-pill-btn" onClick={copyAdvisory} aria-live="polite">
                     {copied ? "Copied" : "Copy advisory"}
                   </button>
-                  <a className="nct-pill-btn is-on" href="/dashboard/mobile">Publish in Mobile App</a>
+                  {mayPublish && <a className="nct-pill-btn is-on" href="/dashboard/mobile">Publish in Mobile App</a>}
                 </div>
               </div>
             )}

@@ -14,6 +14,9 @@
  *      generator's minimum n) and the generator has no built-in data path.
  */
 import { readFileSync } from "node:fs";
+import { planFacilities } from "../facilityLayout";
+import { FALLBACK_EXITS } from "../../../../lib/nlex-exits";
+import { NLEX_BRIDGES } from "../../../../lib/nlex-bridges";
 import calibrationJson from "./calibration.json";
 import { CLASS_META, TrafficSim, type Interventions, type Metrics } from "../simulation";
 import { combineBaselines, combineMetrics, flowWeightedSpeed } from "../bothMetrics";
@@ -2353,6 +2356,48 @@ check(
     tileTags,
   );
   check("page: density is not drawn as a tile (it has no corridor total; removed from the strip 24 Nov 2026)", !/label="Density"/.test(pageSource));
+  // Mainline toll plazas and bridges (29 Nov 2026, the user drove the corridor): a plaza NLEX passes THROUGH is drawn
+  // across the road at every stretch it is in, and the bridges come from OpenStreetMap on the corridor km scale.
+  {
+    const plan = (dir: "NB" | "SB", a: number, b: number) =>
+      planFacilities({ direction: dir, fromKm: a, toKm: b, segLengthM: Math.round((b - a) * 1000), laneCount: 3, exits: FALLBACK_EXITS, stations: [],
+        flowAt: () => null, peakAt: () => null, mainlineAt: () => null, fallbackHourly: () => null, hour: 8, inflow: 3000 }).facilities
+        .filter((f) => f.kind === "barrier");
+    const boc = plan("SB", 26.9, 27.5);
+    check("plazas: Bocaue southbound is drawn ACROSS the road in the default 600 m view (it used to fall back to its side entry plaza)",
+      boc.length === 1 && boc[0].booths >= 20, boc.map((f) => `${f.name} ${f.booths}`).join(", "));
+    const bal = plan("NB", 12.0, 12.6);
+    check("plazas: Balintawak northbound, where NLEX begins, is a barrier across the road, paid", bal.length === 1 && bal[0].tollMode === "pay");
+    check("plazas: Balintawak southbound has no barrier (OpenStreetMap maps none; the open-system exit is free)", plan("SB", 12.0, 12.6).length === 0);
+    const inesSB = plan("SB", 87.65, 88.25), inesNB = plan("NB", 87.65, 88.25);
+    check("plazas: Sta. Ines, where NLEX ends, is a barrier both ways: a ticket coming on southbound, the fare going off northbound",
+      inesSB.length === 1 && inesSB[0].tollMode === "ticket" && inesNB.length === 1 && inesNB[0].tollMode === "pay");
+    check("plazas: Bocaue northbound still passes without booths", plan("NB", 26.9, 27.5).length === 0);
+    // Ramps of a plaza that stands off the road are placed where they meet NLEX (29 Nov 2026, "where is the exit from Angeles?").
+    const all = (dir: "NB" | "SB", x: number, y: number) =>
+      planFacilities({ direction: dir, fromKm: x, toKm: y, segLengthM: Math.round((y - x) * 1000), laneCount: 2, exits: FALLBACK_EXITS, stations: [],
+        flowAt: () => null, peakAt: () => null, mainlineAt: () => null, fallbackHourly: () => null, hour: 17, inflow: 2000 }).facilities;
+    check("ramps: a stretch starting AT Angeles (km 81.15-83.05) shows its southbound exit (meets NLEX at km 81.40) and northbound entry (81.18); its one plaza for both ways stands 330 m off the road",
+      all("SB", 81.15, 83.05).some((f) => f.kind === "exit_ramp" && /Angeles/.test(f.name)) && all("NB", 81.15, 83.05).some((f) => f.kind === "entry_ramp" && /Angeles/.test(f.name)));
+    const has = (dir: "NB" | "SB", x: number, y: number, kind: "exit_ramp" | "entry_ramp", name: RegExp) => all(dir, x, y).some((f) => f.kind === kind && name.test(f.name));
+    check("ramps: every exit and entry is placed where its ramp meets NLEX (OpenStreetMap), so a stretch starting or ending at an interchange still shows the ramps inside it (138-placement audit, 29 Nov 2026)",
+      has("SB", 23.73, 25.63, "exit_ramp", /Marilao/) && has("NB", 23.73, 25.63, "exit_ramp", /Marilao/) && has("NB", 30.79, 32.69, "exit_ramp", /Tabang/) &&
+        has("NB", 83.33, 85.23, "exit_ramp", /SCTEX|Sctex/) && has("NB", 12.0, 13.63, "exit_ramp", /Harbor Link/) && has("SB", 15.44, 17.34, "exit_ramp", /Paso de Blas|Paso De Blas/));
+    const can = NLEX_BRIDGES.filter((x) => x.name === "Candaba Viaduct");
+    check("bridges: 24 per carriageway from OpenStreetMap, all inside the corridor, the Candaba Viaduct about 5.2 km at km 46.9-52.2 both ways",
+      NLEX_BRIDGES.filter((x) => x.direction === "NB").length === 24 && NLEX_BRIDGES.filter((x) => x.direction === "SB").length === 24 &&
+        NLEX_BRIDGES.every((x) => x.fromKm >= 12 && x.toKm <= 88.3 && x.toKm > x.fromKm) &&
+        can.length === 2 && can.every((x) => Math.abs(x.fromKm - 46.92) < 0.1 && Math.abs(x.toKm - 52.17) < 0.1 && x.kind === "viaduct"));
+    const dry = NLEX_BRIDGES.filter((x) => x.direction === "NB" && !x.under.some((u) => u.kind === "water"));
+    check("bridges: what passes under each comes from OpenStreetMap; three NB bridges cross no water (the old PNR line at km 33.6, Pulilan Regional Road at km 45.3, a road at km 64.5) and are drawn as ground, not river",
+      dry.length === 3 && dry.some((x) => x.under.some((u) => u.kind === "rail")) && dry.some((x) => x.under.some((u) => u.name === "Pulilan Regional Road")) &&
+        NLEX_BRIDGES.filter((x) => x.direction === "NB").filter((x) => x.under.some((u) => u.kind === "water")).length === 21,
+      dry.map((x) => x.fromKm).join(", "));
+    check("bridges: the verge draws them (water, no trees, parapets) and Both mode opens the median between the decks",
+      /drawBridgesInVerge\(ctx, spans, fromKm, pxPerM, bands, dayFraction, cssW\)/.test(pageSource) &&
+        /if \(spans\.some\(\(sp\) => m \/ 1000 > sp\.fromKm/.test(pageSource) &&
+        /drawMedian\(ctx, cssW, medianTop, MEDIAN_GUTTER_PX, dayFraction, \{ fromKm: marks\.fromKm, toKm: marks\.toKm \}\)/.test(pageSource));
+  }
   // Corridor picker (25 Nov 2026, user request): exits, then a segment inside them, never past MAX_SEG_M; everything on
   // the segment is drawn, so the places list only lists.
   check(
@@ -2369,8 +2414,8 @@ check(
     (pageSource.match(/<KmInput value=\{(fromKm|toKm)\} min=\{routeFromKm\} max=\{routeToKm\}/g) ?? []).length === 2,
   );
   check(
-    "page: the places list shows the segment and frames nothing (route = the segment, no onJunction / onPlace)",
-    /route=\{\{ fromKm, toKm \}\}/.test(pageSource) && !/onJunction=\{/.test(pageSource) && !/onPlace=\{/.test(pageSource),
+    "page: no separate places list (removed 29 Nov 2026): exits, entries, plazas and gas stations on the segment are placed automatically by planFacilities",
+    !/<PlacesList/.test(pageSource) && !/title="On this segment"/.test(pageSource) && /for \(const st of inp\.stations\)/.test(readFileSync(new URL("../facilityLayout.ts", import.meta.url), "utf8")),
   );
   check(
     "page: the corridor totals come from combineMetrics/combineBaselines (one rule set), never re-derived inline",
@@ -2848,7 +2893,7 @@ const roadMarks = (evs: readonly ScenarioEvent[], min: number, owners = NO_OWNER
   check("scene art: water goes under the traffic and scenes, weather over both, labels last", pageSource.indexOf("drawWater(") > -1 && pageSource.indexOf("drawWater(") < pageSource.indexOf("drawScenes(sceneGeom") && pageSource.indexOf("drawScenes(sceneGeom") < pageSource.indexOf("drawWeather(sceneGeom") && pageSource.indexOf("drawWeather(sceneGeom") < pageSource.indexOf("drawScenarioLabels(ctx, scenes"));
   check("rain: the engine's orange speed-zone wash is skipped when the zone is a rain event's (the sign and the rain say it; the orange made the road look brown)", /const rainOwnsZone =/.test(pageSource) && /e\.variant\.family === "rain"/.test(pageSource) && /sim\.interventions\.speedLimitKmh != null && !rainOwnsZone/.test(pageSource));
   check("scene art: a label for a scene that holds lanes sits on the seam just past them (or before, at the road's edge), centred on the stretch — never on top of the water, works or wreck", /if \(hasSceneArt\(m\) && m\.closedLanes\.length > 0\) \{/.test(pageSource) && /const cx = heldStretch === null \? x : g\.xPx\(\(heldStretch\.fromM \+ heldStretch\.toM\) \/ 2\);/.test(pageSource));
-  check("lane reallocation: while a scheme is on, both Lanes sliders reach the zipper limit (a 6-lane carriageway is not shown as 5), and they are the corridor's 5 otherwise", (pageSource.match(/max=\{laneSliderMax\}/g) ?? []).length === 2 && !/max=\{5\}/.test(pageSource) && /zipper === null \? 5 : Math\.max\(5, ASSUMPTIONS\.ZIPPER_LANES\.value\.maxLanes\)/.test(pageSource));
+  check("lanes: no Lanes section or sliders (removed 29 Nov 2026: a widening what-if is outside what this sandbox can show with evidence); the automatic count is in the Corridor summary", !/title="Lanes"/.test(pageSource) && !/Change lanes/.test(pageSource) && /· \$\{lanesSummary\}`\}/.test(pageSource) && /const lanesSummary = /.test(pageSource));
   check("lane reallocation: the shared km axis gets a dark chip behind its numbers while the striped barrier is drawn", /backdrop: zipper !== null/.test(pageSource));
   const resetHookSource = readFileSync(new URL("../useDirectionSim.ts", import.meta.url), "utf8");
   check(

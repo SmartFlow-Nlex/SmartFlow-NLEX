@@ -7,7 +7,8 @@ const router = Router();
 
 // Apply auth middleware to all data-management endpoints
 router.use(authenticateToken);
-router.use(authorizeRoles(["data-analyst"]));
+// Every role may see Data Management (30 Nov 2026, role-based access); loading stays Data analyst only (upload.routes.ts).
+router.use(authorizeRoles(["data-analyst", "tcc-operator", "incident-operator"]));
 
 router.get("/", asyncHandler(dataManagementController));
 

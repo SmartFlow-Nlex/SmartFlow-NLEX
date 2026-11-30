@@ -1385,7 +1385,7 @@ export default function MaintenancePage() {
         subtitle="Scheduled roadworks, closures, and asset upkeep across NLEX"
         actions={
           readOnly ? (
-            <span className="pill blue" title="Scheduling and changing maintenance is for Data Analysts and TCC Operators.">View only for your role</span>
+            <span className="pill blue" title="View only: your role can't change this. Scheduling and changing maintenance is for TCC Operators.">View only for your role</span>
           ) : (
             <button className="btn-primary nc-ops-new" onClick={() => { setFormError(null); setEditId(null); setForm(emptyForm); setFormOpen(true); }}>
               <Plus size={15} aria-hidden="true" /> Schedule Maintenance
@@ -1849,7 +1849,7 @@ export default function MaintenancePage() {
                 and the API answers 409 if asked, but it can still be removed.
                 A role the API refuses writes to sees no actions here at all. */}
             {readOnly ? (
-              <p className="nc-ops-sub">View only: changing a schedule is for Data Analysts and TCC Operators.</p>
+              <p className="nc-ops-sub">View only: your role can&apos;t change this. Changing a schedule is for TCC Operators.</p>
             ) : (
             <div className="nc-ops-actions is-wrap">
               {(detail.status === "scheduled" || detail.status === "in_progress") && (

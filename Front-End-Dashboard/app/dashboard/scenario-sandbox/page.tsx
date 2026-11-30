@@ -4,8 +4,9 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { displayExitName, useNlexExits, type NlexExit } from "../../../lib/nlex-exits";
 import { apiFetch } from "../../../lib/api";
 import { lanesForSegment, laneSources } from "../../../lib/nlex-lanes";
+import { NLEX_BRIDGES } from "../../../lib/nlex-bridges";
 import { fmtKm, fmtKmRange, kmMeasured, kmPost } from "../../../lib/km-post";
-import { ArrowRightLeft, CalendarDays, CircleCheck, Hourglass, OctagonAlert, TriangleAlert, Car, ClipboardCheck, Download, Maximize2, Minimize2, Pause, Play, RefreshCw, RotateCcw, ScanSearch, SlidersHorizontal, FlaskConical, Gauge, Layers, Leaf, MapPin, Route, Siren, TrafficCone, type LucideIcon } from "lucide-react";
+import { ArrowRightLeft, CalendarDays, CircleCheck, Hourglass, OctagonAlert, TriangleAlert, Car, ClipboardCheck, Download, Maximize2, Minimize2, Pause, Play, RefreshCw, RotateCcw, ScanSearch, SlidersHorizontal, FlaskConical, Gauge, Leaf, MapPin, Route, Siren, TrafficCone, type LucideIcon } from "lucide-react";
 import PageHeader from "../../../components/dashboard/PageHeader";
 import ScenarioForecastPanel, { forecastHour, forecastIncidentsAt, forecastScaleAt, useScenarioForecast } from "../../../components/dashboard/ScenarioForecastPanel";
 import ForecastDayPicker from "../../../components/dashboard/ForecastDayPicker";
@@ -40,7 +41,6 @@ import {
 import ScenarioPanel, { TimeField, type DirectionScenarioData, type SkipPlan } from "./components/ScenarioPanel";
 import TrendCharts from "./components/TrendCharts";
 import { recentAverage } from "./trends";
-import PlacesList from "./components/PlacesList";
 import { candidatesFrom, HOTSPOT_FAMILIES, SCENARIO_DRAG_TYPE, SITE_FAMILIES, type Hotspots, type PickResult, type ResolvedPlace, type ScenarioDrop, type SiteOption } from "./components/placement";
 import { defaultOperatorLane, defaultVariant, getTemplate, type FamilyKey, type ScenarioVariant } from "./scenarios/catalogue";
 import { expectedOnStretch, ON_CARRIAGEWAY_SHARE } from "./scenarios/forecastIncidents";
@@ -2936,35 +2936,9 @@ export default function AiSandboxPage() {
   // clearIncidents, toggleLane, addScenarioEvent, removeScenarioEvent, cancelSkip, skipToNextPhase,
   // captureBaseline, interventionSummary and anyIntervention are all useDirectionSim's now — called
   // per direction there, read here as focused.clearIncidents etc. (see the JSX below).
-  const laneOverridden = segmentLanes[focusDirection] != null && focused.laneCount !== segmentLanes[focusDirection];
-  /* Where the lane counts on the road come from: the road itself, the operator's override, a lane
-     reallocation, or an assumption where the lane table has nothing. The sliders stay folded away unless the
-     operator opens them (lanesOpen): the width is a fact about the road, not a setting. */
-  const [lanesOpen, setLanesOpen] = useState(false);
   const laneDirs: readonly Direction[] = activeDirections;
-  const roadLanesText = laneDirs.length > 1
-    ? laneDirs.map((d) => `${d} ${segmentLanes[d] ?? "?"}`).join(" · ")
-    : `${segmentLanes[laneDirs[0]] ?? "?"}`;
-  const lanesBy: "road" | "hand" | "reallocation" | "assumed" =
-    zipper !== null ? "reallocation"
-      : laneDirs.some((d) => segmentLanes[d] != null && byDirection[d].laneCount !== segmentLanes[d]) ? "hand"
-        : laneDirs.some((d) => segmentLanes[d] == null) ? "assumed"
-          : "road";
-  const laneNote =
-    lanesBy === "road"
-      ? `From the road for ${fmtKmRange(fromKm, toKm, 2)} (OpenStreetMap). They follow the stretch on screen.`
-      : lanesBy === "hand"
-        ? `Set by hand. The road here has ${roadLanesText}.`
-        : lanesBy === "reallocation" && zipper !== null
-          ? `${REALLOCATION_NAME} ${zipper.toward} +${zipper.lanes} (in Interventions). The road here has ${roadLanesText}; changing lanes ends it.`
-          : "This stretch is not in the corridor's lane table, so the count shown is assumed. Use Change lanes to set it.";
-  const laneInfo = `Each carriageway's through lanes over the stretch on screen, from the lane tags in OpenStreetMap (© OpenStreetMap contributors), measured per direction between interchanges (lib/nlex-lanes.ts). Where the stretch crosses a change in width, the narrowest is used: that is where queues form. Changing lanes resets the run.${laneProvenance.length ? ` Source: ${laneProvenance.join("; ")}.` : ""}`;
-  const lanesBackToRoad = () => {
-    for (const d of laneDirs) {
-      const n = segmentLanes[d];
-      if (n != null) byDirection[d].setLaneCount(n);
-    }
-  };
+  /** "4 lanes each", or "NB 4 · SB 3" where the carriageways differ: shown in the Corridor row. */
+  const lanesSummary = laneDirs.length > 1 && byDirection[laneDirs[0]].laneCount !== byDirection[laneDirs[1]].laneCount ? laneDirs.map((d) => `${d} ${byDirection[d].laneCount}`).join(" · ") : `${byDirection[laneDirs[0]].laneCount} lanes${laneDirs.length > 1 ? " each" : ""}`;
 
   /* What is on each carriageway's stretch, so the advice names only levers that exist there (19 Nov 2026 audit S24). */
   const roadInView = (d: typeof nb): RoadInView => {
@@ -3900,7 +3874,7 @@ export default function AiSandboxPage() {
             icon={Route}
             openId={railPage}
             onOpen={(x) => setRailPage(x as RailId | null)}
-            summary={`${originExit ? displayExitName(originExit.exit_name) : "?"} → ${destExit ? displayExitName(destExit.exit_name) : "?"} · ${fmtKmRange(fromKm, toKm, 2)}`}
+            summary={`${originExit ? displayExitName(originExit.exit_name) : "?"} → ${destExit ? displayExitName(destExit.exit_name) : "?"} · ${fmtKmRange(fromKm, toKm, 2)} · ${lanesSummary}`}
           >
           {/* Exits first, then the segment between them (25 Nov 2026, user request): one flow, no "Exits | Km range"
               choice. Side by side: two full-width selects stacked cost a whole row of rail height for no gain. */}
@@ -3967,109 +3941,14 @@ export default function AiSandboxPage() {
 
           </RailSection>
 
-          <RailSection
-            title="On this segment"
-            rowInfo="Exits, entries, toll plazas and service areas inside the chosen segment. All of them are drawn in the simulation."
-            id="places"
-            icon={MapPin}
-            openId={railPage}
-            onOpen={(x) => setRailPage(x as RailId | null)}
-            summary={`${focused.facilities.length} drawn · ${focusDirection}`}
-            info="Everything between From km and To km is drawn automatically: exits, entries, toll plazas, barriers and gas stations. To see a different place, move the segment. Between Balintawak and the Bocaue Barrier you pay on entry, so exits there are free."
-          >
-          <div className="sandbox-slider-group" data-places>
-            {/* Its own NB / SB choice, like Add to and Commands apply to: the plazas differ by carriageway. */}
-            {both && <FocusSwitch label="Showing" focus={focusDirection} directions={activeDirections} onFocus={chooseFocus} />}
-            <PlacesList
-              junctions={EXITS}
-              places={focused.places}
-              placesInView={new Set(focused.facilities.map((f) => f.id))}
-              view={{ fromKm, toKm }}
-              route={{ fromKm, toKm }}
-              direction={focusDirection}
-            />
-            <span className="sandbox-slider-hint">
-              All of these are on the road now. Between Balintawak and the Bocaue Barrier you pay on entry, so exits there are free.
-            </span>
-          </div>
-          </RailSection>
+          {/* "On this segment" (the old Access points list) was removed on 29 Nov 2026 at the user's request: exits,
+              entries, toll plazas and gas stations on the segment are all drawn automatically, so a list of them added nothing. */}
 
 
-          <RailSection
-            title="Lanes"
-            rowInfo="How many lanes each carriageway has here, taken from the road; you can change them for a what-if."
-            id="lanes"
-            icon={Layers}
-            openId={railPage}
-            onOpen={(x) => setRailPage(x as RailId | null)}
-            summary={laneDirs.length > 1 && byDirection[laneDirs[0]].laneCount !== byDirection[laneDirs[1]].laneCount ? laneDirs.map((d) => `${d} ${byDirection[d].laneCount}`).join(" · ") : `${byDirection[laneDirs[0]].laneCount} lanes${laneDirs.length > 1 ? " each" : ""}`}
-          >
-          {/* Lanes follow the road: each carriageway's width over the stretch on screen (segmentLanes). Shown as a
-              fact, with the sliders folded away behind "Change lanes" as an override. */}
-          <div className="sandbox-slider-group" data-lanes={lanesBy}>
-            <div className="sandbox-slider-header">
-              <InfoLabel info={laneInfo}>Lanes</InfoLabel>
-              <span className="sandbox-slider-value" style={{ color: lanesBy === "road" ? "var(--color-success)" : "var(--color-warning)" }}>
-                {laneDirs.length > 1 ? laneDirs.map((d) => `${d} ${byDirection[d].laneCount}`).join(" · ") : byDirection[laneDirs[0]].laneCount}
-              </span>
-            </div>
-            <span className="sandbox-slider-hint" data-lanes-note>{laneNote}</span>
-            <div className="sandbox-btn-row">
-              <button className={`btn-muted${lanesOpen ? " active" : ""}`} aria-expanded={lanesOpen} onClick={() => setLanesOpen((o) => !o)}>
-                {lanesOpen ? "Done" : "Change lanes"}
-              </button>
-              {lanesBy === "hand" && (
-                <button className="btn-muted" onClick={lanesBackToRoad} title="Put each carriageway back to the lane count the road has here">
-                  Back to the road&apos;s
-                </button>
-              )}
-            </div>
-          </div>
-          {lanesOpen && (
-          <>
-          <div className="sandbox-slider-group">
-            <div className="sandbox-slider-header">
-              <span className="sandbox-slider-label">{view === "Both" ? `Lanes (${focusDirection})` : "Lanes"}</span>
-              <span className="sandbox-slider-value" style={{ color: laneOverridden ? "var(--color-warning)" : "var(--color-success)" }}>
-                {focused.laneCount}
-              </span>
-            </div>
-            <input
-              type="range"
-              min={2}
-              max={laneSliderMax}
-              step={1}
-              value={focused.laneCount}
-              onChange={(e) => focused.setLaneCount(Number(e.target.value))}
-              className="sandbox-range lanes"
-              style={{ "--range-pct": laneSliderPct(focused.laneCount) } as React.CSSProperties}
-            />
-          </div>
-          {/* Both mode: the other direction's own lane count, independently adjustable — D2.4's "per-direction lane count, defaulting to the same value" (both start from segmentLanes; either can diverge from here). */}
-          {view === "Both" && (
-            <div className="sandbox-slider-group">
-              <div className="sandbox-slider-header">
-                <span className="sandbox-slider-label">Lanes ({focusDirection === "NB" ? "SB" : "NB"})</span>
-                <span className="sandbox-slider-value" style={{ color: "var(--color-success)" }}>
-                  {byDirection[focusDirection === "NB" ? "SB" : "NB"].laneCount}
-                </span>
-              </div>
-              <input
-                type="range"
-                min={2}
-                max={laneSliderMax}
-                step={1}
-                value={byDirection[focusDirection === "NB" ? "SB" : "NB"].laneCount}
-                onChange={(e) => byDirection[focusDirection === "NB" ? "SB" : "NB"].setLaneCount(Number(e.target.value))}
-                className="sandbox-range lanes"
-                style={{ "--range-pct": laneSliderPct(byDirection[focusDirection === "NB" ? "SB" : "NB"].laneCount) } as React.CSSProperties}
-              />
-            </div>
-          )}
-          </>
-          )}
-
-          </RailSection>
+          {/* The Lanes section (the count and its what-if lane sliders) was removed on 29 Nov 2026 at the user's request:
+              the count is automatic from the road, and a widening what-if is not something this sandbox can show with
+              evidence (never checked against real NLEX speeds, a 5 km window, fixed demand). The count is in the
+              Corridor row's summary instead. */}
 
           <h4 className="sandbox-rail-group" hidden={railPage !== null}>Traffic demand</h4>
           <RailSection
@@ -6039,7 +5918,9 @@ function shoulderPx(laneH: number): number {
 function drawVerge(
   ctx: CanvasRenderingContext2D, cssW: number, cssH: number, dayFraction: number,
   fromKm: number, toKm: number, bands: readonly { top: number; bottom: number }[],
+  ends?: { top: Direction | null; bottom: Direction | null },
 ) {
+  const spans = bridgeSpans(fromKm, toKm);
   ctx.fillStyle = mixHex(GRASS_NIGHT, GRASS_DAY, dayFraction);
   ctx.fillRect(0, 0, cssW, cssH);
   const grain = getAsphaltGrain(ctx);
@@ -6058,6 +5939,8 @@ function drawVerge(
     for (let m = Math.ceil((fromKm * 1000) / slotM) * slotM; m <= toKm * 1000; m += slotM) {
       const seed = m * 7 + bi * 1013;
       if (hash01(seed) > 0.36) continue;
+      // No trees grow under a bridge (water or floodplain below; drawn after this loop).
+      if (spans.some((sp) => m / 1000 > sp.fromKm - 0.015 && m / 1000 < sp.toKm + 0.015)) continue;
       const r = Math.min(depth * 0.32, 6 + hash01(seed + 2) * 6);
       const x = (m - fromKm * 1000 + (hash01(seed + 1) - 0.5) * slotM * 0.6) * pxPerM;
       const y = b.top + r + 2 + hash01(seed + 3) * Math.max(0, depth - 2 * r - 4);
@@ -6075,6 +5958,143 @@ function drawVerge(
       ctx.fill();
     }
   });
+  drawBridgesInVerge(ctx, spans, fromKm, pxPerM, bands, dayFraction, cssW);
+  if (ends) drawCorridorEndSigns(ctx, cssW, fromKm, toKm, bands, ends);
+}
+
+/* Where NLEX itself ends, the road on screen used to just stop at the edge (29 Nov 2026, user: "why is it only for
+   northbound? where is the exit for southbound?"). Southbound at Balintawak there is no plaza: Balintawak to Bocaue is
+   the open system, paid on entry, so drivers leave free onto EDSA, the Skyway or Libis Baesa (OpenStreetMap maps all
+   three Balintawak booth lines on northbound roads). Northbound at Sta. Ines traffic leaves through the plaza for
+   Mabalacat, Clark Airport and Bamban. A green expressway sign at that end of the road says where it goes. */
+const NLEX_START_KM = 12;
+const NLEX_END_KM = 88.25;
+function drawCorridorEndSigns(
+  ctx: CanvasRenderingContext2D, cssW: number, fromKm: number, toKm: number,
+  bands: readonly { top: number; bottom: number }[], ends: { top: Direction | null; bottom: Direction | null },
+) {
+  const sign = (band: { top: number; bottom: number } | undefined, side: "left" | "right", lines: string[], nearRoad: "below" | "above") => {
+    if (!band || band.bottom - band.top < 30) return;
+    ctx.font = "700 11px Inter, system-ui, sans-serif";
+    const w = Math.max(...lines.map((l) => ctx.measureText(l).width)) + 16;
+    const h = lines.length * 14 + 8;
+    const x = side === "left" ? 8 : cssW - w - 8;
+    const y = nearRoad === "below" ? band.bottom - h - 6 : band.top + 6;
+    ctx.fillStyle = "rgba(0,0,0,0.3)";
+    ctx.fillRect(x + 2, y + 2, w, h);
+    ctx.fillStyle = "#0b6b3a";
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(x + 2.5, y + 2.5, w - 5, h - 5);
+    ctx.fillStyle = "#ffffff";
+    lines.forEach((l, i) => {
+      ctx.font = i === 0 ? "700 11px Inter, system-ui, sans-serif" : "500 10px Inter, system-ui, sans-serif";
+      ctx.fillText(l, x + 8, y + 15 + i * 14);
+    });
+  };
+  const atStart = fromKm <= NLEX_START_KM + 0.05;
+  const atEnd = toKm >= NLEX_END_KM - 0.05;
+  for (const [pos, dir] of [["top", ends.top], ["bottom", ends.bottom]] as const) {
+    const band = pos === "top" ? bands[0] : bands[bands.length - 1];
+    const nearRoad = pos === "top" ? "below" : "above";
+    // Low km is always on the left, so southbound traffic leaves NLEX at the left edge and northbound at the right.
+    if (dir === "SB" && atStart) sign(band, "left", ["\u2190 NLEX ends: EDSA \u00b7 Skyway", "Libis Baesa \u00b7 free exit (paid on entry)"], nearRoad);
+    if (dir === "NB" && atEnd) sign(band, "right", ["NLEX ends: Mabalacat \u2192", "Clark Airport \u00b7 Bamban"], nearRoad);
+  }
+}
+
+/* NLEX's bridges (29 Nov 2026, user's field check: "there are some parts in the NLEX corridor that are BRIDGES, and
+   not just simply a road"). From OpenStreetMap through lib/nlex-bridges.ts, on the same km scale as everything else:
+   24 per carriageway, from 14 m creek crossings to the 5.27 km Candaba Viaduct over the Pampanga River floodplain.
+   What is drawn: what really passes under it (29 Nov 2026, "are you sure that's the only bridge?"): water where a river
+   or creek crosses (wet floodplain under the Candaba Viaduct), plain ground under the three that only cross a road or
+   the old PNR line, a strip of road or a pair of rails at the km each one crosses; no trees; a concrete parapet along
+   each road edge with expansion joints at both ends; and a name: the bridge's own, else the river's, else the road it
+   spans. Traffic is not changed: OpenStreetMap records no different lane count or speed limit on them. */
+type UnderCrossing = { kind: "water" | "road" | "rail"; what: string; name: string; km: number };
+type BridgeSpan = { fromKm: number; toKm: number; name: string; viaduct: boolean; under: UnderCrossing[] };
+
+/** What a span is labelled: its own name, else the river under it, else the road or railway it carries NLEX over. */
+function bridgeLabel(sp: BridgeSpan): string {
+  if (sp.name) return sp.name;
+  const water = sp.under.find((u) => u.kind === "water" && u.name);
+  if (water) return water.name;
+  if (sp.viaduct) return "Viaduct";
+  const overRoad = sp.under.find((u) => u.kind === "road" && u.name);
+  if (!sp.under.some((u) => u.kind === "water")) {
+    if (sp.under.some((u) => u.kind === "rail")) return "Over the railway";
+    if (overRoad) return `Over ${overRoad.name}`;
+  }
+  return "Bridge";
+}
+
+/** The bridges in [fromKm, toKm], each carriageway's pieces merged (they are mapped a few metres apart). */
+function bridgeSpans(fromKm: number, toKm: number): BridgeSpan[] {
+  const out: BridgeSpan[] = [];
+  for (const b of [...NLEX_BRIDGES].sort((p, q) => p.fromKm - q.fromKm)) {
+    if (b.toKm <= fromKm || b.fromKm >= toKm) continue;
+    const last = out[out.length - 1];
+    if (last && b.fromKm <= last.toKm + 0.01) {
+      last.toKm = Math.max(last.toKm, b.toKm);
+      last.name = last.name || b.name;
+      last.viaduct = last.viaduct || b.kind === "viaduct";
+      // Both carriageways cross the same river or road a few metres apart: keep one of each.
+      for (const u of b.under) {
+        if (!last.under.some((v) => v.kind === u.kind && (v.name || v.what) === (u.name || u.what) && Math.abs(v.km - u.km) < 0.03)) last.under.push(u);
+      }
+    } else {
+      out.push({ fromKm: b.fromKm, toKm: b.toKm, name: b.name, viaduct: b.kind === "viaduct", under: [...b.under] });
+    }
+  }
+  return out;
+}
+
+/** Every bridge in the window, in the verge strips beside the road. A bridge runs ALONG the road (29 Nov 2026, user:
+ *  "I got confused first glance that it is a bridge intersecting ... It should be horizontal"), so nothing here runs
+ *  across: no water or crossing road is painted up and down the verge, which read as a structure crossing NLEX. The
+ *  ground under the deck keeps no trees and takes the deck's shadow along the road edge, so the road reads as raised;
+ *  the label, lying along the road, says what the bridge spans. `bands` are drawVerge's strips: the first above the
+ *  road, the last below it, so their inner edges are the road's outer edges. */
+function drawBridgesInVerge(
+  ctx: CanvasRenderingContext2D, spans: readonly BridgeSpan[], fromKm: number, pxPerM: number,
+  bands: readonly { top: number; bottom: number }[], dayFraction: number, cssW: number,
+) {
+  const xOf = (km: number) => (km - fromKm) * 1000 * pxPerM;
+  for (const sp of spans) {
+    const x0 = Math.max(0, xOf(sp.fromKm));
+    const x1 = Math.min(cssW, xOf(sp.toKm));
+    if (x1 - x0 < 1) continue;
+    // The deck's shadow on the ground beside it, along the road edge.
+    const shade = (yEdge: number, dir: 1 | -1) => {
+      const depth = 12;
+      const g = ctx.createLinearGradient(0, yEdge, 0, yEdge + dir * depth);
+      g.addColorStop(0, `rgba(0,0,0,${(0.38 + 0.12 * dayFraction).toFixed(2)})`);
+      g.addColorStop(1, "rgba(0,0,0,0)");
+      ctx.fillStyle = g;
+      ctx.fillRect(x0, dir === 1 ? yEdge : yEdge - depth, x1 - x0, depth);
+    };
+    if (bands.length > 0) shade(bands[0].bottom, -1);
+    if (bands.length > 1) shade(bands[bands.length - 1].top, 1);
+    // The label, along the road just outside it: the bridge's name, and what it spans.
+    const band = bands[0];
+    if (band && band.bottom - band.top >= 18) {
+      const water = sp.under.find((u) => u.kind === "water");
+      const label = sp.name
+        ? sp.name
+        : water
+          ? `Bridge \u00b7 over ${water.name || (water.what === "stream" || water.what === "ditch" ? "a creek" : `a ${water.what}`)}`
+          : sp.viaduct ? "Viaduct" : bridgeLabel(sp).replace(/^Over /, "Bridge \u00b7 over ");
+      ctx.font = "600 11px Inter, system-ui, sans-serif";
+      const w = ctx.measureText(label).width;
+      const lx = Math.max(x0, Math.min(cssW - w - 8, (x0 + x1) / 2 - w / 2));
+      const ly = band.bottom - 16;
+      ctx.fillStyle = "rgba(0,0,0,0.5)";
+      ctx.fillRect(lx - 5, ly - 10, w + 10, 14);
+      ctx.fillStyle = "#ffffff";
+      ctx.fillText(label, lx, ly);
+    }
+  }
 }
 /** The median's paved strip, under its barrier. */
 function fillMedian(ctx: CanvasRenderingContext2D, cssW: number, top: number, h: number, dayFraction: number) {
@@ -6512,6 +6532,42 @@ function drawCarriageway(
     ctx.fillStyle = "rgba(234,88,12,0.85)";
     ctx.fillRect(zL, roadTop, 2, roadH);
     ctx.fillRect(Math.max(zL + 2, zR - 2), roadTop, 2, roadH);
+  }
+
+  /* Bridges are the ROAD itself (29 Nov 2026, user: "the BRIDGE is the actual ROAD from the corridor on the specific
+     segment"): over a bridge's km range this carriageway IS the bridge. Nothing crosses the expressway, so nothing is
+     drawn across it: the lanes run on a concrete deck, between a railing on each edge for the bridge's whole length,
+     with a short joint mark where each railing begins and ends. Under the markings, plazas and traffic. Whatever is
+     below (a river, a road) shows beside the deck (drawVerge) and between the two decks (drawMedian). */
+  {
+    const sh = shoulderPx(laneH);
+    const deckTop = reverseLanes ? roadTop - sh : roadTop;
+    const deckH = roadH + sh;
+    const deckBottom = deckTop + deckH;
+    const railH = 5;
+    const rail = (x0: number, x1: number, y: number) => {
+      ctx.fillStyle = "rgba(0,0,0,0.3)";
+      ctx.fillRect(x0, y + railH, x1 - x0, 1.5);
+      ctx.fillStyle = mixHex("#6b727b", "#f1f3f5", dayFraction);
+      ctx.fillRect(x0, y, x1 - x0, railH);
+      ctx.fillStyle = "rgba(0,0,0,0.2)";
+      for (let x = x0 + 7; x < x1; x += 7) ctx.fillRect(x, y, 1, railH);
+      // a short joint mark where the railing starts and ends: the deck's ends, without a bar across the lanes
+      ctx.fillStyle = mixHex("#1b1f24", "#3a3f46", dayFraction);
+      ctx.fillRect(x0, y - 2, 2, railH + 4);
+      ctx.fillRect(x1 - 2, y - 2, 2, railH + 4);
+    };
+    for (const sp of bridgeSpans(fromKm, toKm)) {
+      const x0 = Math.max(0, (sp.fromKm - fromKm) * 1000 * mToPx);
+      const x1 = Math.min(cssW, (sp.toKm - fromKm) * 1000 * mToPx);
+      if (x1 - x0 < 1) continue;
+      // the deck: the same road, in concrete rather than asphalt
+      ctx.fillStyle = mixHex("#3c424a", "#9ea4ab", dayFraction);
+      ctx.fillRect(x0, deckTop, x1 - x0, deckH);
+      // railings along BOTH edges of this carriageway, the length of the bridge
+      rail(x0, x1, deckTop);
+      rail(x0, x1, deckBottom - railH);
+    }
   }
 
   // lane dividers — a touch more opaque in daylight: the same 0.35 that stands out against the
@@ -7748,7 +7804,7 @@ function render(
   drawVerge(ctx, cssW, cssH, dayFraction, marks.fromKm, marks.toKm, [
     { top: 0, bottom: roadTop - AXIS_H - 6 },
     { top: roadTop + roadH + shoulderPx(laneH), bottom: cssH },
-  ]);
+  ], { top: null, bottom: marks.direction });
   if (venueStrip.px > 0) {
     drawVenueStrip(ctx, {
       xOfKm: (km) => (km - marks.fromKm) * 1000 * mToPx, pxPerM: mToPx, cssW,
@@ -7867,7 +7923,7 @@ function renderBoth(
   drawVerge(ctx, cssW, cssH, dayFraction, marks.fromKm, marks.toKm, [
     { top: 0, bottom: sbRoadTop - sh },
     { top: nbRoadTop + built.NB * laneH + sh, bottom: cssH },
-  ]);
+  ], { top: "SB", bottom: "NB" });
   // The event venues, east of the road: below the northbound carriageway.
   if (venueStrip.px > 0) {
     drawVenueStrip(ctx, {
@@ -7889,7 +7945,7 @@ function renderBoth(
   };
 
   if (zipper === null) {
-    drawMedian(ctx, cssW, medianTop, MEDIAN_GUTTER_PX, dayFraction);
+    drawMedian(ctx, cssW, medianTop, MEDIAN_GUTTER_PX, dayFraction, { fromKm: marks.fromKm, toKm: marks.toKm });
   } else {
     // The other carriageway's inner lanes, lent; the median open at a crossover at each end of the stretch.
     const strip = geo[zipper.toward].strip;
@@ -8110,9 +8166,31 @@ function drawDropGhost(ctx: CanvasRenderingContext2D, cssW: number, g: DropGhost
 
 /** The barrier between the two carriageways in Both mode — a solid stripe, not just empty space,
  *  so it reads as a physical median rather than a gap the layout happened to leave. */
-function drawMedian(ctx: CanvasRenderingContext2D, cssW: number, medianTop: number, gutterH: number, dayFraction = 1) {
+function drawMedian(
+  ctx: CanvasRenderingContext2D, cssW: number, medianTop: number, gutterH: number, dayFraction = 1,
+  bridges?: { fromKm: number; toKm: number },
+) {
   fillMedian(ctx, cssW, medianTop, gutterH, dayFraction);
-  drawBarrierRun(ctx, 0, cssW, medianTop + gutterH / 2, dayFraction);
+  // On a bridge the two carriageways are separate decks: water shows between them, each deck edged by a parapet.
+  const spans = bridges ? bridgeSpans(bridges.fromKm, bridges.toKm) : [];
+  const pxPerM = bridges ? cssW / Math.max(1, (bridges.toKm - bridges.fromKm) * 1000) : 0;
+  let cursor = 0;
+  const yMid = medianTop + gutterH / 2;
+  for (const sp of spans) {
+    const x0 = Math.max(0, (sp.fromKm - bridges!.fromKm) * 1000 * pxPerM);
+    const x1 = Math.min(cssW, (sp.toKm - bridges!.fromKm) * 1000 * pxPerM);
+    drawBarrierRun(ctx, cursor, x0, yMid, dayFraction);
+    // The gap between the two decks: a drop to the ground far below, shaded darkest in the middle. Horizontal, like
+    // the bridge; nothing crosses it.
+    const g = ctx.createLinearGradient(0, medianTop, 0, medianTop + gutterH);
+    g.addColorStop(0, mixHex("#05070a", "#3b4148", dayFraction));
+    g.addColorStop(0.5, mixHex("#000000", "#20252b", dayFraction));
+    g.addColorStop(1, mixHex("#05070a", "#3b4148", dayFraction));
+    ctx.fillStyle = g;
+    ctx.fillRect(x0, medianTop, x1 - x0, gutterH);
+    cursor = x1;
+  }
+  drawBarrierRun(ctx, cursor, cssW, yMid, dayFraction);
 }
 
 /**

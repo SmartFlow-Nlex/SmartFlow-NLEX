@@ -3,6 +3,7 @@ import { displayExitName } from "../../../lib/nlex-exits";
 import { fmtKm } from "../../../lib/km-post";
 import type { PlacedFuelStation } from "../../../lib/nlex-fuel-stations";
 import { OSM_TOLL_PLAZAS, OSM_TOLL_PLAZAS_AWAY, type OsmTollPlaza } from "../../../lib/nlex-toll-plazas";
+import { NLEX_RAMP_POINTS } from "../../../lib/nlex-ramp-points";
 import type { RampSpec } from "./simulation";
 import {
   PAY_BOOTH_VEH_PER_HOUR,
@@ -59,6 +60,8 @@ const DESIGN_UTILISATION = 0.85;
 /** Keep facilities clear of the entrance, where traffic is still being placed on the road. */
 const MARGIN_START_M = 60;
 const MARGIN_END_M = 20;
+/** A mainline barrier's room from either end of the stretch; it spans the road, so nothing needs to fit beside it. */
+const BARRIER_MARGIN_M = 10;
 /** Room between two facilities so their ramps are not drawn into each other. */
 const GAP_M = 15;
 /** How far a facility may be slid from its true position to fit beside another. */
@@ -113,6 +116,9 @@ type Candidate = {
   follows?: string;
   /** An interchange's exit and entry laid out as one block, exit first along travel; `len` and `want` are the block's. */
   parts?: { c: Candidate; offset: number }[];
+  /** A barrier where NLEX itself begins or ends (Balintawak, Sta. Ines): no road lies past it to lay it out on, so it
+   *  may slide as far as it must to sit whole just inside the stretch. */
+  edge?: boolean;
 };
 
 /* The incident logs name a plaza or interchange by its town, not always the
@@ -142,7 +148,23 @@ type Mapped = {
   shared: boolean;
   /** A second plaza mapped for the same movement that is not drawn (Bocaue's 8-lane Plaza B). */
   notDrawn: OsmTollPlaza[];
+  /** `km` is where the ramp meets NLEX, not where the plaza projects: the plaza stands away from the road. */
+  atJunction?: boolean;
 };
+
+/* A plaza this far off the expressway is reached along its own ramp, so where it projects onto NLEX says little about
+   where its traffic leaves or joins (29 Nov 2026, user: "where is the exit from Angeles?"). Angeles has one plaza for
+   both directions 330 m off the road; projected, every Angeles ramp sat at km 81.15, so a stretch starting there showed
+   none of them, though its southbound exit leaves NLEX 250 m further on. Such movements are placed where OpenStreetMap
+   has their ramp meeting the carriageway (lib/nlex-ramp-points.ts); since the all-exits check later the same day,
+   every movement is, plaza or not (free open-system exits have no plaza, and sat on the interchange's own km). */
+const OFF_ROAD_PLAZA_M = 150;
+/** Where OpenStreetMap has this movement's ramp meeting the carriageway, measured km; undefined where it has none. */
+function rampPointKm(exitName: string, movement: "exit" | "entry", direction: "NB" | "SB"): number | undefined {
+  return NLEX_RAMP_POINTS.find((r) => sameExit(r.exit, exitName) && r.movement === movement && r.direction === direction)?.km;
+}
+/** An entry's acceleration lane, as facilities.ts builds it (ACC_M there): it begins where the ramp meets NLEX. */
+const ENTRY_ACC_M = 180;
 
 const sameExit = (a: string, b: string) => a.toLowerCase().trim() === b.toLowerCase().trim();
 
@@ -155,11 +177,16 @@ function mapped(exitName: string, movement: OsmTollPlaza["movement"], direction:
   const use = movement === "barrier" ? [widest] : all;
   const known = use.filter((p) => p.lanes != null);
   const total = known.reduce((sum, p) => sum + (p.lanes as number), 0);
+  const plazaKm = total > 0 ? known.reduce((sum, p) => sum + p.km * (p.lanes as number), 0) / total : use.reduce((sum, p) => sum + p.km, 0) / use.length;
+  // Every exit and entry is placed where its ramp meets NLEX (29 Nov 2026, the user's all-exits check), not only those
+  // whose plaza stands off the road: a booth line beside the road is still some way down the ramp.
+  const ramp = movement === "barrier" ? undefined : rampPointKm(exitName, movement, direction);
   return {
     lanes: known.length > 0 ? total : null,
-    km: total > 0 ? known.reduce((sum, p) => sum + p.km * (p.lanes as number), 0) / total : use.reduce((sum, p) => sum + p.km, 0) / use.length,
+    km: ramp ?? plazaKm,
     shared: use.some((p) => p.directions.length > 1),
     notDrawn: all.filter((p) => !use.includes(p)),
+    atJunction: ramp != null,
   };
 }
 
@@ -171,7 +198,7 @@ function mapped(exitName: string, movement: OsmTollPlaza["movement"], direction:
  * never counts the same vehicles twice.
  */
 export function movementKm(exitName: string, movement: "exit" | "entry", direction: "NB" | "SB", interchangeKm: number): number {
-  return mapped(exitName, movement, direction)?.km ?? interchangeKm;
+  return mapped(exitName, movement, direction)?.km ?? rampPointKm(exitName, movement, direction) ?? interchangeKm;
 }
 
 /**
@@ -286,6 +313,9 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
   const along = (km: number) => (nb ? (km - fromKm) * 1000 : (toKm - km) * 1000);
   const inside = (km: number) => km > fromKm + 0.02 && km < toKm - 0.02;
   const cands: Candidate[] = [];
+  // Where NLEX itself begins and ends: the first and last exit.
+  const corridorLo = Math.min(...inp.exits.map((x) => x.km));
+  const corridorHi = Math.max(...inp.exits.map((x) => x.km));
 
   /* Each movement is counted where its plaza stands (movementKm), as the
    * mainline estimate counts it: what joins or leaves at a plaza outside the
@@ -299,9 +329,25 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
     const mExit = mapped(e.exit_name, "exit", direction);
     const mEntry = mapped(e.exit_name, "entry", direction);
     const barrierKm = mBarrier?.km ?? e.km;
-    const exitKm = mExit?.km ?? e.km;
-    const entryKm = mEntry?.km ?? e.km;
-    if (![barrierKm, exitKm, entryKm].some(inside)) continue;
+    const rExit = barrierNode ? undefined : rampPointKm(e.exit_name, "exit", direction);
+    const rEntry = barrierNode ? undefined : rampPointKm(e.exit_name, "entry", direction);
+    const exitKm = mExit?.km ?? rExit ?? e.km;
+    const entryKm = mEntry?.km ?? rEntry ?? e.km;
+    // Laid out by where the ramp meets NLEX (its start for an exit, its acceleration lane for an entry) when known.
+    const exitAtJunction = mExit ? !!mExit.atJunction : rExit != null;
+    const entryAtJunction = mEntry ? !!mEntry.atJunction : rEntry != null;
+    /* A mainline barrier at an interchange rather than at the Bocaue toll-barrier node: Balintawak northbound, and
+       Sta. Ines both ways, where NLEX itself begins and ends at the booths (29 Nov 2026, user's field check: "those
+       toll plazas are in the road itself"). Every vehicle on that carriageway passes them. They stand at the
+       corridor's two ends, right at the edge of any stretch that starts or ends there, so they are drawn just inside
+       it and the basis says where the booths really are. */
+    const mEnd = barrierNode ? null : mapped(e.exit_name, "barrier", direction);
+    const endBarrier =
+      mEnd && (Math.abs(mEnd.km - corridorLo) <= 0.3 || Math.abs(mEnd.km - corridorHi) <= 0.3) &&
+      mEnd.km >= fromKm - 0.05 && mEnd.km <= toKm + 0.05
+        ? mEnd
+        : null;
+    if (![barrierKm, exitKm, entryKm].some(inside) && !endBarrier) continue;
     const f = inp.flowAt(e.exit_name, hour);
     const pk = inp.peakAt(e.exit_name);
     const hourly = f ? null : inp.fallbackHourly(e.exit_name);
@@ -333,6 +379,30 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
           len, want: along(barrierKm) - boothLineAtM("barrier", booths), priority: 4, ramp: null,
         });
       }
+    }
+
+    if (endBarrier) {
+      const booths = endBarrier.lanes != null ? Math.max(laneCount + 1, Math.min(MAX_BARRIER_BOOTHS, endBarrier.lanes)) : laneCount + 2;
+      const len = footprintM("barrier", booths);
+      const atStart = Math.abs(endBarrier.km - corridorLo) <= 0.3;
+      // Northbound at Balintawak and southbound at Sta. Ines a vehicle is coming ONTO NLEX; northbound at Sta. Ines
+      // it is leaving the closed system and pays its fare there.
+      const entering = (atStart && nb) || (!atStart && !nb);
+      const closedEntry = !atStart && !nb;
+      barrierId = `barrier:${e.exit_id}:${direction}`;
+      cands.push({
+        spec: {
+          id: barrierId, kind: "barrier", name: `${name} Toll Plaza`,
+          x: 0, booths, serviceSec: boothDwellFor(PAY_BOOTH_VEH_PER_HOUR),
+          tollMode: closedEntry ? "ticket" : "pay", km: Math.round(endBarrier.km * 100) / 100, interchangeKm: e.km,
+          recordNames: recordNamesOf(e.exit_name),
+          basis:
+            `${boothSource(endBarrier, booths, false)} NLEX ${atStart ? "begins" : "ends"} at these booths, across the ` +
+            `expressway itself: every ${nb ? "northbound" : "southbound"} vehicle ${entering ? "comes onto NLEX through them" : "leaves NLEX through them"}` +
+            `${closedEntry ? " and takes its closed-system entry there" : entering ? "" : " and pays its closed-system fare"}.`,
+        },
+        len, want: along(endBarrier.km) - boothLineAtM("barrier", booths), priority: 4, ramp: null, edge: true,
+      });
     }
 
     // Ramps: the exit list's movements, plus any ramp plaza mapped at a barrier.
@@ -374,7 +444,8 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
           basis: tolled ? `${boothSource(mExit, booths, recordedToll)} ${flow}` : `${away.length > 0 ? awayText(away) : "Untolled exit."} ${flow}`,
         },
         len,
-        want: along(exitKm) - boothLineAtM("exit_ramp", booths),
+        // Placed by its junction: the ramp leaves NLEX there (the facility's start), its plaza further down it.
+        want: exitAtJunction ? along(exitKm) : along(exitKm) - boothLineAtM("exit_ramp", booths),
         priority: (tolled ? 3 : 1) + (offNow > 0 ? (tolled ? 0.5 : 1) : 0),
         ramp: offNow > 0 ? { x: along(exitKm), onVehPerHour: 0, offFraction: turn, name } : null,
       });
@@ -393,7 +464,10 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
         : tolled && counted ? boothsFor(pk!.entries, 2, MAX_RAMP_BOOTHS)
         : tolled ? 2 : 0;
       const len = footprintM("entry_ramp", booths);
-      const want = along(entryKm) - boothLineAtM("entry_ramp", booths);
+      // Placed by its junction: the ramp joins NLEX there, where its acceleration lane begins.
+      const want = entryAtJunction
+        ? along(entryKm) - (footprintM("entry_ramp", booths) - ENTRY_ACC_M)
+        : along(entryKm) - boothLineAtM("entry_ramp", booths);
       const flow = recordedToll
         ? `${away.length > 0 ? "Entries recorded at its plaza" : "Entry fares recorded here"}: ${Math.round(pk!.entries).toLocaleString()} veh/h in the busiest hour, ${Math.round(onNow).toLocaleString()} veh/h now.`
         : ticket && counted
@@ -471,7 +545,10 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
      from an exit, may run past either end. */
   const rangeOf = (kind: FacilityKind, booths: number, len: number): [number, number] => {
     const line = boothLineAtM(kind, booths);
-    if (kind === "barrier") return [MARGIN_START_M, L - MARGIN_END_M - len];
+    /* A mainline barrier spans the whole road, so it may use most of the end margins (29 Nov 2026): Bocaue's 24-booth
+       southbound plaza is 526 m long and missed the default 600 m view by a few metres, leaving only its side entry
+       plaza on screen, as if the toll were collected beside the road. */
+    if (kind === "barrier") return [BARRIER_MARGIN_M, L - BARRIER_MARGIN_M - len];
     if (kind === "entry_ramp") return [MARGIN_START_M - line, L - MARGIN_END_M - line];
     return [MARGIN_START_M, L - MARGIN_END_M - line];
   };
@@ -480,12 +557,12 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
   const order = [...cands].sort((p, q) => q.priority - p.priority || p.want - q.want);
   // Never drawn further from where it is than a slide allows: past that it is
   // somewhere else, and a plain ramp at the right place says more.
-  const tryPlace = (len: number, want: number, [lo, hi]: [number, number]): number | null => {
+  const tryPlace = (len: number, want: number, [lo, hi]: [number, number], maxSlide = MAX_SLIDE_M): number | null => {
     if (lo > hi) return null;
-    for (let slide = 0; slide <= MAX_SLIDE_M; slide += 5) {
+    for (let slide = 0; slide <= maxSlide; slide += 5) {
       for (const sgn of slide === 0 ? [0] : [1, -1]) {
         const a = Math.max(lo, Math.min(hi, want + sgn * slide));
-        if (Math.abs(a - want) <= MAX_SLIDE_M && free(a, a + len)) return a;
+        if (Math.abs(a - want) <= maxSlide && free(a, a + len)) return a;
       }
     }
     return null;
@@ -535,7 +612,8 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
       continue;
     }
     const lead = c.follows ? placedById.get(c.follows) : undefined;
-    const at = tryPlace(c.len, lead ? lead.b + GAP_M : c.want, rangeOfCand(c));
+    // A barrier at NLEX's own end has no road beyond it: it slides inside the stretch however far it must.
+    const at = tryPlace(c.len, lead ? lead.b + GAP_M : c.want, rangeOfCand(c), c.edge ? Math.max(MAX_SLIDE_M, L) : MAX_SLIDE_M);
     if (at == null) {
       // Traffic still joins or leaves; past a barrier's booths if it belongs to one.
       if (c.ramp) ramps.push(lead ? { ...c.ramp, x: Math.min(L - MARGIN_END_M, lead.b + GAP_M) } : c.ramp);

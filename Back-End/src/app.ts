@@ -1,5 +1,6 @@
 import cors from "cors";
 import { routeCache } from "./middleware/route-cache.js";
+import { roleGate } from "./middleware/role-gate.js";
 import compression from "compression";
 import express from "express";
 import morgan from "morgan";
@@ -52,7 +53,8 @@ app.use(morgan("dev"));
 /* Rate limits around the route-level GET cache (middleware/rate-limit and middleware/route-cache, audit P8-01).
    The flood ceiling and the write limits run before the cache; the read limit runs after it, so a cache hit is
    never counted against it. The cache sits before the routes so handlers never see a request it can answer. */
-app.use("/api", ...limitsBeforeCache, routeCache, readLimiterAfterCache, apiRoutes);
+/* roleGate (30 Nov 2026): the role-limited records that stay cached are checked before the cache can answer them. */
+app.use("/api", ...limitsBeforeCache, roleGate, routeCache, readLimiterAfterCache, apiRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

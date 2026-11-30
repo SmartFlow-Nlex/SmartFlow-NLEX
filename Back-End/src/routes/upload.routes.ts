@@ -20,7 +20,13 @@ const router = Router();
  * protected by default rather than by whoever remembers to add it.
  */
 router.use(authenticateToken);
-router.use(authorizeRoles(["data-analyst"]));
+
+/* Role-based access (30 Nov 2026): every role may SEE Data Management (upload history, data freshness, the retrain
+   schedule); only the Data analyst may load, publish or undo. Writes are refused by default: a POST, PUT, PATCH or
+   DELETE added later is Data analyst only unless it says otherwise. */
+const DATA_WRITERS = authorizeRoles(["data-analyst"]);
+const DATA_READERS = authorizeRoles(["data-analyst", "tcc-operator", "incident-operator"]);
+router.use((req, res, next) => (req.method === "GET" ? DATA_READERS : DATA_WRITERS)(req, res, next));
 
 // POST /api/upload/file[?mode=check] — Accepts multipart file upload and runs the ETL pipeline
 // (mode=check: every step, then rolled back)

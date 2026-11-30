@@ -75,7 +75,7 @@ const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
  * exactly as it was.
  */
 export const FALLBACK_EXITS: NlexExit[] = [
-  { exit_id: 1,  exit_name: "Balintawak",              latitude: 14.678767, longitude: 121.000089, km: 12 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
+  { exit_id: 1,  exit_name: "Balintawak",              latitude: 14.678767, longitude: 121.000089, km: 12 , nb_entry: true, nb_exit: false, sb_entry: false, sb_exit: true, node_type: "interchange" },
   { exit_id: 2,  exit_name: "NLEX Harbor Link",        latitude: 14.693465, longitude: 121.000308, km: 13.63 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 3,  exit_name: "Paso De Blas Valenzuela", latitude: 14.708213, longitude: 120.993002, km: 15.44 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 4,  exit_name: "Meycauayan",              latitude: 14.746388, longitude: 120.972316, km: 20.21 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
@@ -84,8 +84,8 @@ export const FALLBACK_EXITS: NlexExit[] = [
   { exit_id: 7,  exit_name: "Bocaue Barrier",          latitude: 14.802456, longitude: 120.942456, km: 27.2 , nb_entry: false, nb_exit: false, sb_entry: false, sb_exit: true, node_type: "toll-barrier" },
   { exit_id: 8,  exit_name: "Bocaue Interchange",      latitude: 14.807234, longitude: 120.939400, km: 27.82 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 9,  exit_name: "Tambubong",               latitude: 14.815124, longitude: 120.935071, km: 28.81 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
-  { exit_id: 10, exit_name: "Tabang Guiguinto",        latitude: 14.832746, longitude: 120.903911, km: 32.69 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
-  { exit_id: 11, exit_name: "Balagtas",                latitude: 14.834437, longitude: 120.900634, km: 33.09 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
+  { exit_id: 10, exit_name: "Tabang Guiguinto",        latitude: 14.832746, longitude: 120.903911, km: 32.69 , nb_entry: false, nb_exit: true, sb_entry: true, sb_exit: false, node_type: "interchange" },
+  { exit_id: 11, exit_name: "Balagtas",                latitude: 14.834437, longitude: 120.900634, km: 33.09 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: false, node_type: "interchange" },
   { exit_id: 12, exit_name: "Sta. Rita Guiguinto",     latitude: 14.862453, longitude: 120.858887, km: 38.55 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 13, exit_name: "Pulilan",                 latitude: 14.908258, longitude: 120.817015, km: 45.33 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 14, exit_name: "San Simon",               latitude: 14.990135, longitude: 120.749969, km: 56.91 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
@@ -93,8 +93,8 @@ export const FALLBACK_EXITS: NlexExit[] = [
   { exit_id: 16, exit_name: "Mexico",                  latitude: 15.105217, longitude: 120.663619, km: 72.78 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 17, exit_name: "Angeles",                 latitude: 15.163114, longitude: 120.613459, km: 81.15 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
   { exit_id: 18, exit_name: "Dau",                     latitude: 15.178009, longitude: 120.604629, km: 83.05 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
-  { exit_id: 19, exit_name: "Sctex",                   latitude: 15.196301, longitude: 120.597121, km: 85.23 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
-  { exit_id: 20, exit_name: "Sta. Ines",               latitude: 15.222037, longitude: 120.587835, km: 88.25 , nb_entry: true, nb_exit: true, sb_entry: true, sb_exit: true, node_type: "interchange" },
+  { exit_id: 19, exit_name: "Sctex",                   latitude: 15.196301, longitude: 120.597121, km: 85.23 , nb_entry: false, nb_exit: true, sb_entry: true, sb_exit: false, node_type: "interchange" },
+  { exit_id: 20, exit_name: "Sta. Ines",               latitude: 15.222037, longitude: 120.587835, km: 88.25 , nb_entry: false, nb_exit: true, sb_entry: true, sb_exit: false, node_type: "interchange" },
 ];
 
 /** Length of the corridor in km, from the last exit's km-post. */

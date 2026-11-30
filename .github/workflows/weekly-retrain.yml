@@ -58,6 +58,13 @@ jobs:
         run: bash .github/scripts/write_env.sh
       - uses: actions/cache/restore@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with: { path: "${{ env.ML_STATE_PATHS }}", key: "ml-state-${{ github.run_id }}-0", restore-keys: "ml-state-" }
+      # The week's weather is checked before anything trains on it (30 Nov 2026): every hour still pending against
+      # NASA POWER, ERA5 and NOAA (validate_weather.py). DRY RUN until the user approves writing the results to
+      # public.hourly_weather: then add --write. A reference site being down must not stop the retrain.
+      - name: Validate the week's weather
+        continue-on-error: true
+        working-directory: smartflow_scripts
+        run: python 1_data_loading/weather/validate_weather.py
       - name: Weekly batch (part 1 of 4)
         working-directory: smartflow_scripts/3_training_testing/weekly_retrain
         run: python weekly_retrain.py --scheduled --only volume,emissions,fleet_mix,event_surge ${{ inputs.force && '--force' || '' }}
@@ -66,7 +73,12 @@ jobs:
         with: { path: "${{ env.ML_STATE_PATHS }}", key: "ml-state-${{ github.run_id }}-1" }
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         if: always()
-        with: { name: weekly-logs-part1, path: smartflow_scripts/_work/logs/weekly_retrain, retention-days: 30 }
+        with:
+          name: weekly-logs-part1
+          path: |
+            smartflow_scripts/_work/logs/weekly_retrain
+            smartflow_scripts/_work/logs/weather_validation
+          retention-days: 30
 
   incident-models:
     name: Incidents, severity, breakdown response, hotspots, weather impact

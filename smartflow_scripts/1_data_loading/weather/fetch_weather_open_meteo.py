@@ -3,14 +3,19 @@
 Keep public.hourly_weather current from Open-Meteo (free, no key).
 
 The weather history (2020-01-01 onward, 20 points, one at each NLEX exit from Balintawak to Sta. Ines) came from
-Open-Meteo, each variable labelled with the model it was read from: "open_meteo" (Open-Meteo's default blend) or
-"jma" (its JMA model). The loader that built it is not in this repo, and it was run by hand in four batches, the
+Open-Meteo, each variable labelled with the model it was read from: "open_meteo" (Open-Meteo's default blend),
+"jma" (its JMA model) or, for rain at 11 of the 20 exits, "era5" (ECMWF's reanalysis). The loader that built it is not in this repo, and it was run by hand in four batches, the
 last on 2026-10-03, leaving 12-18 Aug, 30 Aug - 22 Sep and everything after 3 Oct empty. The incident forecast
 reads observed rain for its forecast days from this table ("kept current through now"), so those gaps became 0 mm.
 
 This script fills every missing hour and is meant to run every hour:
   - the same two Open-Meteo models, per exit and per variable as that exit's own recent rows use them, so new rows
-    continue the series instead of switching source (checked on 2-3 Oct 2026: about 0.06 C off the stored rows);
+    continue the series instead of switching source (checked on 2-3 Oct 2026: about 0.06 C off the stored rows).
+    ERA5 is not one of them: it is about 5 days late, so at the 11 exits whose history rain is ERA5 the new hours'
+    rain is the default blend (since about 26 Oct 2026). Scored against NASA POWER and NOAA on 30 Nov 2026
+    (4_studies_audits/weather_rain_source_study.py) the two are equally accurate (daily correlation 0.663 vs 0.673
+    against POWER, 0.478 vs 0.484 against NOAA); the blend calls more light-rain days. The weekly check
+    (validate_weather.py) compares every stored hour with NASA POWER and ERA5 once they publish it;
   - only finished hours, never forecast hours: this table holds what happened;
   - a missing hour is filled, an existing one is never changed (UNIQUE (location_name, timestamp_utc));
   - every row it writes carries validation_notes = MARKER, so `--undo` removes exactly its rows and nothing else.

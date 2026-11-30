@@ -51,6 +51,7 @@ type Role = "data-analyst" | "tcc-operator" | "incident-operator";
 const ALL: Role[] = ["data-analyst", "tcc-operator", "incident-operator"];
 const DA: Role[] = ["data-analyst"];
 const OPS: Role[] = ["data-analyst", "tcc-operator"];
+const TCC: Role[] = ["tcc-operator"];
 
 /** One protected route, as src/routes/*.ts mounts it. */
 type Route = {
@@ -77,30 +78,35 @@ const ROUTES: Route[] = [
     "corridor-risk-narrative", "high-incident-day-narrative",
   ].map((p): Route => ({ method: "POST", path: `/api/ai-insight/${p}`, roles: ALL, writes: false, allowedStatus: [400], body: {} })),
   // ai-sandbox.routes.ts
-  { method: "POST", path: "/api/ai-sandbox/command", roles: OPS, writes: false, allowedStatus: [400], body: {} },
+  { method: "POST", path: "/api/ai-sandbox/command", roles: ALL, writes: false, allowedStatus: [400], body: {} },
   // audit-log.routes.ts
   { method: "GET", path: "/api/audit-log/list?limit=1", roles: DA, writes: false },
   { method: "GET", path: "/api/audit-log/summary?days=1", roles: DA, writes: false },
   { method: "GET", path: "/api/audit-log/export?limit=1", roles: DA, writes: true }, // writes an audit.exported entry
   /* data-management.routes.ts is not mounted in routes/index.ts (GET /api/data-management answers 404 for everyone;
      the Data Management page reads /api/upload/*), so it is not listed. Mount it and add it here together. */
-  // emissions.routes.ts (the protected half)
-  { method: "GET", path: "/api/emissions/index", roles: DA, writes: false },
-  { method: "GET", path: "/api/emissions/peak-penalty", roles: DA, writes: false },
-  { method: "GET", path: "/api/emissions/resilience", roles: DA, writes: false },
+  // emissions.routes.ts: TCC operator and Data analyst (30 Nov 2026); the first four are checked ahead of the cache
+  { method: "GET", path: "/api/emissions/analytics?months=12", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/forecast", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/prescriptive?months=12", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/fleet-mix?days=180", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/index", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/peak-penalty", roles: OPS, writes: false },
+  { method: "GET", path: "/api/emissions/resilience", roles: OPS, writes: false },
   // maintenance.routes.ts (the write half; ids are not UUIDs, so the handler answers 404 before the database)
-  { method: "POST", path: "/api/maintenance/schedule", roles: OPS, writes: true, body: {} },
-  { method: "PUT", path: `/api/maintenance/${NOT_A_UUID}`, roles: OPS, writes: true, body: {} },
-  { method: "PATCH", path: `/api/maintenance/${NOT_A_UUID}/status`, roles: OPS, writes: true, body: {} },
-  { method: "DELETE", path: `/api/maintenance/${NOT_A_UUID}`, roles: OPS, writes: true },
+  { method: "POST", path: "/api/maintenance/schedule", roles: TCC, writes: true, body: {} },
+  { method: "PUT", path: `/api/maintenance/${NOT_A_UUID}`, roles: TCC, writes: true, body: {} },
+  { method: "PATCH", path: `/api/maintenance/${NOT_A_UUID}/status`, roles: TCC, writes: true, body: {} },
+  { method: "DELETE", path: `/api/maintenance/${NOT_A_UUID}`, roles: TCC, writes: true },
   // mobile-config.routes.ts
-  { method: "PUT", path: "/api/mobile-config", roles: OPS, writes: true, body: {} },
+  { method: "PUT", path: "/api/mobile-config", roles: TCC, writes: true, body: {} },
   // upload.routes.ts (id 0 is refused by the handler before the database; mode=check rolls back anyway)
   { method: "POST", path: "/api/upload/file?mode=check", roles: DA, writes: true },
   { method: "POST", path: "/api/upload/0/undo?mode=check", roles: DA, writes: true },
-  { method: "GET", path: "/api/upload/history?limit=1", roles: DA, writes: false },
-  { method: "GET", path: "/api/upload/formats", roles: DA, writes: false },
-  { method: "GET", path: "/api/upload/retraining?limit=1", roles: DA, writes: false },
+  // reads: every role sees Data Management (30 Nov 2026); loading and undo above stay Data analyst only
+  { method: "GET", path: "/api/upload/history?limit=1", roles: ALL, writes: false },
+  { method: "GET", path: "/api/upload/formats", roles: ALL, writes: false },
+  { method: "GET", path: "/api/upload/retraining?limit=1", roles: ALL, writes: false },
 ];
 
 /* ── HTTP ─────────────────────────────────────────────────────────────────────────────────────────────────────── */
@@ -193,6 +199,8 @@ const SAMPLE: Route[] = [
   ROUTES.find((r) => r.path === "/api/ai-insight/model-narrative")!,
   ROUTES.find((r) => r.path === "/api/mobile-config")!,
   { method: "GET", path: "/api/auth/role", roles: ALL, writes: false },
+  // a role-limited record the route cache keeps (checked ahead of the cache, middleware/role-gate.ts)
+  ROUTES.find((r) => r.path === "/api/emissions/forecast")!,
 ];
 
 async function badTokenChecks() {
@@ -217,11 +225,12 @@ const SPOOFS: { label: string; headers: Record<string, string> }[] = [
     "x-forwarded-prefix": "/api/health" } },
   { label: "forged x-device-trust pass", headers: { "x-device-trust": `${b64({ v: 2, sub: randomUUID(), iat: Date.now(), exp: Date.now() + 864e5 })}.${randomBytes(32).toString("base64url")}` } },
   { label: "x-cache-bypass", headers: { "x-cache-bypass": "1" } },
+  { label: "forged warmer key", headers: { "x-cache-bypass": "1", "x-cache-warmer": randomBytes(24).toString("hex") } },
 ];
 
 async function spoofChecks() {
   for (const s of SPOOFS) {
-    for (const rt of SAMPLE.slice(0, 4)) {
+    for (const rt of [...SAMPLE.slice(0, 4), SAMPLE[5]]) {
       const r = await call(rt.method, rt.path, s.headers, rt.body);
       record("C spoofed headers", `${s.label}: ${rt.method} ${rt.path}`, "401", gotOf(r), refusedWith(r, 401));
     }
@@ -232,6 +241,9 @@ async function spoofChecks() {
     ["GET", "/api/AUDIT-LOG/list"], ["GET", "/api/audit-log/list/"], ["GET", "/api/audit-log/%6cist"],
     ["GET", "/api//audit-log/list"], ["GET", "/api/audit-log/./list"], ["GET", "/api/Upload/History"],
     ["GET", "/api/emissions/INDEX"], ["HEAD", "/api/audit-log/list"], ["HEAD", "/api/upload/history"],
+    // the cached Emissions records: every spelling meets a guard (the gate, or the router's own check)
+    ["GET", "/api/Emissions/Forecast"], ["GET", "/api/emissions/forecast/"], ["GET", "/api//emissions/analytics"],
+    ["GET", "/api/emissions/%66orecast"], ["GET", "/api/emissions/./forecast"],
   ];
   for (const [m, p] of paths) {
     const r = await call(m, p);
