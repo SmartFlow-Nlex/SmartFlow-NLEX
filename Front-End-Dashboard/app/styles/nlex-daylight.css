@@ -1584,3 +1584,12 @@ body:has(.ds-shell) { overflow: hidden; }
 }
 @media (max-width: 640px) { .ov-tiles { grid-template-columns: minmax(0, 1fr); } }
 @media (prefers-reduced-motion: reduce) { .ov-tiles { animation: none; } .ov-tile, .ov-tile-go { transition: none; } }
+
+/* A dropdown opened in a page header (e.g. Audit Log "Insights: Last 30 days") painted under the stat
+   cards below it, because the cards' glass surface makes its own stacking layer. While a header control
+   is open, the header sits above the page content (30 Nov 2026). */
+.ds-page-header:has([aria-expanded="true"]) { z-index: 40; }
+
+/* "Agent-Based Simulation Sandbox" (2 Dec 2026, the name the manuscript uses) is too long for one line of the
+   sidebar and was cut to "Agent-Based Simu...". Labels may now take a second line instead; the short ones are unchanged. */
+.ds-sidebar-tab-label { white-space: normal; text-overflow: clip; line-height: 1.25; overflow-wrap: anywhere; }

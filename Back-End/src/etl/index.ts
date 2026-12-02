@@ -1,21 +1,32 @@
 /**
  * ETL Pipeline — Unified Orchestrator
  *
- * This is the single entry point for ALL data flowing into SmartFlow.
- * Whether the data comes from a manual file upload, a live API call,
- * or a real-time stream, it ALL passes through the same pipeline:
+ * The entry point for FILES uploaded on the Data Management page. Every upload
+ * passes through the same gates, and each gate's result is shown on the page:
  *
- *   Source → Extractor → Classifier → Cleaner → Transformer → Loader → Publish
- *               ↑              ↑            ↑           ↑          ↑
- *          (Validation    (Validation   (Validation  (Validation  (Validation
- *           Gate 1)        Gate 2)       Gate 3)      Gate 4)      Gate 5)
+ *   Parse → Classify → Clean → Transform → Load (bronze, then silver; toll files: gold)
+ *     ↑         ↑         ↑         ↑
+ *   Gate 1    Gate 2    Gate 3    Gate 4
+ *   Gate 1  Source Availability & Schema Check: the file opens and has rows.
+ *   Gate 2  Dataset Identification & Required Columns: which layout it is, and
+ *           whether it has the columns that layout cannot load without.
+ *   Gate 3  NLEX Corridor Filter & Referential Integrity: rows off the 20 NLEX
+ *           exits / corridor km, with bad dates, or after the record's end are
+ *           set aside with a reason (3b: the dates chosen, complete days).
+ *   Gate 4  Schema Transformation & Business Rule Enforcement: rows mapped to
+ *           the warehouse table.
  *
  * Architecture: Medallion (Bronze → Silver → Gold). A load writes bronze and
  * publishes the same rows to the silver tables the dashboards read
  * (publish.ts); hourly toll files go straight to the gold traffic record
  * (toll-hourly.ts). Every load is one transaction, and a "check" runs every
  * step and rolls it back.
- * Sources: File Upload | OpenWeather API | Waze Partner Hub | Events Scraper
+ *
+ * NOT through these gates (2 Dec 2026): the live sources. Waze arrives through
+ * an AWS Lambda (waze-live-ingest, every 2 minutes) that writes bronze/silver
+ * itself; weather through the hourly Windows task; arena events through a
+ * scraper outside this repo. runApiPipeline() below and ./extractors were built
+ * for routing those through the gates, but nothing calls them.
  */
 import { parseFile, type ParseResult } from "./parser.js";
 import { classifyDataset, type ClassifyResult, type DatasetType } from "./classifier.js";
@@ -79,7 +90,17 @@ export interface PipelineGateLog {
   gate: string;
   passed: boolean;
   details: string;
+  /** Passed, but something to look at before trusting the load (e.g. most rows set aside). Shown as "CHECK". */
+  warning?: string;
 }
+
+/** Gate 2's name on the page. Was "Field Completeness & Data Type Conformity", which it never checked: it
+ *  identifies the layout from the columns, and (since 2 Dec 2026) requires the ones the layout needs. */
+const GATE_2 = "Gate 2 — Dataset Identification & Required Columns";
+
+/** Above this share of a file's rows set aside as non-NLEX or invalid, Gate 3 passes with a warning: so many
+ *  failing usually means the wrong file, or a layout change, not a few bad rows. */
+const SET_ASIDE_WARN_SHARE = 0.2;
 
 export interface PipelineOptions {
   /** Run every step, then roll the load back. */
@@ -248,10 +269,13 @@ async function runFilePipeline(filePath: string, originalFilename: string, opts:
 // ── PIPELINE: API Sources ────────────────────────────────────────────
 
 /**
- * Run the ETL pipeline on data extracted from any API source.
- * This is the unified entry point for OpenWeather, Waze, and Events data.
- * The data has already been extracted by the source-specific extractor —
- * this function runs it through the shared Validation Gates 2–4.
+ * Run the ETL pipeline on data extracted from an API source, through the shared
+ * Validation Gates 2–4.
+ *
+ * NOT IN USE (2 Dec 2026): nothing calls this. The live sources reach the
+ * warehouse without it (Waze: the AWS Lambda; weather: the Windows task;
+ * events: the scraper). Kept so an API source can be routed through the gates
+ * later; see the note at the top of this file.
  */
 export async function runApiPipeline(extraction: ExtractionResult): Promise<PipelineResult> {
   const start = Date.now();
@@ -290,10 +314,10 @@ async function runSharedPipeline(
 ): Promise<PipelineResult> {
   const format = extraction.metadata?.detectedFormat ?? "api";
 
-  // ── Validation Gate 2: Field Completeness & Data Type Conformity ──
+  // ── Validation Gate 2: Dataset Identification & Required Columns ──
   const classification: ClassifyResult = classifyDataset(extraction.headers, extraction.rows.slice(0, 5));
   gates.push({
-    gate: "Gate 2 — Field Completeness & Data Type Conformity",
+    gate: GATE_2,
     passed: classification.type !== "unknown",
     details: classification.reason,
   });
@@ -323,6 +347,9 @@ async function runSharedPipeline(
 
   // ── Validation Gate 3: NLEX Corridor Filter & Referential Integrity ──
   const cleaned: CleanResult = cleanData(extraction.rows, classification.type);
+  // Rows the corridor and value checks set aside: counted now, before the date rules below add the held-back ones,
+  // which are expected (new data past the record's end) and must not trigger the warning.
+  const invalidCount = cleaned.rejected.length;
 
   /* The corridor record ends on RECORD_END (toll-hourly.ts): a file's rows
      after it are held back, the same rule the traffic record follows, so
@@ -362,10 +389,15 @@ async function runSharedPipeline(
     }
   }
   const rejectedCount = extraction.rows.length - cleaned.accepted.length;
+  const invalidShare = extraction.rows.length > 0 ? invalidCount / extraction.rows.length : 0;
   gates.push({
     gate: "Gate 3 — NLEX Corridor Filter & Referential Integrity",
     passed: cleaned.accepted.length > 0,
     details: `Accepted: ${n(cleaned.accepted.length)} | Rejected: ${n(rejectedCount)} (non-NLEX, invalid or after the record's end).${[...cleaned.warnings, ...held].length ? " " + [...cleaned.warnings, ...held].join(" ") : ""}`,
+    // Only when something still loads: a gate with nothing accepted has already failed.
+    ...(cleaned.accepted.length > 0 && invalidShare > SET_ASIDE_WARN_SHARE
+      ? { warning: `${Math.round(invalidShare * 100)}% of the file's rows were set aside as non-NLEX or invalid. Check that this is the right file before loading it (the reasons are under "Rows set aside").` }
+      : {}),
   });
 
   // ── Validation Gate 4: Schema Transformation & Business Rules ──
@@ -475,7 +507,7 @@ async function runTirPipeline(filePath: string, originalFilename: string, gates:
     confidence: 1,
     reason: "Detected NLEX's hourly toll export (TrxDate, Trx_Hour, Entry_Plaza, Exit_Plaza, Bound, Class, Trx_Count): one row per entry plaza, exit plaza, hour and class, plaza codes named from the earlier files and the client's plaza reference (23 Oct 2026).",
   };
-  gates.push({ gate: "Gate 2 — Field Completeness & Data Type Conformity", passed: true, details: classification.reason });
+  gates.push({ gate: GATE_2, passed: true, details: classification.reason });
 
   const rules: string[] = [];
   if (stats.class0) rules.push(`${rows(stats.class0)} of Class 0 (${n(stats.trips.class0)} trips) disregarded, as the client advised`);

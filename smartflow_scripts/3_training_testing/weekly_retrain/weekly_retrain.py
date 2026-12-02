@@ -306,6 +306,27 @@ GROUPS = [
                 ("public.ml_predictive_incidents_accident", None), ("public.ml_training_metadata_accident", None)],
         evaluation="source IN ('public.ml_training_metadata', 'public.ml_training_metadata_accident')",
         needs=["sklearn", "statsmodels", "tensorflow", "xgboost"],
+        # Output checks (2 Dec 2026): the incident groups were gated only on "tables not empty" and the champion
+        # comparison, so a retrain writing a negative count or a probability above 1 would have reached the dashboard.
+        # Each check was run read-only against the published outputs of 2 Dec 2026 and passed.
+        checks=[
+            ("a future forecast exists, for all incidents and for accidents",
+             "SELECT (SELECT count(*) > 0 FROM public.ml_predictive_incidents WHERE prediction_type = 'future') "
+             "AND (SELECT count(*) > 0 FROM public.ml_predictive_incidents_accident WHERE prediction_type = 'future')"),
+            ("no negative forecast",
+             "SELECT NOT EXISTS (SELECT 1 FROM public.ml_predictive_incidents WHERE predicted_incident_count < 0) "
+             "AND NOT EXISTS (SELECT 1 FROM public.ml_predictive_incidents_accident WHERE predicted_incident_count < 0)"),
+            ("the future starts after the last real day",
+             "SELECT (SELECT min(forecast_date) FROM public.ml_predictive_incidents WHERE prediction_type = 'future') "
+             "> (SELECT max(d) FROM public.ml_daily_actuals) "
+             "AND (SELECT min(forecast_date) FROM public.ml_predictive_incidents_accident WHERE prediction_type = 'future') "
+             "> (SELECT max(d) FROM public.ml_daily_actuals_accident)"),
+            ("future forecasts at most three times the busiest real day",
+             "SELECT (SELECT max(predicted_incident_count) FROM public.ml_predictive_incidents WHERE prediction_type = 'future') "
+             "<= 3 * (SELECT max(total) FROM public.ml_daily_actuals) "
+             "AND (SELECT max(predicted_incident_count) FROM public.ml_predictive_incidents_accident "
+             "WHERE prediction_type = 'future') <= 3 * (SELECT max(total) FROM public.ml_daily_actuals_accident)"),
+        ],
     ),
     Group(
         "incident_severity", "Incident severity and clearance",
@@ -315,6 +336,20 @@ GROUPS = [
                 ("gold.ml_incident_survival_curve", None)],
         evaluation="source LIKE 'gold.ml_incident_severity%'",
         needs=["lifelines", "sklearn", "statsmodels", "xgboost"],
+        # Output checks (2 Dec 2026): the incident groups were gated only on "tables not empty" and the champion
+        # comparison, so a retrain writing a negative count or a probability above 1 would have reached the dashboard.
+        # Each check was run read-only against the published outputs of 2 Dec 2026 and passed.
+        checks=[
+            ("no negative clearance time",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_incident_severity_predictions "
+             "WHERE predicted_clearance_min < 0 OR predicted_clearance_mean_min < 0)"),
+            ("secondary-incident risk is a probability (0 to 1)",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_incident_severity_predictions "
+             "WHERE secondary_incident_risk < 0 OR secondary_incident_risk > 1)"),
+            ("clearance curves are probabilities (0 to 1) over non-negative minutes",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_incident_survival_curve "
+             "WHERE survival_probability < 0 OR survival_probability > 1 OR time_min < 0)"),
+        ],
     ),
     Group(
         # Trained by hand until 31 Oct 2026, so its response-time card never saw a new upload or a test. After the
@@ -326,6 +361,18 @@ GROUPS = [
                 ("gold.ml_breakdown_response_group_stats", None), ("gold.ml_breakdown_response_metadata", None)],
         evaluation="source = 'gold.ml_breakdown_response_metadata'",
         needs=["lifelines", "sklearn", "xgboost"],
+        # Output checks (2 Dec 2026): the incident groups were gated only on "tables not empty" and the champion
+        # comparison, so a retrain writing a negative count or a probability above 1 would have reached the dashboard.
+        # Each check was run read-only against the published outputs of 2 Dec 2026 and passed.
+        checks=[
+            ("no negative response time",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_breakdown_response_predictions "
+             "WHERE predicted_response_min < 0 OR predicted_response_mean_min < 0) "
+             "AND NOT EXISTS (SELECT 1 FROM gold.ml_breakdown_response_group_stats WHERE predicted_median_min < 0)"),
+            ("response curves are probabilities (0 to 1) over non-negative minutes",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_breakdown_response_curve "
+             "WHERE survival_probability < 0 OR survival_probability > 1 OR time_min < 0)"),
+        ],
     ),
     Group(
         "incident_spatial", "Incident hotspots per exit",
@@ -337,6 +384,16 @@ GROUPS = [
                 ("gold.ml_incident_spatial_metadata", None)],
         evaluation="source = 'gold.ml_incident_spatial_metadata'",
         needs=["mgwr", "scipy", "torch"],
+        # Output checks (2 Dec 2026): the incident groups were gated only on "tables not empty" and the champion
+        # comparison, so a retrain writing a negative count or a probability above 1 would have reached the dashboard.
+        # Each check was run read-only against the published outputs of 2 Dec 2026 and passed.
+        checks=[
+            ("no negative forecast",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_incident_segment_risk WHERE predicted_incidents < 0)"),
+            ("every exit is forecast for the same days",
+             "SELECT count(DISTINCT n) = 1 FROM (SELECT exit_id, count(DISTINCT forecast_date) n "
+             "FROM gold.ml_incident_segment_risk GROUP BY 1) x"),
+        ],
     ),
     Group(
         "weather_speed", "Weather impact on speed and incidents",
@@ -348,6 +405,19 @@ GROUPS = [
                 ("gold.ml_weather_speed_metadata", None)],
         evaluation="source = 'gold.ml_weather_speed_metadata'",
         needs=["sklearn", "statsmodels", "torch", "xgboost"],
+        # Output checks (2 Dec 2026): the incident groups were gated only on "tables not empty" and the champion
+        # comparison, so a retrain writing a negative count or a probability above 1 would have reached the dashboard.
+        # Each check was run read-only against the published outputs of 2 Dec 2026 and passed.
+        checks=[
+            # 0-150 km/h: a road speed, not a fit gone wrong. Published values ran 4-53 km/h (2 Dec 2026).
+            ("predicted speeds are between 0 and 150 km/h",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_weather_speed_contour "
+             "WHERE predicted_speed_kmh < 0 OR predicted_speed_kmh > 150) "
+             "AND NOT EXISTS (SELECT 1 FROM gold.ml_weather_speed_forecast "
+             "WHERE predicted_speed_kmh < 0 OR predicted_speed_kmh > 150)"),
+            ("no negative volume",
+             "SELECT NOT EXISTS (SELECT 1 FROM gold.ml_weather_speed_forecast WHERE predicted_volume < 0)"),
+        ],
     ),
     Group(
         # The congestion map's recurrent models (adviser's dual-path family, since 2026-10-25). The hourly refresh

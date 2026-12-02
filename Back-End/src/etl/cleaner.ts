@@ -15,7 +15,7 @@ export interface CleanResult {
 }
 
 // ── NLEX Corridor Whitelist ──────────────────────────────────────────
-// The 25 official NLEX toll plazas (from nlex_exits + nlex_traffic_volume)
+// The 20 NLEX exits, under every spelling the source files use (32 names: "CDV" and "Cdv/Ph Arena" are one exit)
 const NLEX_PLAZAS: string[] = [
   "Angeles",
   "Balagtas",
@@ -148,6 +148,23 @@ export function normalizeDate(dateStr: string | number | null): string | null {
 }
 
 /**
+ * True when a value starts with a YYYY-MM-DD that names no real day ("2025-02-30", "2025-13-40") (2 Dec 2026).
+ * normalizeDate() passes such a value through as it is, the database then refused the row at load, and the reason
+ * surfaced as a database error there instead of a plain one at Gate 3. Anything else (no ISO date at the start)
+ * is left to the existing checks.
+ */
+export function isImpossibleIsoDate(v: unknown): boolean {
+  if (v === null || v === undefined) return false;
+  const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return false;
+  const y = Number(m[1]);
+  const mo = Number(m[2]);
+  const d = Number(m[3]);
+  const dt = new Date(Date.UTC(y, mo - 1, d));
+  return dt.getUTCFullYear() !== y || dt.getUTCMonth() !== mo - 1 || dt.getUTCDate() !== d;
+}
+
+/**
  * Normalize a date-and-time to "YYYY-MM-DD HH:MM:SS", keeping the time. A
  * value with no time is midnight. Emission rows are HOURLY: normalizing them
  * with normalizeDate(), as this file used to, put all 24 hours of a day on
@@ -217,7 +234,7 @@ function cleanIncident(rows: RawRow[], type: "road_crash" | "stalled_vehicle" | 
 
     // Normalize date
     const normalizedDate = normalizeDate(row.date as string);
-    if (!normalizedDate) {
+    if (!normalizedDate || isImpossibleIsoDate(normalizedDate)) {
       rejected.push({ row, reason: `Invalid date: '${row.date}'` });
       continue;
     }
@@ -278,6 +295,17 @@ function cleanAccidentBreakdownEvent(rows: RawRow[], type: "accident_data" | "br
       continue;
     }
 
+    /* The date was only checked for being there (2 Dec 2026): "2025-02-30" or "not recorded" reached the database,
+       which refused the row at load. Reject here only what is certainly not a date, so a value the database would
+       have read still loads: an impossible YYYY-MM-DD, or text no date reading recognises. The value itself is
+       passed on unchanged, as before. (A compact "20220115" is one the database reads and this parser does not.) */
+    const rawDate = row[dateField];
+    const compact = /^\d{8}(\s|T|$)/.test(String(rawDate).trim());
+    if (isImpossibleIsoDate(rawDate) || (!compact && normalizeDate(rawDate as string | number) === null)) {
+      rejected.push({ row, reason: `Invalid ${dateField}: '${rawDate}'` });
+      continue;
+    }
+
     accepted.push(row);
   }
 
@@ -308,7 +336,7 @@ function cleanEmissions(rows: RawRow[]): CleanResult {
     // Normalize the timestamp, keeping its hour.
     const ts = row.timestamp_utc ?? row.date ?? row.timestamp;
     const normalized = normalizeTimestamp(ts as string);
-    if (!normalized) {
+    if (!normalized || isImpossibleIsoDate(normalized)) {
       rejected.push({ row, reason: `Invalid date/timestamp: '${ts}'` });
       continue;
     }

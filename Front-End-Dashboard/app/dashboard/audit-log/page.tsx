@@ -103,7 +103,7 @@ const PAGE_LABEL: Record<string, string> = {
   "/dashboard/map-comparison": "Map",
   "/dashboard/maintenance": "Maintenance",
   "/dashboard/mobile": "Mobile App",
-  "/dashboard/scenario-sandbox": "Scenario Sandbox",
+  "/dashboard/scenario-sandbox": "Agent-Based Simulation Sandbox",
   "/dashboard/data-management": "Data Management",
   "/dashboard/audit-log": "Audit Log",
   "/dashboard/ai-sandbox": "AI Sandbox",

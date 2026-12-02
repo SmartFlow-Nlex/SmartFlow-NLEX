@@ -1,0 +1,113 @@
+/* DateField: a date input with the dashboard's own calendar (30 Nov 2026). */
+
+.trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  min-height: 40px;
+  padding: 0 12px 0 14px;
+  border-radius: 12px;
+  border: 1px solid var(--border-strong, var(--border-default));
+  background: var(--bg-input, var(--bg-surface, #fff));
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.92rem;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+  font-variant-numeric: tabular-nums;
+  text-align: left;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: border-color 150ms ease, box-shadow 150ms ease;
+}
+.trigger:hover { border-color: color-mix(in srgb, var(--action) 45%, var(--border-default)); }
+.trigger:focus-visible,
+.triggerOpen {
+  outline: none;
+  border-color: var(--action);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--action) 16%, transparent);
+}
+.placeholder { color: var(--text-muted); font-weight: 400; }
+.value { color: var(--text-primary); }
+.icon { flex: none; color: var(--text-muted); }
+.triggerOpen .icon { color: var(--action); }
+
+.popover {
+  position: fixed;
+  z-index: 1300;
+  padding: 14px 14px 10px;
+  border-radius: 16px;
+  border: 1px solid var(--border-default);
+  background: var(--bg-raised, var(--bg-surface, #fff));
+  box-shadow: 0 18px 44px -12px rgba(15, 30, 70, 0.28), 0 2px 6px rgba(15, 30, 70, 0.08);
+  color: var(--text-primary);
+  animation: dfPop 150ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+@keyframes dfPop {
+  from { opacity: 0; transform: translateY(-4px) scale(0.98); }
+  to { opacity: 1; transform: none; }
+}
+@media (prefers-reduced-motion: reduce) { .popover { animation: none; } }
+
+.header { display: flex; align-items: center; justify-content: space-between; padding: 0 2px 10px; }
+.title { font-size: 1rem; font-weight: 700; color: var(--text-primary); }
+.navs { display: flex; gap: 4px; }
+.nav {
+  display: grid; place-items: center; width: 32px; height: 32px; padding: 0;
+  border: 0; border-radius: 10px; background: transparent; color: var(--text-secondary); cursor: pointer;
+}
+.nav:hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 7%, transparent); color: var(--text-primary); }
+.nav:focus-visible { outline: 2px solid var(--action); outline-offset: 1px; }
+.nav:disabled { opacity: 0.3; cursor: default; }
+
+.grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; }
+.weekday {
+  padding: 4px 0 6px; text-align: center;
+  font-size: 0.72rem; font-weight: 600; color: var(--text-muted);
+}
+.day {
+  position: relative;
+  height: 36px; padding: 0;
+  border: 0; border-radius: 10px; background: transparent;
+  color: var(--text-primary);
+  font: inherit; font-size: 0.88rem; font-weight: 500; font-variant-numeric: tabular-nums;
+  letter-spacing: 0; text-transform: none;
+  cursor: pointer;
+  transition: background-color 120ms ease, color 120ms ease;
+}
+.day:hover:not(:disabled):not(.selected) { background: color-mix(in srgb, var(--action) 10%, transparent); }
+.day:focus-visible { outline: 2px solid var(--action); outline-offset: -2px; }
+.outside { color: var(--text-muted); font-weight: 400; opacity: 0.6; }
+.day:disabled { color: var(--text-muted); opacity: 0.3; cursor: default; }
+
+/* Today: the date in the accent colour with a small bar under it. */
+.today { color: var(--action); font-weight: 700; }
+.today::after {
+  content: ""; position: absolute; left: 50%; bottom: 5px; width: 12px; height: 2px; margin-left: -6px;
+  border-radius: 2px; background: currentColor;
+}
+
+.selected,
+.selected.today {
+  background: var(--action);
+  color: #fff;
+  font-weight: 700;
+  opacity: 1;
+  box-shadow: 0 4px 10px -4px color-mix(in srgb, var(--action) 70%, transparent);
+}
+
+.foot {
+  display: flex; align-items: center; justify-content: space-between;
+  margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--border-default);
+}
+.link {
+  padding: 6px 10px; border: 0; border-radius: 8px; background: none; cursor: pointer;
+  font: inherit; font-size: 0.84rem; font-weight: 600; letter-spacing: 0; text-transform: none;
+  color: var(--text-secondary);
+}
+.link:hover:not(:disabled) { background: color-mix(in srgb, var(--text-primary) 6%, transparent); color: var(--text-primary); }
+.link:disabled { opacity: 0.4; cursor: default; }
+.linkAccent { color: var(--action); }
+.linkAccent:hover:not(:disabled) { background: color-mix(in srgb, var(--action) 10%, transparent); color: var(--action); }

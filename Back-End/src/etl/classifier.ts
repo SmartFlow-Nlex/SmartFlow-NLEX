@@ -42,6 +42,29 @@ export const BREAKDOWN_DATA_SIGNALS = ["sloop", "platenumber", "vehicleclass", "
 export const TOLL_HOURLY_REQUIRED = ["date", "hour", "exit_plaza_name", "entry_plaza_name", "class_1", "class_2", "class_3", "total"];
 const TOLL_HOURLY_ALL = [...TOLL_HOURLY_REQUIRED, "exit_plaza", "entry_plaza"];
 
+/* The columns each layout cannot be loaded without (2 Dec 2026). The signatures above say WHAT a file is (two
+ * matching columns are enough); these say whether it can be loaded at all. A file missing one used to pass Gate 2
+ * and then lose every row at Gate 3 or 4 ("Missing location value." on each row) without naming the missing
+ * column. Each inner list is a set of alternatives, any one of which will do. They are exactly the columns
+ * cleaner.ts and transformer.ts read before keeping a row, so no file that loads today is refused here. */
+export const REQUIRED_COLUMNS: Partial<Record<DatasetType, string[][]>> = {
+  road_crash: [["date"], ["location"]],
+  motorcycle_crash: [["date"], ["location"]],
+  stalled_vehicle: [["date"], ["location"]],
+  accident_data: [["event_start_date"], ["startkm"]],
+  breakdown_data: [["event_encoded_date"], ["startkm"]],
+  // cleanEmissions reads timestamp_utc, else date, else timestamp.
+  emissions: [["timestamp_utc", "date", "timestamp"]],
+};
+
+/** The required columns (REQUIRED_COLUMNS) a file of this type lacks, as names to show ("a (or b)"). */
+export function missingRequiredColumns(type: DatasetType, headers: string[]): string[] {
+  const have = new Set(headers);
+  return (REQUIRED_COLUMNS[type] ?? [])
+    .filter((options) => !options.some((col) => have.has(col)))
+    .map((options) => (options.length === 1 ? options[0] : `${options[0]} (or ${options.slice(1).join(", ")})`));
+}
+
 function countMatches(headers: string[], signals: string[]): number {
   const headerSet = new Set(headers);
   return signals.filter((s) => headerSet.has(s)).length;
@@ -106,6 +129,15 @@ export function classifyDataset(headers: string[], sampleRows: RawRow[]): Classi
   }
 
   const confidence = Math.min(best.score / best.total, 1);
+
+  const missing = missingRequiredColumns(best.type, h);
+  if (missing.length > 0) {
+    return {
+      type: "unknown",
+      confidence,
+      reason: `Looks like '${best.type}' (${best.score}/${best.total} matching columns) but cannot be loaded: missing required column${missing.length === 1 ? "" : "s"} ${missing.join(", ")}. Columns found: [${h.join(", ")}]`,
+    };
+  }
 
   return {
     type: best.type,

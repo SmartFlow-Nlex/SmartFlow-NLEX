@@ -8,6 +8,7 @@ import { apiFetch } from "../../../lib/api";
 import { cachedJson } from "../../../lib/cached-json";
 import StateNote from "../../../components/stage/StateNote";
 import InfoTooltip from "../../../components/dashboard/InfoTooltip";
+import DateField from "../../../components/dashboard/DateField";
 import styles from "../traffic/traffic.module.css";
 import { supabase } from "../../../lib/supabase";
 
@@ -1435,9 +1436,9 @@ export default function MaintenancePage() {
           />
           {dateFilter === "custom" && (
             <>
-              <input type="date" className="ms-input nc-ops-filter-date" aria-label="From date" value={customFrom} max={customTo || undefined} onChange={(e) => setCustomFrom(e.target.value)} />
+              <DateField className="nc-ops-filter-date" ariaLabel="From date" placeholder="From" value={customFrom} max={customTo || undefined} onChange={setCustomFrom} />
               <span aria-hidden="true">–</span>
-              <input type="date" className="ms-input nc-ops-filter-date" aria-label="To date" value={customTo} min={customFrom || undefined} onChange={(e) => setCustomTo(e.target.value)} />
+              <DateField className="nc-ops-filter-date" ariaLabel="To date" placeholder="To" value={customTo} min={customFrom || undefined} onChange={setCustomTo} />
             </>
           )}
         </div>
@@ -1851,33 +1852,38 @@ export default function MaintenancePage() {
             {readOnly ? (
               <p className="nc-ops-sub">View only: your role can&apos;t change this. Changing a schedule is for TCC Operators.</p>
             ) : (
-            <div className="nc-ops-actions is-wrap">
-              {(detail.status === "scheduled" || detail.status === "in_progress") && (
-                <button className="btn-muted" disabled={mutating} onClick={() => openEdit(detail)}>
-                  Edit details
-                </button>
-              )}
-              {NEXT_ACTIONS[detail.status].map((a) => (
-                <button key={a.to} className="btn-primary" disabled={mutating} onClick={() => changeStatus(detail, a.to)}>
-                  {mutating ? "Saving…" : a.label}
-                </button>
-              ))}
-              {(detail.status === "scheduled" || detail.status === "in_progress") && (
-                <button
-                  className="btn-muted"
-                  disabled={mutating}
-                  onClick={() => { setActionError(null); setCancelReason(""); setCancelFromDetail(true); setCancelTarget(detail); setDetail(null); }}
-                >
-                  Cancel schedule
-                </button>
-              )}
+            /* Delete sits alone at the far left as a quiet text action, away from the
+               everyday buttons; the main actions are grouped on the right with the
+               primary step last (30 Nov 2026). */
+            <div className="nc-ops-actions is-wrap is-split">
               <button
-                className="btn-danger nc-ops-push"
+                className="nc-ops-delete-link"
                 disabled={mutating}
                 onClick={() => { setActionError(null); setDeleteFromDetail(true); setDeleteTarget(detail); setDetail(null); }}
               >
-                <Trash2 size={14} aria-hidden="true" /> Delete
+                <Trash2 size={15} aria-hidden="true" /> Delete
               </button>
+              <div className="nc-ops-actions-main">
+                {(detail.status === "scheduled" || detail.status === "in_progress") && (
+                  <button className="btn-muted" disabled={mutating} onClick={() => openEdit(detail)}>
+                    Edit details
+                  </button>
+                )}
+                {(detail.status === "scheduled" || detail.status === "in_progress") && (
+                  <button
+                    className="btn-muted"
+                    disabled={mutating}
+                    onClick={() => { setActionError(null); setCancelReason(""); setCancelFromDetail(true); setCancelTarget(detail); setDetail(null); }}
+                  >
+                    Cancel schedule
+                  </button>
+                )}
+                {NEXT_ACTIONS[detail.status].map((a) => (
+                  <button key={a.to} className="btn-primary" disabled={mutating} onClick={() => changeStatus(detail, a.to)}>
+                    {mutating ? "Saving…" : a.label}
+                  </button>
+                ))}
+              </div>
             </div>
             )}
           </div>
@@ -2132,7 +2138,7 @@ export default function MaintenancePage() {
                     <div className="nc-ops-when-row">
                       <div className="ms-input-group">
                         <label htmlFor="ms-start-date">Date <span className="ms-req">*</span></label>
-                        <input id="ms-start-date" type="date" min={editId ? undefined : todayLocal()} className="ms-input" value={form.startDate} onChange={(e) => set("startDate", e.target.value)} />
+                        <DateField id="ms-start-date" ariaLabel="Start date" clearable={false} className="nc-ops-form-date" min={editId ? undefined : todayLocal()} value={form.startDate} onChange={(v) => set("startDate", v)} />
                       </div>
                       <div className="ms-input-group">
                         <label htmlFor="ms-start-time">Time</label>
@@ -2146,7 +2152,7 @@ export default function MaintenancePage() {
                     <div className="nc-ops-when-row">
                       <div className="ms-input-group">
                         <label htmlFor="ms-end-date">Date <span className="ms-req">*</span></label>
-                        <input id="ms-end-date" type="date" min={form.startDate || (editId ? undefined : todayLocal())} className="ms-input" value={form.endDate} onChange={(e) => set("endDate", e.target.value)} />
+                        <DateField id="ms-end-date" ariaLabel="End date" clearable={false} className="nc-ops-form-date" min={form.startDate || (editId ? undefined : todayLocal())} value={form.endDate} onChange={(v) => set("endDate", v)} />
                       </div>
                       <div className="ms-input-group">
                         <label htmlFor="ms-end-time">Time</label>

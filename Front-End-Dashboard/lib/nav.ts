@@ -38,7 +38,7 @@ export const NAV_TABS: NavTab[] = [
   { label: "Maintenance", href: "/dashboard/maintenance", icon: Wrench, group: "Operations" },
   { label: "Mobile App", href: "/dashboard/mobile", icon: Smartphone, group: "Operations" },
 
-  { label: "Scenario Sandbox", href: "/dashboard/scenario-sandbox", icon: Car, group: "Planning" },
+  { label: "Agent-Based Simulation Sandbox", href: "/dashboard/scenario-sandbox", icon: Car, group: "Planning" },
 
   { label: "Data Management", href: "/dashboard/data-management", icon: Brain, group: "Admin" },
   { label: "Audit Log", href: "/dashboard/audit-log", icon: ClipboardList, group: "Admin" },
@@ -53,7 +53,7 @@ export const NAV_GROUPS = ["Analytics", "Operations", "Planning"] as const;
 /**
  * The tab a path belongs to: an exact match, else the deepest tab whose href
  * is a parent of the path (so /dashboard/incident/hourly reads as Incidents).
- * The legacy /dashboard/ai-sandbox reads as the Scenario Sandbox it redirects to.
+ * The legacy /dashboard/ai-sandbox reads as the Agent-Based Simulation Sandbox it redirects to.
  */
 export function navEntryFor(pathname: string): NavTab | null {
   const path = pathname === "/dashboard/ai-sandbox" ? "/dashboard/scenario-sandbox" : pathname;

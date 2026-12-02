@@ -164,14 +164,6 @@ const NARRATIVE_VOCAB: NarrativeVocab = {
 };
 
 const ALL_PAST = 100000;
-/* The forecast panel: a fixed slice of the card's width, in pixels, that the
-   forecast always gets however long the history is. Seven days against 1,433
-   is 0.49% of a uniform axis — five pixels — which is why padding and marker
-   sizes could never fix it. GUTTER is the visible break between the two time
-   scales. */
-const PANEL_W = 186;
-/* Wide enough that the two sets of date labels cannot be read as one axis. */
-const GUTTER = 38;
 const PAD_L = 66;
 /* Room for the forecast's value callout, which sits above the last point and
    is centred on it — at the old 18px half of "2,301 t" fell off the card. */
@@ -440,24 +432,19 @@ export default function PredictiveEmissionChart() {
     const realN = view.dates.length;
     const futureCount = Math.max(0, realN - futureStart);
 
-    /* The split. The main grid holds everything up to the forecast; the panel
-       holds the forecast, preceded by the last measured point so the dashed
-       line starts from where the solid one stopped instead of floating free.
-       No panel when there is no forecast to put in it. */
-    const hasPanel = futureCount > 0 && futureStart > 0;
-    const anchor = futureStart - 1;
-    const panelDates = hasPanel ? view.isoDates.slice(anchor, realN) : [];
-    const panelOf = (arr: (number | null)[]) => arr.slice(anchor, realN);
+    /* One continuous axis, past → present → future, the same layout as the
+       Traffic and Incident forecasts (30 Nov 2026). The forecast used to sit in
+       its own fixed-width side panel after a gap, which read as a different
+       chart from the other tabs. */
+    const hasFuture = futureCount > 0 && futureStart > 0;
+    /* Weekly/Monthly append one empty slot, as Traffic does: a one-bucket
+       forecast is a single point, and a band from that point to itself has no
+       width, so the Future zone would not show. */
+    const isAggregated = view.aggregated;
+    const dates = isAggregated && hasFuture ? [...view.dates, ""] : view.dates;
+    const padded = (arr: (number | null)[]) => arr.slice(0, realN);
 
-    // `dates`/`padded` now mean the MAIN grid's, so the zones, dividers and
-    // history series below are unchanged by the split.
-    const dates = view.dates.slice(0, futureStart);
-    const padded = (arr: (number | null)[]) => arr.slice(0, futureStart);
-
-    /* ONE y scale across both grids, or the panel would lie about the level:
-       scaled to its own seven points, a 50 t drift reads as a crash. Computed
-       over everything drawn — history and forecast — and set explicitly on
-       both axes, because two axes left to scale themselves will not agree. */
+    // Explicit y bounds over everything drawn, history and forecast.
     const yVals: number[] = [];
     const take = (arr: (number | null)[]) => {
       for (const v of arr) if (v != null && isFinite(v)) yVals.push(v);
@@ -466,9 +453,7 @@ export default function PredictiveEmissionChart() {
     for (const k of ORDER) {
       if (!selected.includes(k)) continue;
       take(padded(view.models[k]));
-      if (hasPanel) take(panelOf(view.models[k]));
     }
-    if (hasPanel) take(panelOf(view.models.actual));
     const lo = yVals.length ? Math.min(...yVals) : 0;
     const hi = yVals.length ? Math.max(...yVals) : 1;
     // Round out to a readable step so explicit bounds still give round labels.
@@ -514,11 +499,6 @@ export default function PredictiveEmissionChart() {
       const md = d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
       return spansYears ? `${md} ’${String(d.getFullYear()).slice(2)}` : md;
     };
-    // The forecast panel is a few weeks: day and month, no year, so its first label does not run into the main axis.
-    const panelLabel = (iso: string) => {
-      const d = new Date(iso + "T00:00:00");
-      return granularity === "Monthly" ? d.toLocaleDateString("en-US", { month: "short", year: "2-digit" }) : d.toLocaleDateString("en-US", { month: "short", day: "numeric" });
-    };
 
     // Zone bands, plus a hatch over any horizon stretch the study could not
     // vouch for. Assembled here so the whole thing carries one cast rather than
@@ -526,34 +506,18 @@ export default function PredictiveEmissionChart() {
     type AreaPair = [Record<string, unknown>, Record<string, unknown>];
     /* Each band runs to the START of the next, not to one slot short of it:
        the markArea spans point to point, so `to: next - 1` left an unshaded
-       slot at every boundary — a white gap before the forecast. Future is not
-       here any more; it fills the panel, which is the whole point of the
-       split. */
+       slot at every boundary — a white gap before the forecast. */
+    const lastSlot = dates.length - 1;
     const zonePairs: AreaPair[] = ([
       { name: "Past", from: 0, to: holdoutStart, color: ZONE.past },
-      { name: "Present", from: holdoutStart, to: dates.length - 1, color: ZONE.present },
+      { name: "Present", from: holdoutStart, to: hasFuture ? futureStart : lastSlot, color: ZONE.present },
+      ...(hasFuture ? [{ name: "Future", from: futureStart, to: lastSlot, color: ZONE.future }] : []),
     ] as { name: string; from: number; to: number; color: string }[])
-      .filter((z) => z.from <= z.to && dates[z.from] != null && dates[z.to] != null)
+      .filter((z) => z.from < z.to && dates[z.from] != null && dates[z.to] != null)
       .map((z) => [
         { xAxis: dates[z.from], itemStyle: { color: z.color }, label: zoneLabel(z.name) },
         { xAxis: dates[z.to] },
       ] as AreaPair);
-
-    /* The Future band fills the whole panel, hand-off point to last forecast
-       point. Not from the FIRST forecast point: at Weekly and Monthly the
-       forecast is a single bucket, so the panel holds two points and a band
-       between them would be zero pixels wide (a fractional category index is
-       snapped, not interpolated, so there is no half-slot to start from).
-       Spanning the hand-off is accurate anyway — the forecast period does
-       begin there, and the anchor is drawn in the measured line's own ink so
-       it cannot be mistaken for a prediction. */
-    const panelZone: AreaPair[] =
-      hasPanel && panelDates.length > 1
-        ? [[
-            { xAxis: panelDates[0], itemStyle: { color: ZONE.future }, label: zoneLabel("Future") },
-            { xAxis: panelDates[panelDates.length - 1] },
-          ] as AreaPair]
-        : [];
 
     // Saying in prose that "some days are weak" leaves the reader to work out
     // which. Shading them means a value read off the line carries its own
@@ -561,13 +525,13 @@ export default function PredictiveEmissionChart() {
     // retrain and disappears entirely if no bucket fails. Drawn with the chart
     // kit's hatch, labelled in the warning ink.
     const weakPairs: AreaPair[] = (weakDates ?? []).flatMap((w) => {
-      // Horizon buckets describe forecast days, so these land on the panel.
-      const hit = panelDates
+      // Horizon buckets describe forecast days, so only the future stretch is searched.
+      const hit = view.isoDates
         .map((iso, i) => ({ i, t: new Date(iso + "T00:00:00").getTime() }))
-        .filter((x) => x.t >= w.from.getTime() && x.t <= w.to.getTime());
+        .filter((x) => x.i >= futureStart && x.t >= w.from.getTime() && x.t <= w.to.getTime());
       if (!hit.length) return [] as AreaPair[];
-      const a = panelDates[hit[0].i];
-      const b = panelDates[hit[hit.length - 1].i];
+      const a = dates[hit[0].i];
+      const b = dates[hit[hit.length - 1].i];
       if (a == null || b == null) return [] as AreaPair[];
       const hatch = gapMarkArea(CT, [[a, b]], `⚠ ${w.label}`);
       return [[
@@ -580,8 +544,7 @@ export default function PredictiveEmissionChart() {
       ] as AreaPair];
     });
 
-    const markAreaData = zonePairs as never[];
-    const panelAreaData = [...panelZone, ...weakPairs] as never[];
+    const markAreaData = [...zonePairs, ...weakPairs] as never[];
 
     /* Where "now" falls, if the axis reaches today. The forecast's own origin
        is marked either way; the NOW line is drawn only when today is actually
@@ -600,22 +563,14 @@ export default function PredictiveEmissionChart() {
     }
     const nowLine = nowIdx != null && dates[nowIdx] != null ? nowMarkLine(CT, dates[nowIdx]) : null;
     const boundaryLines = [
-      ...(dates[holdoutStart] != null
-        ? [{ xAxis: dates[holdoutStart], lineStyle: { type: "dashed" as const, color: ZONE.divider, width: 1 }, label: { show: false } }]
-        : []),
+      ...[holdoutStart, ...(hasFuture ? [futureStart] : [])]
+        .filter((i) => dates[i] != null)
+        .map((i) => ({ xAxis: dates[i], lineStyle: { type: "dashed" as const, color: ZONE.divider, width: 1 }, label: { show: false } })),
       ...(nowLine ? [{ xAxis: dates[nowIdx as number], lineStyle: nowLine.lineStyle, label: nowLine.label }] : []),
     ];
 
     return {
-      /* Two plots, one card. The panel's width is fixed in pixels rather than
-         a percentage so the forecast stays the same readable size whether the
-         history is 60 days or four years. */
-      grid: hasPanel
-        ? [
-            { left: PAD_L, right: PANEL_W + GUTTER + PAD_R, top: 34, bottom: 78 },
-            { right: PAD_R, width: PANEL_W, top: 34, bottom: 78 },
-          ]
-        : [{ left: PAD_L, right: 64, top: 34, bottom: 78 }],
+      grid: [{ left: PAD_L, right: PAD_R, top: 34, bottom: 78 }],
       tooltip: {
         trigger: "axis",
         formatter: (params: unknown) => {
@@ -623,10 +578,7 @@ export default function PredictiveEmissionChart() {
             dataIndex: number; seriesName: string; value: number | null; color: string; axisIndex?: number;
           }[];
           if (!ps.length) return "";
-          /* The panel is its own axis, so its dataIndex counts from the
-             hand-off point. Everything below works in whole-series indices. */
-          const onPanel = ps[0].axisIndex === 1;
-          const i = onPanel ? anchor + ps[0].dataIndex : ps[0].dataIndex;
+          const i = ps[0].dataIndex;
           if (i >= realN) return "";
           const zoneText =
             i >= futureStart ? "Future — no actual to compare"
@@ -673,15 +625,13 @@ export default function PredictiveEmissionChart() {
         itemHeight: 4,
         formatter: (name: string) => (meanLabel ? `${name}  ·  ${meanLabel}` : name),
       },
-      /* Bound to the history axis alone. Zooming the context can no longer
-         shrink the forecast, because the forecast is not on that axis. */
       dataZoom: [
         { type: "inside", xAxisIndex: 0, throttle: 60 },
         {
           type: "slider",
           xAxisIndex: 0,
           left: PAD_L,
-          right: hasPanel ? PANEL_W + GUTTER + PAD_R : 64,
+          right: PAD_R,
           height: 16,
           bottom: 6,
           borderColor: T.border,
@@ -700,19 +650,9 @@ export default function PredictiveEmissionChart() {
           type: "category",
           data: dates,
           boundaryGap: false,
-          axisLabel: { hideOverlap: true, formatter: label, showMaxLabel: false },
+          axisLabel: { hideOverlap: true, formatter: (v: string) => (v ? label(v) : ""), showMaxLabel: false },
           axisTick: { show: false },
         },
-        ...(hasPanel
-          ? [{
-              gridIndex: 1,
-              type: "category" as const,
-              data: panelDates,
-              boundaryGap: false,
-              axisLabel: { hideOverlap: true, fontSize: 10, formatter: panelLabel },
-              axisTick: { show: false },
-            }]
-          : []),
       ],
       yAxis: [
         {
@@ -729,12 +669,6 @@ export default function PredictiveEmissionChart() {
           nameGap: 50,
           axisLabel: { formatter: fmtAxis() },
         },
-        // The panel borrows the main axis's numbers; repeating them would only
-        // suggest the two plots are on different scales, which is the thing
-        // this is most careful not to do.
-        ...(hasPanel
-          ? [{ gridIndex: 1, type: "value" as const, min: yMin, max: yMax, show: false }]
-          : []),
       ],
       series: [
         {
@@ -758,118 +692,64 @@ export default function PredictiveEmissionChart() {
             data: boundaryLines as never[],
           },
         },
-        /* The models' FIT, over the history grid. Their forecast is not here —
-           it is on the panel below, which is the whole point of the split. */
+        /* Each selected model on the same axis as the history: its fit over
+           Past/Present, then its forecast into the Future band. Markers only
+           on the forecast points; over the fit they would smear the line. */
         ...ORDER.filter((k) => selected.includes(k)).map((k) => {
           const champ = k === championKey;
+          const data: unknown[] = [...padded(view.models[k])];
+          /* At Weekly and Monthly the final bucket can cover fewer days than its
+             neighbours (a 7-day July against full months), so it is drawn hollow
+             rather than as a like-for-like peer. */
+          const lastIdx = realN - 1;
+          if (hasFuture && view.tailIsPartial && data[lastIdx] != null) {
+            data[lastIdx] = {
+              value: data[lastIdx],
+              itemStyle: { color: T.tooltipBg, borderColor: COLOR[k], borderWidth: 2.5 },
+            };
+          }
+          const lastFuture = hasFuture ? view.models[k][lastIdx] : null;
           return {
             name: LABEL[k],
             type: "line" as const,
             xAxisIndex: 0,
             yAxisIndex: 0,
-            data: padded(view.models[k]) as never[],
+            data: data as never[],
             smooth: true,
             connectNulls: false,
             symbol: "circle" as const,
-            // No markers: over the fit the series is dense enough that they
-            // would only smear the line. The forecast's markers are on the panel.
-            symbolSize: 0,
+            symbolSize: (_v: unknown, p: { dataIndex: number }) => (hasFuture && p.dataIndex >= futureStart ? (champ ? 8 : 6) : 0),
+            showAllSymbol: true,
             z: champ ? 5 : 4,
             // Model output is dashed, so it can never pass for the measured line.
             lineStyle: { width: champ ? 2.4 : 2, color: COLOR[k], type: "dashed" as const },
             itemStyle: { color: COLOR[k], borderColor: T.tooltipBg, borderWidth: 2 },
+            ...(champ && lastFuture != null && isFinite(lastFuture)
+              ? {
+                  markPoint: {
+                    silent: true,
+                    symbol: "circle",
+                    symbolSize: 0,
+                    data: [{ coord: [dates[lastIdx], lastFuture], value: lastFuture }],
+                    label: {
+                      show: true,
+                      // Above the point, not beside it: beside, it ran off the card's right edge.
+                      position: "top" as const,
+                      distance: 8,
+                      formatter: `${fmt(lastFuture, 0)} t`,
+                      color: ZONE_INK.Future,
+                      backgroundColor: ZONE_CHIP.Future,
+                      borderRadius: 6,
+                      padding: [3, 7, 3, 7] as [number, number, number, number],
+                      fontSize: 12,
+                      fontWeight: 700 as const,
+                      fontFamily: CT.fontFamily,
+                    },
+                  } as never,
+                }
+              : {}),
           };
         }),
-
-        /* ── the forecast panel ──
-           One series per selected model, each starting at the last MEASURED
-           value so the forecast is read from where the actual line stopped
-           rather than floating at its own level. The anchor is why the panel
-           can share the main grid's y bounds and still be worth looking at. */
-        ...(hasPanel
-          ? ORDER.filter((k) => selected.includes(k)).map((k, idx) => {
-              const champ = k === championKey;
-              const vals = panelOf(view.models[k]);
-              const anchorVal = view.models.actual[anchor];
-              // Datum 0 is the measured hand-off, not a prediction.
-              const data: unknown[] = [anchorVal ?? vals[0], ...vals.slice(1)];
-              /* At Weekly and Monthly the final bucket can cover fewer days
-                 than its neighbours — a 7-day July against full months — so it
-                 is drawn hollow rather than as a like-for-like peer. */
-              const lastIdx = data.length - 1;
-              if (view.tailIsPartial && data[lastIdx] != null) {
-                data[lastIdx] = {
-                  value: data[lastIdx],
-                  itemStyle: { color: T.tooltipBg, borderColor: COLOR[k], borderWidth: 2.5 },
-                };
-              }
-              const lastFuture = vals[vals.length - 1];
-              return {
-                name: LABEL[k],
-                type: "line" as const,
-                xAxisIndex: 1,
-                yAxisIndex: 1,
-                data: data as never[],
-                smooth: true,
-                connectNulls: false,
-                symbol: "circle" as const,
-                symbolSize: champ ? 9 : 6,
-                z: champ ? 5 : 4,
-                lineStyle: { width: champ ? 2.4 : 2, color: COLOR[k], type: "dashed" as const },
-                itemStyle: { color: COLOR[k], borderColor: T.tooltipBg, borderWidth: 2 },
-                // The band belongs to the panel, so it rides on whichever
-                // series happens to be drawn first rather than on the champion,
-                // which the reader can switch off.
-                ...(idx === 0 ? { markArea: { silent: true, data: panelAreaData } } : {}),
-                ...(champ
-                  ? {
-                      /* Above the point, not beside it: the panel's right edge
-                         is the card's right edge, and "beside" was clipped. */
-                      ...(lastFuture != null && isFinite(lastFuture)
-                        ? {
-                            markPoint: {
-                              silent: true,
-                              symbol: "circle",
-                              symbolSize: 0,
-                              data: [{ coord: [panelDates[panelDates.length - 1], lastFuture], value: lastFuture }],
-                              label: {
-                                show: true,
-                                position: "top" as const,
-                                distance: 8,
-                                formatter: `${fmt(lastFuture, 0)} t`,
-                                color: ZONE_INK.Future,
-                                backgroundColor: ZONE_CHIP.Future,
-                                borderRadius: 6,
-                                padding: [3, 7, 3, 7] as [number, number, number, number],
-                                fontSize: 12,
-                                fontWeight: 700 as const,
-                                fontFamily: CT.fontFamily,
-                              },
-                            } as never,
-                          }
-                        : {}),
-                    }
-                  : {}),
-              };
-            })
-          : []),
-
-        /* The hand-off point itself, in the measured line's own ink, so the
-           panel visibly begins at an observation rather than a prediction. */
-        ...(hasPanel && view.models.actual[anchor] != null
-          ? [{
-              name: "Actual CO₂",
-              type: "line" as const,
-              xAxisIndex: 1,
-              yAxisIndex: 1,
-              data: [view.models.actual[anchor], ...panelDates.slice(1).map(() => null)] as never[],
-              symbol: "circle" as const,
-              symbolSize: 6,
-              z: 6,
-              lineStyle: { width: 0 },
-              itemStyle: { color: actualColor },
-            }]
-          : []),
       ],
     };
   }, [view, selected, granularity, meanLabel, T, CT, ZONE, weakDates, championKey]);

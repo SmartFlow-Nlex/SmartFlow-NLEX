@@ -99,7 +99,9 @@ async function accidents(c: PoolClient, j: UndoJournal): Promise<Published[]> {
 }
 
 /* silver.nlex_breakdown_events_clean (same file): FINALIZED breakdowns with a
-   date and a km post, one row per event, the latest load kept. */
+   date and a km post, one row per event, the latest load kept.
+   plate_number and driver are published EMPTY (2 Dec 2026): personal fields are not carried into the analytics
+   layers (Chapter 3's security requirement). Bronze keeps them as received; nothing reads them in silver. */
 async function breakdowns(c: PoolClient, j: UndoJournal): Promise<Published[]> {
   const events = `SELECT event_number FROM bronze.nlex_breakdown_data WHERE id IN (SELECT id FROM etl_written)`;
   await j.saveOld("silver.nlex_breakdown_events_clean", EVENT_KEY, `FROM silver.nlex_breakdown_events_clean t WHERE t.event_number IN (${events})`);
@@ -114,7 +116,7 @@ async function breakdowns(c: PoolClient, j: UndoJournal): Promise<Published[]> {
        detection, trouble_description, detail_entry_count, deployment_count, deployments)
     SELECT event_number, event_encoded_date, event_status, direction, location, sub_location,
            start_km / 1000.0, (start_km / 1000.0) - 12.0,
-           sloop, vehicle, vehicle_number, type_of_vehicle, vehicle_class, plate_number, driver, main_cause, sub_cause,
+           sloop, vehicle, vehicle_number, type_of_vehicle, vehicle_class, NULL, NULL, main_cause, sub_cause,
            detection, trouble_description, detail_entry_count, deployment_count, deployments
       FROM (SELECT DISTINCT ON (event_number) *
               FROM bronze.nlex_breakdown_data

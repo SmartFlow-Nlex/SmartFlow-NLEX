@@ -183,7 +183,9 @@ SELECT event_number, event_encoded_date, event_status, direction, location, sub_
        -- see the km_value comment above. Use this, not km_value, for anything
        -- compared against nlex_exits/searchExitsInDb positions.
        (start_km / 1000.0) - 12.0 AS corridor_km,
-       sloop, vehicle, vehicle_number, type_of_vehicle, vehicle_class, plate_number, driver,
+       sloop, vehicle, vehicle_number, type_of_vehicle, vehicle_class,
+       -- Personal fields stay in bronze only (2 Dec 2026): the columns are kept, empty, so readers do not break.
+       NULL::text AS plate_number, NULL::text AS driver,
        main_cause, sub_cause, detection, trouble_description, detail_entry_count,
        deployment_count, deployments
 FROM (

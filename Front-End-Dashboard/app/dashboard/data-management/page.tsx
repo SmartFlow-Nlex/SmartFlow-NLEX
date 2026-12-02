@@ -5,6 +5,7 @@ import { Brain, CalendarClock, CheckCircle2, ChevronLeft, ChevronRight, Database
 import PageHeader from "../../../components/dashboard/PageHeader";
 import StateNote from "../../../components/stage/StateNote";
 import InfoTooltip from "../../../components/dashboard/InfoTooltip";
+import DateField from "../../../components/dashboard/DateField";
 import { apiFetch, BACKEND } from "../../../lib/api";
 import { SERVER_UNREACHABLE } from "../../../lib/server-status";
 import { canUploadData } from "../../../lib/auth-access";
@@ -15,6 +16,8 @@ type PipelineGateLog = {
   gate: string;
   passed: boolean;
   details: string;
+  /** Passed, but worth a look first (e.g. most of the file set aside): shown as CHECK (2 Dec 2026). */
+  warning?: string;
 };
 
 type EtlResult = {
@@ -60,6 +63,8 @@ type UploadFormat = {
   module: UploadModule;
   columns: string[];
   needs: "all" | number;
+  /** Columns the file cannot be loaded without; Gate 2 refuses it otherwise. Optional: an older backend omits it. */
+  required?: string[];
   lands: string[];
   shows: string;
   reupload: string;
@@ -722,9 +727,9 @@ export default function DataManagementPage() {
         actions={
           <>
             {!canUpload && (
-              <span className="pill blue" title="View only: your role can't change this. Uploading, publishing and undoing data is for Data Analysts.">View only for your role</span>
+              <span className="dm-status-pill is-view" title="View only: your role can't change this. Uploading, publishing and undoing data is for Data Analysts."><span className="dm-status-dot" aria-hidden="true" />View only for your role</span>
             )}
-            {backendDown ? <span className="pill red">Backend offline</span> : <span className="pill blue">ETL Pipeline Ready</span>}
+            <span className={`dm-status-pill ${backendDown ? "is-down" : "is-ready"}`} role="status"><span className="dm-status-dot" aria-hidden="true" />{backendDown ? "Backend offline" : "ETL pipeline ready"}</span>
           </>
         }
       />
@@ -801,11 +806,11 @@ export default function DataManagementPage() {
                 <div style={{ display: "flex", gap: 12, flexWrap: "wrap", alignItems: "center" }}>
                   <label style={{ fontSize: "0.82rem", display: "inline-flex", gap: 6, alignItems: "center" }}>
                     From
-                    <input type="date" value={win.from} max={win.to || undefined} onChange={(e) => setWin({ ...win, from: e.target.value })} />
+                    <DateField ariaLabel="From date" placeholder="Any" className="dm-window-date" value={win.from} max={win.to || undefined} onChange={(v) => setWin({ ...win, from: v })} />
                   </label>
                   <label style={{ fontSize: "0.82rem", display: "inline-flex", gap: 6, alignItems: "center" }}>
                     To
-                    <input type="date" value={win.to} min={win.from || undefined} onChange={(e) => setWin({ ...win, to: e.target.value })} />
+                    <DateField ariaLabel="To date" placeholder="Any" className="dm-window-date" value={win.to} min={win.from || undefined} onChange={(v) => setWin({ ...win, to: v })} />
                   </label>
                   {(win.from || win.to) && (
                     <button type="button" className="btn-muted" style={{ padding: "2px 10px" }} onClick={() => setWin({ from: "", to: "" })}>
@@ -980,13 +985,20 @@ export default function DataManagementPage() {
                     <tr key={index}>
                       <td style={{ fontWeight: 500, whiteSpace: "nowrap" }}>{gate.gate}</td>
                       <td>
-                        {gate.passed ? (
+                        {gate.passed && gate.warning ? (
+                          <span className="pill amber">CHECK</span>
+                        ) : gate.passed ? (
                           <span className="pill green">PASSED</span>
                         ) : (
                           <span className="pill red">FAILED</span>
                         )}
                       </td>
-                      <td style={{ whiteSpace: "normal", minWidth: 320 }}>{gate.details}</td>
+                      <td style={{ whiteSpace: "normal", minWidth: 320 }}>
+                        {gate.details}
+                        {gate.passed && gate.warning && (
+                          <><br /><strong style={{ color: "var(--color-warning)" }}>{gate.warning}</strong></>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -1070,7 +1082,10 @@ export default function DataManagementPage() {
                     {list.map((f) => (
                       <li key={f.label} className={f.accepted ? undefined : "is-off"}>
                         <b>{f.label}</b>
-                        <span>{f.accepted ? `Shows on ${f.shows}.` : f.shows}</span>
+                        <span>
+                          {f.accepted ? `Shows on ${f.shows}.` : f.shows}
+                          {f.accepted && f.required && f.required.length > 0 && f.required.length <= 4 && ` Needs: ${f.required.join(", ")}.`}
+                        </span>
                       </li>
                     ))}
                   </ul>

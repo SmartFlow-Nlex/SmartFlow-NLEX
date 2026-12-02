@@ -90,7 +90,7 @@ const laneList = (closed: readonly boolean[]) =>
 export function buildRunCsv(run: ExportRun): string {
   const out: string[] = [];
 
-  out.push("SmartFlow NLEX — Scenario Sandbox run");
+  out.push("SmartFlow NLEX — Agent-Based Simulation Sandbox run");
   out.push(row("field", "value"));
   out.push(row("exported at", run.exportedAt.toISOString()));
   out.push(row("simulated date", run.simDate ?? "not set"));

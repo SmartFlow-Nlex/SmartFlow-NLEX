@@ -3213,7 +3213,7 @@ export default function AiSandboxPage() {
     <section className="ds-content sandbox-page">
       <PageHeader
         icon={Car}
-        title="Scenario Sandbox"
+        title="Agent-Based Simulation Sandbox"
         subtitle={`Agent-based what-if simulation · ${originExit ? displayExitName(originExit.exit_name) : ""} → ${destExit ? displayExitName(destExit.exit_name) : ""} · ${fmtKmRange(fromKm, toKm, 2)}`}
       />
 

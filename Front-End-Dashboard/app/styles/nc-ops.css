@@ -2034,3 +2034,33 @@ section.nc-ops-maint { gap: 12px; padding-top: 16px; padding-bottom: 36px; }
   color: var(--color-danger); background: color-mix(in srgb, var(--color-danger) 10%, transparent);
 }
 .nc-ops-maint .nc-ops-alerts-tag.is-conflict { color: var(--color-warning); background: color-mix(in srgb, var(--color-warning) 12%, transparent); }
+
+/* Schedule details footer, 30 Nov 2026: Delete as a quiet text action on the left, the main actions on the right. */
+.nc-ops-maint .nc-ops-actions.is-split { justify-content: space-between; flex-wrap: nowrap; }
+.nc-ops-maint .nc-ops-actions-main { display: flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 10px; margin-left: auto; }
+.nc-ops-maint .nc-ops-delete-link {
+  flex: none; display: inline-flex; align-items: center; gap: 6px; padding: 8px 10px; margin-left: -10px;
+  border: 0; border-radius: 10px; background: none; cursor: pointer;
+  font: inherit; font-size: 0.86rem; font-weight: 600; color: var(--color-danger);
+}
+.nc-ops-maint .nc-ops-delete-link:hover:not(:disabled) { background: color-mix(in srgb, var(--color-danger) 9%, transparent); }
+.nc-ops-maint .nc-ops-delete-link:focus-visible { outline: 2px solid var(--color-danger); outline-offset: 2px; }
+.nc-ops-maint .nc-ops-delete-link:disabled { opacity: 0.5; cursor: default; }
+@media (max-width: 560px) {
+  .nc-ops-maint .nc-ops-actions.is-split { flex-wrap: wrap-reverse; }
+  .nc-ops-maint .nc-ops-actions-main { width: 100%; }
+}
+/* DateField triggers (30 Nov 2026): the filter pair at the filter-pill height, the form dates as tall as the other fields. */
+.nc-ops-maint .nc-ops-filter-date { width: 160px; min-height: 40px; border-radius: 999px; }
+.nc-ops-maint .nc-ops-form-date { width: 100%; min-height: 44px; }
+/* Details footer, one row (30 Nov 2026): the right-hand group never wraps inside itself; when the
+   window is too narrow for one row, Delete drops to its own line below instead of the buttons scattering. */
+.nc-ops-maint .nc-ops-actions.is-split { flex-wrap: wrap-reverse; align-items: center; row-gap: 12px; }
+.nc-ops-maint .nc-ops-actions.is-split .nc-ops-actions-main { flex-wrap: nowrap; gap: 8px; }
+.nc-ops-maint .nc-ops-actions.is-split .nc-ops-actions-main > button {
+  flex: none; white-space: nowrap; min-height: 40px; padding-left: 16px; padding-right: 16px;
+}
+@media (max-width: 560px) {
+  .nc-ops-maint .nc-ops-actions.is-split .nc-ops-actions-main { flex-wrap: wrap; justify-content: stretch; }
+  .nc-ops-maint .nc-ops-actions.is-split .nc-ops-actions-main > button { flex: 1 1 auto; }
+}

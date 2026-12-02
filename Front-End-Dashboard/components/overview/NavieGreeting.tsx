@@ -92,7 +92,7 @@ function clickLines(l: Live, you: string): string[] {
     "Tip: change how long before you're signed out in Settings.",
     "Did you know? I watch 20 exits from Balintawak to Sta. Ines.",
     "Did you know? I read Waze jam reports, toll volumes and the weather to watch the road.",
-    "The Scenario Sandbox lets you try out closures before they happen on the real road.",
+    "The Agent-Based Simulation Sandbox lets you try out closures before they happen on the real road.",
     timeLine(you),
     liveLine(l),
     liveLine(l),
