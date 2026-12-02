@@ -26,6 +26,7 @@ import {
   saveDeviceTrust,
   setRememberedEmail,
 } from "../lib/account-device";
+import { attemptKey, clearWrong, formatWait, recordWrong, triesLeftText, waitLeft, waitWords } from "../lib/sign-in-attempts";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
 import EffectsToggle from '../components/dashboard/EffectsToggle';
@@ -86,6 +87,19 @@ type Step =
   | { kind: "forgot-new" };
 
 const isForgot = (k: Step["kind"]) => k.startsWith("forgot-");
+
+/** A wrong authenticator code, as opposed to an expired challenge, a rate limit or a network failure. */
+const codeWasWrong = (err: unknown) => (err as { code?: string } | null)?.code === "mfa_verification_failed";
+
+/** The paused-step notice: a fixed sentence for screen readers, and the ticking countdown beside it. */
+function PausedNotice({ waitMs, what, className }: { waitMs: number; what: string; className: string }) {
+  return (
+    <div className={`${className} si-paused`} role="alert">
+      Too many incorrect {what}. Try again in <b className="si-paused-time" aria-hidden="true">{formatWait(waitMs)}</b>
+      <span className="sr-only">{waitWords(Math.max(60, Math.ceil(waitMs / 60000) * 60))}</span>.
+    </div>
+  );
+}
 const RESEND_AFTER_S = 60;
 
 /** Say what went wrong while resetting a password, and what to do about it. */
@@ -204,6 +218,11 @@ export default function Home() {
       setSuccessMessage(`You were signed out after ${Number.isFinite(minutes) && minutes > 0 ? `${minutes} minutes` : "a while"} without activity. Sign in again to continue.`);
       window.history.replaceState(null, "", window.location.pathname);
     }
+    // The server stopped accepting the session and it could not be renewed (dashboard layout, onSessionLost).
+    if (params.get("signedOut") === "expired") {
+      setSuccessMessage("Your session ended, so you were signed out. Sign in again to continue.");
+      window.history.replaceState(null, "", window.location.pathname);
+    }
     // The link in Navie's reset email: redeem its token here, then carry on to the new password.
     const resetHash = params.get("reset");
     if (resetHash) {
@@ -233,6 +252,29 @@ export default function Home() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  /* Three wrong tries, then a countdown (lib/sign-in-attempts.ts, 2 Dec 2026). `now` is 0 until the page has
+     mounted, so the server render and the first browser render agree; it ticks only while a step is paused. */
+  const [now, setNow] = useState(0);
+  const [resetAccount, setResetAccount] = useState(""); // the account a reset link signed in, for its code step
+  useEffect(() => setNow(Date.now()), []);
+  const pwKey = attemptKey("password", signInEmail);
+  const codeKey = attemptKey("code", step.kind === "forgot-mfa" ? resetAccount : resumedAs || signInEmail);
+  const pwWait = now ? waitLeft(pwKey, now) : 0;
+  const codeWait = now ? waitLeft(codeKey, now) : 0;
+  const paused = pwWait > 0 || codeWait > 0;
+  useEffect(() => {
+    if (!paused) return;
+    const t = window.setInterval(() => setNow(Date.now()), 1000);
+    return () => window.clearInterval(t);
+  }, [paused]);
+
+  /** Count a wrong password or code; returns the message to show, or "" once the step is paused. */
+  function wrongTry(key: string, problem: string): string {
+    const r = recordWrong(key);
+    setNow(Date.now());
+    return r.waitMs > 0 ? "" : `${problem} ${triesLeftText(r.triesLeft, r.nextWaitS)}`;
+  }
+
   // The resend countdown for the reset email.
   useEffect(() => {
     if (resendIn <= 0) return;
@@ -242,7 +284,7 @@ export default function Home() {
 
   async function handleSignInSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (isLoading) return;
+    if (isLoading || waitLeft(pwKey) > 0) return;
     setErrorMessage("");
     setSuccessMessage("");
     setIsLoading(true);
@@ -256,11 +298,15 @@ export default function Home() {
       });
 
       if (error) {
-        setErrorMessage(error.message);
+        // Only a wrong email or password counts as a try; a network failure or rate limit does not.
+        const wrong = error.code === "invalid_credentials" || /invalid login credentials/i.test(error.message);
+        setErrorMessage(wrong ? wrongTry(pwKey, "Incorrect email or password.") : error.message);
+        if (wrong) setSignInPassword("");
         setIsLoading(false);
         return;
       }
 
+      clearWrong(pwKey);
       setRememberedEmail(rememberMe ? email : null);
 
       // A remembered device skips the code, if the backend still honours its pass for this account.
@@ -374,6 +420,7 @@ export default function Home() {
     // Within 30 days of the last change the reset ends here (19 Oct 2026, user request): say so, and close
     // the session the link opened so it cannot change anything.
     const { data: s } = await supabase.auth.getSession();
+    setResetAccount(s.session?.user.email ?? "");
     const refused = cooldownMessage(s.session?.user.user_metadata);
     if (refused) {
       try {
@@ -399,7 +446,7 @@ export default function Home() {
 
   async function handleResetMfaSubmit(event: React.FormEvent) {
     event.preventDefault();
-    if (step.kind !== "forgot-mfa" || isLoading) return;
+    if (step.kind !== "forgot-mfa" || isLoading || waitLeft(codeKey) > 0) return;
     if (!/^\d{6}$/.test(code)) {
       setErrorMessage("Enter the 6-digit code from your authenticator app.");
       return;
@@ -408,11 +455,13 @@ export default function Home() {
     setIsLoading(true);
     try {
       await submitCode(step.factorId, code);
+      clearWrong(codeKey);
       setCode("");
       setStep({ kind: "forgot-new" });
     } catch (err: unknown) {
       setCode("");
-      setErrorMessage(secondStepProblem(err));
+      const problem = secondStepProblem(err);
+      setErrorMessage(codeWasWrong(err) ? wrongTry(codeKey, problem) : problem);
     }
     setIsLoading(false);
   }
@@ -459,7 +508,7 @@ export default function Home() {
   }
 
   async function verifyCode(value: string) {
-    if ((step.kind !== "verify" && step.kind !== "enroll") || checking.current) return;
+    if ((step.kind !== "verify" && step.kind !== "enroll") || checking.current || waitLeft(codeKey) > 0) return;
     if (!/^\d{6}$/.test(value)) {
       setErrorMessage("Enter the 6-digit code from your authenticator app.");
       return;
@@ -470,6 +519,7 @@ export default function Home() {
 
     try {
       const accessToken = await submitCode(step.factorId, value);
+      clearWrong(codeKey);
       markActivity();
       // "Remember this device for 7 days": a pass from the backend, kept on this browser only.
       if (trustDevice) {
@@ -502,7 +552,8 @@ export default function Home() {
       setIsLoading(false);
       if (signInTimedOut(err)) backToPassword();
       else setCode("");
-      setErrorMessage(secondStepProblem(err));
+      const problem = secondStepProblem(err);
+      setErrorMessage(codeWasWrong(err) ? wrongTry(codeKey, problem) : problem);
     }
   }
 
@@ -749,7 +800,9 @@ export default function Home() {
             onSubmit={handleSignInSubmit}
             className="login-form"
           >
-            {errorMessage && <div className="login-alert danger" role="alert">{errorMessage}</div>}
+            {pwWait > 0
+              ? <PausedNotice waitMs={pwWait} what="passwords" className="login-alert danger" />
+              : errorMessage && <div className="login-alert danger" role="alert">{errorMessage}</div>}
             {successMessage && <div className="login-alert success" role="status">{successMessage}</div>}
 
             <label className="field-group">
@@ -783,7 +836,7 @@ export default function Home() {
                   value={signInPassword}
                   onChange={(e) => setSignInPassword(e.target.value)}
                   required
-                  disabled={isLoading}
+                  disabled={isLoading || pwWait > 0}
                 />
                 <button
                   type="button"
@@ -816,11 +869,11 @@ export default function Home() {
             <button
               type="submit"
               className="submit-button"
-              disabled={isLoading}
+              disabled={isLoading || pwWait > 0}
               onPointerEnter={flashLights}
               onFocus={flashLights}
             >
-              <span>{isLoading ? 'Signing In...' : 'Sign In'}</span>
+              <span>{isLoading ? 'Signing In...' : pwWait > 0 ? `Try again in ${formatWait(pwWait)}` : 'Sign In'}</span>
               {isLoading
                 ? <i className="submit-spinner" aria-hidden="true" />
                 : <ArrowRight className="submit-arrow" size={22} strokeWidth={2} aria-hidden="true" />}
@@ -873,13 +926,15 @@ export default function Home() {
                 <span>Authenticator code</span>
                 <div className="input-with-icon">
                   <ShieldCheck className="input-icon-left" size={20} aria-hidden="true" />
-                  <input ref={codeRef} className="mfa-code" type="text" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" placeholder="Enter the 6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required disabled={isLoading} aria-invalid={errorMessage ? true : undefined} aria-describedby={errorMessage ? "reset-mfa-error" : undefined} />
+                  <input ref={codeRef} className="mfa-code" type="text" name="one-time-code" inputMode="numeric" autoComplete="one-time-code" placeholder="Enter the 6-digit code" value={code} onChange={(e) => setCode(e.target.value.replace(/\D/g, "").slice(0, 6))} required disabled={isLoading || codeWait > 0} aria-invalid={errorMessage ? true : undefined} aria-describedby={errorMessage ? "reset-mfa-error" : undefined} />
                 </div>
               </label>
-              {errorMessage && <p id="reset-mfa-error" className="mfa-error" role="alert">{errorMessage}</p>}
+              {codeWait > 0
+                ? <PausedNotice waitMs={codeWait} what="codes" className="mfa-error" />
+                : errorMessage && <p id="reset-mfa-error" className="mfa-error" role="alert">{errorMessage}</p>}
             </div>
-            <button type="submit" className="submit-button" disabled={isLoading} onPointerEnter={flashLights} onFocus={flashLights}>
-              <span>{isLoading ? "Verifying..." : "Verify"}</span>
+            <button type="submit" className="submit-button" disabled={isLoading || codeWait > 0} onPointerEnter={flashLights} onFocus={flashLights}>
+              <span>{isLoading ? "Verifying..." : codeWait > 0 ? `Try again in ${formatWait(codeWait)}` : "Verify"}</span>
               {isLoading ? <i className="submit-spinner" aria-hidden="true" /> : <ArrowRight className="submit-arrow" size={22} strokeWidth={2} aria-hidden="true" />}
             </button>
           </form>
@@ -961,13 +1016,15 @@ export default function Home() {
                     value={code}
                     onChange={handleCodeChange}
                     required
-                    disabled={isLoading}
+                    disabled={isLoading || codeWait > 0}
                     aria-invalid={errorMessage ? true : undefined}
                     aria-describedby={errorMessage ? "mfa-code-error" : undefined}
                   />
                 </div>
               </label>
-              {errorMessage && <p id="mfa-code-error" className="mfa-error" role="alert">{errorMessage}</p>}
+              {codeWait > 0
+                ? <PausedNotice waitMs={codeWait} what="codes" className="mfa-error" />
+                : errorMessage && <p id="mfa-code-error" className="mfa-error" role="alert">{errorMessage}</p>}
             </div>
 
             <div className="mfa-remember">
@@ -983,11 +1040,11 @@ export default function Home() {
             <button
               type="submit"
               className="submit-button"
-              disabled={isLoading}
+              disabled={isLoading || codeWait > 0}
               onPointerEnter={flashLights}
               onFocus={flashLights}
             >
-              <span>{isLoading ? 'Verifying...' : 'Verify'}</span>
+              <span>{isLoading ? 'Verifying...' : codeWait > 0 ? `Try again in ${formatWait(codeWait)}` : 'Verify'}</span>
               {isLoading
                 ? <i className="submit-spinner" aria-hidden="true" />
                 : <ArrowRight className="submit-arrow" size={22} strokeWidth={2} aria-hidden="true" />}

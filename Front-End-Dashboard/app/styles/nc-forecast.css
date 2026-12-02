@@ -466,6 +466,8 @@
 .ev-evidence .ev-more > summary { cursor: pointer; font-size: 12.5px; font-weight: 600; color: var(--page-accent, var(--action)); padding: 4px 0; }
 .ev-evidence .ev-more[open] > summary { margin-bottom: 6px; }
 .ev-evidence .ev-more .ev-table + .ev-table { margin-top: 10px; }
+/* By event class above By venue (2 Dec 2026): the same gap between stacked tables. */
+.ev-evidence .ev-table + .ev-table { margin-top: 10px; }
 .ev-evidence .ev-note { margin: 0; font-size: 12.5px; line-height: 1.5; color: var(--text-muted); }
 .ev-evidence .ev-chips { display: flex; flex-wrap: wrap; gap: 6px; }
 @media (max-width: 640px) { .ev-evidence .ev-figs { grid-template-columns: 1fr; } }

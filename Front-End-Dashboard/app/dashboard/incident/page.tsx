@@ -25,7 +25,7 @@ import ClearanceResponsePanel from "../../../components/dashboard/ClearanceRespo
 import InfoTooltip from "../../../components/dashboard/InfoTooltip";
 import EventBreakdownPanel from "../../../components/dashboard/EventBreakdownPanel";
 import DateRangePicker from "../traffic/components/DateRangePicker";
-import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels } from "../../../lib/granularity";
+import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, weekOfLabel, yearBucket } from "../../../lib/granularity";
 import styles from "../traffic/traffic.module.css";
 import CountUpValue from "../../../components/dashboard/CountUpValue";
 import { useRainEffect, isClear, METHOD_NOTE } from "../../../lib/rain-effect";
@@ -120,7 +120,7 @@ type WeatherCell = {
 type WxDay = "all" | "weekday" | "weekend" | `${number}`;
 type WxHour = "all" | `${number}`;
 
-type Granularity = "daily" | "weekly" | "monthly";
+type Granularity = "daily" | "weekly" | "monthly" | "yearly";
 type RangeMode = "3" | "12" | "all" | "custom";
 type WeatherFilter = "all" | "dry" | "wet";
 /** Matches the source enum the incident endpoint validates against. */
@@ -432,6 +432,22 @@ export default function IncidentPage() {
   type TrendRow = { label: string; accident: number; breakdown: number; total: number };
   const trendRows = useMemo<TrendRow[]>(() => {
     if (!data) return [];
+    if (grain === "yearly") {
+      /* An average per day of each year (2 Dec 2026, user choice), over the calendar days of the year inside the range,
+         so 2026 (to 24 May) sits fairly beside whole years and a day with no incident still counts as a day. */
+      const byYear = new Map<string, { accident: number; breakdown: number }>();
+      for (const r of data.dailyTrend) {
+        const y = r.d.slice(0, 4);
+        const cur = byYear.get(y) ?? { accident: 0, breakdown: 0 };
+        byYear.set(y, { accident: cur.accident + r.accident, breakdown: cur.breakdown + r.breakdown });
+      }
+      return [...byYear.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([y, v]) => {
+        const { days, label } = yearBucket(y, data.range.from, data.range.to);
+        if (days <= 0) return [];
+        const accident = v.accident / days, breakdown = v.breakdown / days;
+        return [{ label, accident, breakdown, total: accident + breakdown }];
+      });
+    }
     const keyOf = grain === "daily" ? (d: string) => d : grain === "weekly" ? weekStart : (d: string) => d.slice(0, 7);
     const acc = new Map<string, { accident: number; breakdown: number }>();
     for (const r of data.dailyTrend) {
@@ -542,7 +558,7 @@ export default function IncidentPage() {
           link: [{ xAxisIndex: "all" }],
           label: { formatter: (o) => bucketLabelFor(grain)(String((o as { value: unknown }).value)) },
         },
-        valueFormatter: (v) => (v == null ? "—" : `${fmtInt(Number(v))} incidents`),
+        valueFormatter: (v) => (v == null ? "—" : grain === "yearly" ? `${Number(v).toFixed(1)} incidents a day` : `${fmtInt(Number(v))} incidents`),
       },
       axisPointer: { link: [{ xAxisIndex: "all" }] },
       series: PANELS.map((p, i) => ({
@@ -551,7 +567,9 @@ export default function IncidentPage() {
         xAxisIndex: i,
         yAxisIndex: i,
         data: trendRows.map((r) => r[p.key]),
-        symbol: "none" as const,
+        // A handful of yearly points reads better as marked points than as a bare line.
+        symbol: grain === "yearly" ? ("circle" as const) : ("none" as const),
+        symbolSize: 7,
         smooth: true,
         itemStyle: { color: p.color },
         lineStyle: { width: 2, color: p.color },
@@ -870,15 +888,16 @@ export default function IncidentPage() {
     const totals = trendRows.map((x) => x.total);
     const avg = totals.reduce((s, v) => s + v, 0) / totals.length;
     const rank = 1 + totals.filter((v) => v > r.total).length;
-    const periodWord = grain === "daily" ? "day" : grain === "weekly" ? "week" : "month";
-    const title = grain === "daily" ? `${weekdayOf(r.label)}, ${r.label}` : grain === "weekly" ? `Week of ${r.label}` : r.label;
+    const periodWord = grain === "daily" ? "day" : grain === "weekly" ? "week" : grain === "yearly" ? "year" : "month";
+    const title = grain === "daily" ? `${weekdayOf(r.label)}, ${r.label}` : grain === "weekly" ? weekOfLabel(r.label) : r.label;
+    const n = (v: number) => (grain === "yearly" ? `${v.toFixed(1)} a day` : fmtInt(v));
     setDetail({
       title,
-      subtitle: `Incidents · ${periodWord}ly`,
+      subtitle: grain === "yearly" ? "Incidents · yearly, average per day" : `Incidents · ${periodWord}ly`,
       rows: [
-        ["Total incidents", fmtInt(r.total)],
-        ["Accidents", fmtInt(r.accident)],
-        ["Breakdowns", fmtInt(r.breakdown)],
+        [grain === "yearly" ? "Average incidents" : "Total incidents", n(r.total)],
+        ["Accidents", n(r.accident)],
+        ["Breakdowns", n(r.breakdown)],
         ["vs range average", avg > 0 ? fmtPct(((r.total - avg) / avg) * 100) : "—"],
         ["Rank in range", `#${rank} of ${totals.length} ${periodWord}s`],
       ],
@@ -1140,7 +1159,7 @@ export default function IncidentPage() {
   );
 
   // ---------- Card wording, computed from the loaded data at render time ----------
-  const trendPeriod = grain === "daily" ? "day" : grain === "weekly" ? "week" : "month";
+  const trendPeriod = grain === "daily" ? "day" : grain === "weekly" ? "week" : grain === "yearly" ? "year" : "month";
   /* Incident types in view: what the hour x day grid cannot say. Same Range, Weather
      and Incident type as everything else on the tab, from rows already loaded. */
   /* The hovered or clicked cell, broken into its types (19 Oct 2026, testers IN-8: "use the white space below
@@ -1447,7 +1466,7 @@ export default function IncidentPage() {
                 <div className={styles.heroFilterGroup}>
                   <span className={styles.heroFilterLabel}>Granularity</span>
                   <div className={`${styles.segmentedSmall} nct-wrap`}>
-                    {(["daily", "weekly", "monthly"] as const).map((g) => (
+                    {(["daily", "weekly", "monthly", "yearly"] as const).map((g) => (
                       <button
                         key={g}
                         className={grain === g ? "active" : ""}
@@ -1464,11 +1483,20 @@ export default function IncidentPage() {
               </div>
               <div className={styles.chartBody}>{chartFrame(trendOption, "No incident data for the selected filters", onTrendClick)}</div>
               {trendInsight && !error && (
+                grain === "yearly" ? (
+                  /* Yearly: averages per day, so a part-year (2026, to 24 May) compares fairly (2 Dec 2026). */
+                  <CardInsight lead={`Busiest year: ${trendInsight.hi.label}, ${trendInsight.hi.total.toFixed(1)} incidents a day.`}>
+                    {trendInsight.n > 1
+                      ? `Quietest: ${trendInsight.lo.label}, ${trendInsight.lo.total.toFixed(1)} a day. From the first year to the last, the daily average went from ${trendInsight.first.total.toFixed(1)} to ${trendInsight.last.total.toFixed(1)}${trendInsight.changePct != null ? ` (${fmtPct(trendInsight.changePct)})` : ""}. Each year is an average per day, so a part-year compares fairly with whole ones.`
+                      : null}
+                  </CardInsight>
+                ) : (
                 <CardInsight lead={`Busiest ${trendPeriod}: ${bucketLabelFor(grain)(trendInsight.hi.label)}, ${fmtInt(trendInsight.hi.total)} incidents.`}>
                   {trendInsight.n > 1
                     ? `Quietest: ${bucketLabelFor(grain)(trendInsight.lo.label)}, ${fmtInt(trendInsight.lo.total)}. From the first ${trendPeriod} to the last, the count went from ${fmtInt(trendInsight.first.total)} to ${fmtInt(trendInsight.last.total)}${trendInsight.changePct != null ? ` (${fmtPct(trendInsight.changePct)})` : ""}.`
                     : null}
                 </CardInsight>
+                )
               )}
             </article>
 

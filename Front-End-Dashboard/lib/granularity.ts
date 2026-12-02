@@ -12,7 +12,7 @@
  * 40 days would therefore leave a single complete month after trimming.
  */
 
-export type Grain = "hourly" | "daily" | "weekly" | "monthly";
+export type Grain = "hourly" | "daily" | "weekly" | "monthly" | "yearly";
 
 /** Whole days spanned by an inclusive from/to pair. */
 export function rangeDays(from?: string, to?: string): number | null {
@@ -27,12 +27,16 @@ const MIN_DAYS: Record<Exclude<Grain, "hourly">, number> = {
   daily: 2,
   weekly: 14,   // two whole weeks
   monthly: 60,  // two whole months, near enough
+  /* Two whole years' worth (2 Dec 2026, user request): Yearly opens for All or a long Custom range and stays locked on
+     3 and 12 months. A 12-month range touches two calendar years, but holds neither whole, so a span in days is the test. */
+  yearly: 730,
 };
 
 const LABEL: Record<Exclude<Grain, "hourly">, string> = {
   daily: "two days",
   weekly: "two weeks",
   monthly: "two months",
+  yearly: "two years",
 };
 
 /**
@@ -56,8 +60,9 @@ function addDays(iso: string, n: number): string {
 }
 
 /** First and last calendar day of a bucket: a week keyed by its Monday ("2026-01-05") or a month ("2026-01"). */
-export function bucketSpan(key: string, grain: "weekly" | "monthly"): [string, string] {
+export function bucketSpan(key: string, grain: "weekly" | "monthly" | "yearly"): [string, string] {
   if (grain === "weekly") return [key, addDays(key, 6)];
+  if (grain === "yearly") return [`${key.slice(0, 4)}-01-01`, `${key.slice(0, 4)}-12-31`];
   const [y, m] = key.split("-").map(Number);
   return [`${key}-01`, new Date(Date.UTC(y, m, 0)).toISOString().slice(0, 10)];
 }
@@ -88,6 +93,23 @@ export function wholeBucketRange(
   return hi > lo ? { lo, hi } : { lo: 0, hi: keys.length };
 }
 
+/**
+ * One year of a Yearly trend, inside the range [from, to] (inclusive YYYY-MM-DD): how many of its days the range covers,
+ * and its label. Yearly trends are drawn as an AVERAGE PER DAY (2 Dec 2026, user choice), so a year the range or the
+ * record cuts short (2026, to 24 May) sits fairly beside whole years instead of plotting as a collapse; its label says
+ * which part of the year it is, "2026 (1 Jan – 24 May)". A whole year's label is just "2025".
+ */
+export function yearBucket(year: string, from: string, to: string): { days: number; label: string } {
+  const y0 = `${year}-01-01`;
+  const y1 = `${year}-12-31`;
+  const s = from > y0 ? from : y0;
+  const e = to < y1 ? to : y1;
+  const days = e < s ? 0 : (rangeDays(s, e) ?? 0);
+  if (s === y0 && e === y1) return { days, label: year };
+  const dm = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString("en-GB", { day: "numeric", month: "short" });
+  return { days, label: `${year} (${dm(s)} – ${dm(e)})` };
+}
+
 /** The finest grain a range supports, used to demote an impossible selection. */
 export function bestGrainFor(days: number | null, allowHourly: boolean): Grain {
   if (days == null) return "daily";
@@ -112,6 +134,8 @@ export function bestGrainFor(days: number | null, allowHourly: boolean): Grain {
  * that would look arbitrary.
  */
 export function axisLabelFor(grain: Grain): (key: string) => string {
+  // A Yearly key is already its label ("2025", or "2026 (1 Jan – 24 May)" for a part-year).
+  if (grain === "yearly") return (key) => key;
   if (grain === "hourly") {
     // Labelled at day boundaries, so the day is the useful part.
     return (key) => {
@@ -132,6 +156,18 @@ export function axisLabelFor(grain: Grain): (key: string) => string {
 }
 
 /**
+ * A week bucket (keyed by its Monday) as "Week of July 21, 2025 (Week 3)" (2 Dec 2026, user request). The week
+ * number counts the Mondays of that month: the week starting on its 1st-7th is Week 1, 8th-14th Week 2, and so on,
+ * so a week belongs to the month it starts in.
+ */
+export function weekOfLabel(key: string): string {
+  const d = new Date(`${key.slice(0, 10)}T00:00:00`);
+  if (Number.isNaN(d.getTime())) return `Week of ${key}`;
+  const day = d.toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+  return `Week of ${day} (Week ${Math.ceil(d.getDate() / 7)})`;
+}
+
+/**
  * Full description of a bucket, for a tooltip.
  *
  * Deliberately more precise than the axis label. The axis only labels the bucket
@@ -141,6 +177,8 @@ export function axisLabelFor(grain: Grain): (key: string) => string {
  */
 export function bucketLabelFor(grain: Grain): (key: string) => string {
   return (key) => {
+    // A Yearly key is already its label; the values say "a day" themselves.
+    if (grain === "yearly") return key;
     const iso = key.length === 7 ? `${key}-01` : key.slice(0, 10);
     const d = new Date(`${iso}T00:00:00`);
     if (Number.isNaN(d.getTime())) return key;
@@ -149,7 +187,7 @@ export function bucketLabelFor(grain: Grain): (key: string) => string {
       return d.toLocaleDateString("en-US", { month: "long", year: "numeric" });
     }
     const day = d.toLocaleDateString("en-US", { day: "numeric", month: "short", year: "numeric" });
-    if (grain === "weekly") return `Week of ${day}`;
+    if (grain === "weekly") return weekOfLabel(iso);
     if (grain === "hourly") {
       const hour = Number(key.slice(11, 13));
       const h = Number.isNaN(hour)
@@ -171,6 +209,8 @@ export function bucketLabelFor(grain: Grain): (key: string) => string {
  * once, on January and on the first label; "Apr" is enough between them.
  */
 export function timeAxisLabels(labels: string[], grain: Grain): { interval: (index: number) => boolean; formatter: (key: string, index: number) => string } {
+  // A handful of years: every one is labelled, as itself.
+  if (grain === "yearly") return { interval: () => true, formatter: (key) => key };
   const boundaryKey = grain === "hourly" ? (l: string) => l.slice(0, 10) : grain === "monthly" ? (l: string) => l : (l: string) => l.slice(0, 7);
   const boundaries = labels.map((_, i) => i).filter((i) => i === 0 || boundaryKey(labels[i]) !== boundaryKey(labels[i - 1]));
   const MAX_LABELS = 12;

@@ -21,7 +21,7 @@ import PredictiveEmissionChart from "../../../components/dashboard/PredictiveEmi
 import FleetMixForecastChart from "../../../components/dashboard/FleetMixForecastChart";
 import PrescriptiveEmissionsPanel from "../../../components/dashboard/PrescriptiveEmissionsPanel";
 import DateRangePicker from "../traffic/components/DateRangePicker";
-import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels } from "../../../lib/granularity";
+import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, yearBucket } from "../../../lib/granularity";
 import styles from "../traffic/traffic.module.css";
 import CountUpValue from "../../../components/dashboard/CountUpValue";
 import RampKey from "../../../components/dashboard/RampKey";
@@ -82,7 +82,7 @@ type Analytics = {
   aqiMonthly: { m: string; good: number; moderate: number; poor: number; pm25: number | null }[];
 };
 
-type Granularity = "hourly" | "daily" | "weekly" | "monthly";
+type Granularity = "hourly" | "daily" | "weekly" | "monthly" | "yearly";
 /**
  * Two controls, two jobs.
  *
@@ -106,7 +106,9 @@ const monthLabel = (m: string) =>
 /** The same month in a sentence: "April 2026", which cannot be misread as a day ("Apr 26"). */
 const monthLong = (m: string) => new Date(`${m}-01T00:00:00`).toLocaleDateString("en-US", { month: "long", year: "numeric" });
 /** One bucket of a grain, as a word: "month" for monthly. */
-const heroPeriodOf = (g: Granularity) => (g === "hourly" ? "hour" : g === "daily" ? "day" : g === "weekly" ? "week" : "month");
+const heroPeriodOf = (g: Granularity) => (g === "hourly" ? "hour" : g === "daily" ? "day" : g === "weekly" ? "week" : g === "yearly" ? "year" : "month");
+/** Yearly values are an average per day (2 Dec 2026), so they carry " a day" wherever a tonnage is printed. */
+const perDayOf = (g: Granularity) => (g === "yearly" ? " a day" : "");
 
 /* The Monday of a day's week, as a local date. toISOString() wrote it in UTC, which in Manila (UTC+8) is the day
    before local midnight, so every weekly bucket was labelled a Sunday (17 Nov 2026). */
@@ -230,6 +232,22 @@ export default function SustainabilityPage() {
   type TrendRow = { label: string; c1: number; c2: number; c3: number; nb: number; sb: number; bothdir?: number; total: number };
   const trendRows = useMemo<TrendRow[]>(() => {
     if (!data) return [];
+    if (grain === "yearly") {
+      /* An average per day of each year (2 Dec 2026, user choice), over the calendar days of the year inside the range,
+         so 2026 (to 24 May) sits fairly beside whole years instead of plotting as a collapse. */
+      const byYear = new Map<string, { c1: number; c2: number; c3: number; nb: number; sb: number; bothdir: number }>();
+      for (const r of data.dailyTrend) {
+        const y = r.d.slice(0, 4);
+        const cur = byYear.get(y) ?? { c1: 0, c2: 0, c3: 0, nb: 0, sb: 0, bothdir: 0 };
+        byYear.set(y, { c1: cur.c1 + r.c1, c2: cur.c2 + r.c2, c3: cur.c3 + r.c3, nb: cur.nb + r.nb, sb: cur.sb + r.sb, bothdir: cur.bothdir + ("bothdir" in r ? (r.bothdir ?? 0) : 0) });
+      }
+      return [...byYear.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([y, v]) => {
+        const { days, label } = yearBucket(y, data.range.from, data.range.to);
+        if (days <= 0) return [];
+        const d = (x: number) => x / days;
+        return [{ label, c1: d(v.c1), c2: d(v.c2), c3: d(v.c3), nb: d(v.nb), sb: d(v.sb), bothdir: d(v.bothdir), total: d(v.c1 + v.c2 + v.c3) }];
+      });
+    }
     // Hourly reads a different series entirely — the API only sends it for short
     // ranges, so the control is disabled when it is absent.
     const src =
@@ -288,15 +306,16 @@ export default function SustainabilityPage() {
     return {
       grid: { left: 62, right: 16, top: 22, bottom: classView === "All" ? 52 : 26 },
       xAxis: { type: "category", data: labels, axisLabel: { formatter: timeAxis.formatter, interval: timeAxis.interval, hideOverlap: true }, axisTick: { show: false } },
-      yAxis: { type: "value", name: "tonnes CO₂", nameGap: 12, nameTextStyle: { align: "left" }, splitNumber: 3, axisLabel: { formatter: (v: number) => `${fmtCompact(v)} t` } },
+      yAxis: { type: "value", name: grain === "yearly" ? "t CO₂ a day" : "tonnes CO₂", nameGap: 12, nameTextStyle: { align: "left" }, splitNumber: 3, axisLabel: { formatter: (v: number) => `${fmtCompact(v)} t` } },
       tooltip: {
         trigger: "axis",
         formatter: (p) => {
           const items = p as { seriesName: string; dataIndex: number; value: number; marker: string }[];
           const i = items[0].dataIndex;
           const r = trendRows[i];
-          const rows = items.map((x) => `${x.marker} ${x.seriesName}: ${fmtInt(x.value)} t`).join("<br/>");
-          return `<b>${bucketLabelFor(grain)(r.label)}</b><br/>${rows}<br/>Total: <b>${fmtInt(r.total)} t</b>`;
+          const u = perDayOf(grain);
+          const rows = items.map((x) => `${x.marker} ${x.seriesName}: ${fmtInt(x.value)} t${u}`).join("<br/>");
+          return `<b>${bucketLabelFor(grain)(r.label)}</b><br/>${rows}<br/>Total: <b>${fmtInt(r.total)} t${u}</b>`;
         },
       },
       /* Only while all three classes are drawn. Picking a single class filters
@@ -722,14 +741,14 @@ export default function SustainabilityPage() {
     setDetail({
       title,
       // The grain's own name: "day" + "ly" printed "dayly", and an hour read as a month.
-      subtitle: `Modeled CO₂ · ${grain}`,
+      subtitle: grain === "yearly" ? "Modeled CO₂ · yearly, average per day" : `Modeled CO₂ · ${grain}`,
       rows: [
-        ["Total CO₂", `${fmtInt(r.total)} t`],
-        [CLASS_SHORT[0], `${fmtInt(r.c1)} t`],
-        [CLASS_SHORT[1], `${fmtInt(r.c2)} t`],
-        [CLASS_SHORT[2], `${fmtInt(r.c3)} t`],
-        ["Northbound / Southbound", `${fmtInt(r.nb)} t / ${fmtInt(r.sb)} t`],
-        ...(r.bothdir ? [["Plazas not split by direction", `${fmtInt(r.bothdir)} t`] as [string, string]] : []),
+        [grain === "yearly" ? "Average CO₂" : "Total CO₂", `${fmtInt(r.total)} t${perDayOf(grain)}`],
+        [CLASS_SHORT[0], `${fmtInt(r.c1)} t${perDayOf(grain)}`],
+        [CLASS_SHORT[1], `${fmtInt(r.c2)} t${perDayOf(grain)}`],
+        [CLASS_SHORT[2], `${fmtInt(r.c3)} t${perDayOf(grain)}`],
+        ["Northbound / Southbound", `${fmtInt(r.nb)} t / ${fmtInt(r.sb)} t${perDayOf(grain)}`],
+        ...(r.bothdir ? [["Plazas not split by direction", `${fmtInt(r.bothdir)} t${perDayOf(grain)}`] as [string, string]] : []),
         ["vs range average", avg > 0 ? fmtPct(((r.total - avg) / avg) * 100) : "—"],
         ["Rank in range", `#${rank} of ${totals.length} ${periodWord}s`],
       ],
@@ -902,10 +921,10 @@ export default function SustainabilityPage() {
     const last = rows[rows.length - 1];
     const mean = rows.reduce((s, r) => s + r.v, 0) / rows.length;
     return {
-      lead: `${who} was highest in ${label(hi.label)}, at ${fmtInt(hi.v)} t.`,
+      lead: `${who} was highest in ${label(hi.label)}, at ${fmtInt(hi.v)} t${perDayOf(grain)}.`,
       rest:
         rows.length > 1 && mean > 0
-          ? `The latest ${period}, ${label(last.label)}, came in at ${fmtInt(last.v)} t, ${fmtPct(((last.v - mean) / mean) * 100)} against the range's ${grain} average.`
+          ? `The latest ${period}, ${label(last.label)}, came in at ${fmtInt(last.v)} t${perDayOf(grain)}, ${fmtPct(((last.v - mean) / mean) * 100)} against the range's ${grain === "yearly" ? "yearly" : grain} average.`
           : null,
     };
   }, [trendRows, classView, grain]);
@@ -1249,7 +1268,7 @@ export default function SustainabilityPage() {
               <div className={styles.heroFilterGroup}>
                 <span className={styles.heroFilterLabel}>Granularity</span>
                 <div className={styles.segmentedSmall}>
-                  {(["hourly", "daily", "weekly", "monthly"] as const).map((g) => (
+                  {(["hourly", "daily", "weekly", "monthly", "yearly"] as const).map((g) => (
                     <button
                       key={g}
                       className={grain === g ? "active" : ""}

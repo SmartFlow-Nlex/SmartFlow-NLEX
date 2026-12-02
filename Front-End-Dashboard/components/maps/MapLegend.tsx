@@ -116,7 +116,8 @@ export default function MapLegend({ variant = "live" }: { variant?: "live" | "fo
           <div className="wz-legend-row" key={label}>
             <span className={`lm-cloud wz-cloud-swatch is-${level}${thunder ? " is-thunder" : ""}${isDark ? " is-dark" : ""}`} aria-hidden="true">
               <svg viewBox="0 0 64 52" width="26" height="21">
-                <path className="lm-cloud-shape" d="M14 36 A10 10 0 0 1 13.4 16 A13 13 0 0 1 37.9 9.6 A11 11 0 0 1 55 18.5 A9 9 0 0 1 54 36 Z" />
+                <path className="lm-cloud-back" d="M24 30 A9 9 0 0 1 26 13 A11 11 0 0 1 47 8.5 A10 10 0 0 1 61 20 A8 8 0 0 1 58 31 Z" />
+                <path className="lm-cloud-shape" d="M14 36 A10 10 0 0 1 13.4 16 A8 8 0 0 1 25 10 A8.5 8.5 0 0 1 37.9 9.6 A11 11 0 0 1 55 18.5 A9 9 0 0 1 54 36 Q34 38.2 14 36 Z" />
                 <circle className="lm-cloud-eye" cx="28" cy="25.5" r="2.2" />
                 <circle className="lm-cloud-eye" cx="40" cy="25.5" r="2.2" />
                 {thunder ? (

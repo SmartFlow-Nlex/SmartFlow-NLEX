@@ -53,7 +53,7 @@ type UpcomingEvent = {
   verified?: boolean; sourceUrl?: string | null;
   exits: UpcomingExit[];
 };
-type GroupStat = { n: number; median: number; ci: [number, number] };
+type GroupStat = { n: number; median: number; ci: [number, number]; mean?: number };
 /** What the forecast stands on (train_event_effect.py): the verified calendar, what event types did, the
  *  attendance link and the normal-day test. */
 type EventBasis = {
@@ -61,6 +61,12 @@ type EventBasis = {
   calendar_counts: { held_nights_at_venues: number; scored_nights: number; nights_with_attendance: number; first: string; last: string };
   sources: string;
   by_venue?: Record<string, GroupStat>; by_origin?: Record<string, GroupStat>; by_format?: Record<string, GroupStat>;
+  /** Adviser (13 Nov 2026): annual / international / other, at the venue exit, median and mean. */
+  by_class?: Record<string, GroupStat>;
+  /** Class of each verified upcoming night, keyed by date. */
+  upcoming_class?: Record<string, string>;
+  /** Each nearby exit's typical rise on past event nights (history bars). */
+  exit_history?: Record<string, { median: number; ci: [number, number]; n: number; real: boolean; exit?: string }>;
   per_1000_attendees?: { nights: number; per_1000: number; ci: [number, number]; nights_below_normal?: number } | null;
   attendance_test?: { nights: number; significant: boolean; wmape_class_model: number; wmape_with_attendance: number } | null;
   far_normal?: Record<string, number>; far_normal_choice?: string | null;
@@ -358,14 +364,56 @@ export default function PredictiveEventChart() {
   // floating lengths, the one thing bar charts are bad at. Length from a common
   // zero is the most accurate comparison available, and it stops the smallest
   // exit collapsing into a sliver.
+  /* History bars (user, 13 Nov 2026; lost in the 14 Nov merge, restored into this design 2 Dec 2026): every nearby
+     exit whose rise on past event nights is real (95% range above zero) is drawn in grey beside the forecast, as that
+     exit's normal day times its typical past rise. The forecast (blue) stays what passed the hidden-event test; the
+     grey bars show the event's wider footprint as history. */
+  const exitHistory = evalInfo?.basis?.exit_history ?? {};
+  const baselineOf = new Map((effectiveRaw ?? []).map((d) => [d.exit, Number(d.baseline)]));
+  const forecastBy = new Map(rows.map((r) => [r.exit, r]));
+  const histBy = new Map(
+    Object.entries(exitHistory)
+      // Mainline barriers carry through traffic, not people leaving for the venue; the chart keeps them apart.
+      .filter(([exit, h]) => h.real && !NON_EXIT.test(exit))
+      .map(([exit, h]) => {
+        const base = baselineOf.get(exit) ?? 0;
+        return [exit, { exit, extra: Math.max(0, Math.round(base * (h.median - 1))), base, ...h }] as const;
+      })
+      .filter(([, h]) => h.base > 0),
+  );
+  // Bottom-up category order: the biggest bar of either kind on top.
+  const chartExits = [...new Set([...forecastBy.keys(), ...histBy.keys()])].sort(
+    (a, b) => Math.max(forecastBy.get(a)?.added ?? 0, histBy.get(a)?.extra ?? 0) - Math.max(forecastBy.get(b)?.added ?? 0, histBy.get(b)?.extra ?? 0),
+  );
   const impactOption: EChartsOption = {
-    grid: { left: 132, right: 120, top: 8, bottom: 44 },
+    grid: { left: 132, right: 150, top: histBy.size ? 30 : 8, bottom: 44 },
+    legend: histBy.size
+      ? { top: 0, right: 0, itemWidth: 12, itemHeight: 10, textStyle: { color: K.muted, fontSize: 11 },
+          data: ["Forecast (tested)", "Past event nights (history)"] }
+      : undefined,
     tooltip: {
       trigger: "item",
       confine: true,
       extraCssText: P.tooltipCss,
       formatter: (params: unknown) => {
-        const r = rows[(params as { dataIndex: number }).dataIndex];
+        const p = params as { name: string; seriesName: string };
+        const h = histBy.get(p.name);
+        if (p.seriesName.startsWith("Past") && h) {
+          return `
+          <div style="padding:2px 4px; min-width:240px;">
+            <b style="font-size:1.05em; color:var(--text-primary);">${h.exit}</b>
+            <div style="margin-top:8px; display:grid; grid-template-columns:auto 1fr; gap:5px 12px; font-size:0.9em;">
+              <span style="color:var(--text-secondary);">Past event nights</span><span style="font-weight:600;">+${fmtVeh(h.extra)} (+${((h.median - 1) * 100).toFixed(1)}%)</span>
+              <span style="color:var(--text-secondary);">95% range</span><span>+${((h.ci[0] - 1) * 100).toFixed(1)}% to +${((h.ci[1] - 1) * 100).toFixed(1)}%</span>
+              <span style="color:var(--text-secondary);">Nights</span><span>${h.n}</span>
+            </div>
+            <div style="margin-top:6px; font-size:0.85em; color:var(--text-muted); max-width:260px; white-space:normal;">
+              History, not the forecast: the rise is real on average, but adding it did not make the forecast more accurate on the hidden test nights.
+            </div>
+          </div>`;
+        }
+        const r = forecastBy.get(p.name);
+        if (!r) return "";
         return `
           <div style="padding:2px 4px; min-width:225px;">
             <b style="font-size:1.05em; color:var(--text-primary);">${r.exit}</b>
@@ -390,30 +438,31 @@ export default function PredictiveEventChart() {
     },
     yAxis: {
       type: "category",
-      data: rows.map((r) => r.exit),
+      data: chartExits,
       axisTick: { show: false },
       axisLine: { show: false },
       axisLabel: { color: K.ink, fontWeight: 600, fontSize: 11 },
     },
     series: [
       {
-        name: "Added by event",
+        name: "Forecast (tested)",
         type: "bar",
         barMaxWidth: 22,
-        showBackground: true,
+        barGap: "15%",
+        showBackground: !histBy.size,
         backgroundStyle: { color: K.hover, borderRadius: [0, 4, 4, 0] },
-        data: rows.map((r) => r.added),
+        data: chartExits.map((e) => forecastBy.get(e)?.added ?? null),
         itemStyle: { color: SURGE, borderRadius: [0, 4, 4, 0] },
         label: {
           show: true,
           position: "right",
           distance: 10,
           formatter: (params: unknown) => {
-            const r = rows[(params as { dataIndex: number }).dataIndex];
+            const r = forecastBy.get((params as { name: string }).name);
             // The "50,890 -> 63,119 · 1.2x normal" second line repeated on
             // every bar and is already in the tooltip. The bar carries the
             // two numbers a reader actually scans for.
-            return `{add|+${fmtVeh(r.added)}}  {pct|+${r.pct.toFixed(0)}%}`;
+            return r ? `{add|+${fmtVeh(r.added)}}  {pct|+${r.pct.toFixed(0)}%}` : "";
           },
           rich: {
             add: { color: K.ink, fontWeight: 600, fontSize: 13, lineHeight: 17 },
@@ -422,6 +471,25 @@ export default function PredictiveEventChart() {
           },
         },
       },
+      ...(histBy.size
+        ? [{
+            name: "Past event nights (history)",
+            type: "bar" as const,
+            barMaxWidth: 22,
+            data: chartExits.map((e) => histBy.get(e)?.extra ?? null),
+            itemStyle: { color: K.faint, opacity: 0.55, borderRadius: [0, 4, 4, 0] },
+            label: {
+              show: true,
+              position: "right" as const,
+              distance: 10,
+              formatter: (params: unknown) => {
+                const h = histBy.get((params as { name: string }).name);
+                return h ? `{h|+${fmtVeh(h.extra)}  +${((h.median - 1) * 100).toFixed(0)}% (history)}` : "";
+              },
+              rich: { h: { color: K.muted, fontSize: 11, lineHeight: 15 } },
+            },
+          }]
+        : []),
     ],
   };
 
@@ -437,12 +505,20 @@ export default function PredictiveEventChart() {
   const others = val.filter((v) => v.model !== champ?.model && v.model !== noAdj?.model);
   const basis = evalInfo?.basis ?? null;
   const pctUp = (r: number) => `${r >= 1 ? "+" : "−"}${Math.abs((r - 1) * 100).toFixed(0)}%`;
+  /* Event class (adviser, 13 Nov 2026; lost in the 14 Nov merge, restored into this design 2 Dec 2026): annual = the
+     same series held in two or more years by a Filipino or mixed lineup (Summer Blast, the New Year Countdown, Clark
+     Aurora); international = an international act. Shown as history: the class versions did not forecast better than
+     the one venue-exit number, so the class does not change the forecast. */
+  const CLASS_LABEL: Record<string, string> = { annual: "Annual event", international: "International act", other: "Other event" };
+  const classOf = (date: string) => basis?.upcoming_class?.[date] ?? null;
+  const chosenClass = chosen ? classOf(chosen.date) : null;
+  const chosenClassStat = chosenClass ? basis?.by_class?.[chosenClass] ?? null : null;
   const GROUP_LABEL: Record<string, string> = {
     arena: "Philippine Arena (CDV exit)", stadium: "Philippine Sports Stadium (CDV exit)", clark: "Clark Global City (Dau exit)",
     international: "International acts", filipino: "Filipino acts", mixed: "Mixed lineups",
     solo_concert: "Solo concerts", festival: "Festivals", multi_artist_showcase: "Multi-artist showcases", sports: "Sports",
   };
-  const impactHeight = Math.max(rows.length * 46 + 72, 150);
+  const impactHeight = Math.max(chartExits.length * (histBy.size ? 60 : 46) + (histBy.size ? 94 : 72), 150);
   const VISIBLE_OTHERS = 8;
   const shownOthers = showAllOthers ? otherExits : otherExits.slice(0, VISIBLE_OTHERS);
   // How concentrated the surge is: the share the two biggest exits carry
@@ -482,6 +558,8 @@ export default function PredictiveEventChart() {
         const lead = Math.round((d.getTime() - Date.now()) / 86400000);
         const tags: { label: string; tone?: "muted" | "warn" | "accent" }[] = [];
         if (multi) tags.push({ label: `Day ${nth}`, tone: "accent" });
+        const cls = classOf(u.date);
+        if (cls) tags.push({ label: CLASS_LABEL[cls] ?? cls });
         if (!isArena(u.venue) && u.venue) tags.push({ label: u.venue.replace(/^Philippine /, ""), tone: "muted" });
         if (u.verified === false) tags.push({ label: "Unverified", tone: "warn" });
         return [{
@@ -604,6 +682,16 @@ export default function PredictiveEventChart() {
                       <span className="ev-chip is-accent">{chosenLead === 0 ? "Today" : `In ${chosenLead} day${chosenLead === 1 ? "" : "s"}`}</span>
                     )}
                     {chosen.venue && <span className="ev-chip">{chosen.venue}{chosen.capacity ? ` · ${fmtVeh(chosen.capacity)} seats` : ""}</span>}
+                    {chosenClass && (
+                      <span
+                        className="ev-chip"
+                        title={chosenClassStat
+                          ? `Past ${(CLASS_LABEL[chosenClass] ?? chosenClass).toLowerCase()}s raised the venue exit by a typical ${pctUp(chosenClassStat.median)} (${chosenClassStat.n} nights). Shown as history: the forecast uses one tested venue-exit number for every event.`
+                          : undefined}
+                      >
+                        {CLASS_LABEL[chosenClass] ?? chosenClass}{chosenClassStat ? ` · past nights ${pctUp(chosenClassStat.median)}` : ""}
+                      </span>
+                    )}
                     {chosen.isDerived && <span className="ev-chip is-warn" title="A recurring event inferred from prior years, not an announced date.">Inferred date</span>}
                     {chosen.verified === false && <span className="ev-chip is-warn" title="A new listing from the scraped calendar, not yet checked against a public source.">Unverified</span>}
                     {chosen.sourceUrl && (
@@ -712,6 +800,14 @@ export default function PredictiveEventChart() {
                 <div><b>{evalInfo.wmape.toFixed(1)}%</b><span>error with the event estimate</span></div>
                 <div className="is-muted"><b>{evalInfo.baseline_wmape.toFixed(1)}%</b><span>error if the event is ignored</span></div>
               </div>
+              {/* Best and worst held-out nights (restored 2 Dec 2026; dropped in the 14 Nov merge). */}
+              {evalInfo.examples?.length > 0 && evalInfo.examples.map((ex) => (
+                <p key={ex.kind} className="ev-note">
+                  {ex.kind.charAt(0).toUpperCase() + ex.kind.slice(1)}:{" "}
+                  <b>{new Date(ex.t + "T00:00").toLocaleDateString("en-US", { month: "short", day: "numeric", year: "numeric" })}</b>,
+                  {" "}predicted {ex.predicted.toLocaleString()}, actually {ex.actual.toLocaleString()}.
+                </p>
+              ))}
             </EvBlock>
           )}
 
@@ -743,8 +839,30 @@ export default function PredictiveEventChart() {
                   );
                 };
                 const more = [table("By act", basis.by_origin), table("By format", basis.by_format)].filter(Boolean);
+                // By event class, with the mean beside the median (adviser, 13 Nov 2026).
+                const classes = basis.by_class ? Object.entries(basis.by_class).sort((x, y) => y[1].median - x[1].median) : [];
                 return (
                   <>
+                    {classes.length > 0 && (
+                      <table className="nct-table ev-table">
+                        <thead>
+                          <tr><th>By event class</th><th>Nights</th><th>Typical rise</th><th>Average</th></tr>
+                        </thead>
+                        <tbody>
+                          {classes.map(([k, v]) => (
+                            <tr key={k}>
+                              <td>
+                                {CLASS_LABEL[k] ?? k}
+                                {k === "annual" && <span> (Summer Blast, New Year Countdown, Clark Aurora)</span>}
+                              </td>
+                              <td>{v.n}</td>
+                              <td><b>{pctUp(v.median)}</b> <span>({pctUp(v.ci[0])} to {pctUp(v.ci[1])})</span></td>
+                              <td>{v.mean != null ? pctUp(v.mean) : "—"}</td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    )}
                     {table("By venue", basis.by_venue)}
                     {more.length > 0 && (
                       <details className="ev-more">
@@ -752,6 +870,34 @@ export default function PredictiveEventChart() {
                         {more}
                       </details>
                     )}
+                    {/* What was tested and left out, and how the normal day is chosen (restored 2 Dec 2026; dropped in
+                        the 14 Nov merge). */}
+                    {basis.per_1000_attendees && (
+                      <p className="ev-note">
+                        Reported attendance exists for only {basis.per_1000_attendees.nights} nights, too few to forecast with, and ticket
+                        sales are not published before an event, so attendance is not used.
+                      </p>
+                    )}
+                    {basis.attendance_test && !basis.attendance_test.significant && (
+                      <p className="ev-note">
+                        Tested as a forecast input on the {basis.attendance_test.nights} held-out nights that have it, attendance did not
+                        improve the forecast; it is re-tested every week as more nights are recorded.
+                      </p>
+                    )}
+                    {basis.far_normal && basis.far_normal_choice && (
+                      <p className="ev-note">
+                        Normal day for future dates: {Object.entries(basis.far_normal).map(([k, v]) => `${k} ${v.toFixed(1)}% error`).join(" vs ")} on
+                        ordinary days 90–300 days ahead; the <b>{basis.far_normal_choice}</b> is used.
+                      </p>
+                    )}
+                    <p className="ev-note">
+                      {/(gradient boosting|random forest)/i.test(evalInfo?.model ?? "")
+                        ? <>The forecast is made by <b>{evalInfo?.model}</b>, which learned from these nights how the rise at each exit
+                          depends on the venue, weekday or weekend, act (Filipino or international), format and run of nights. It won the
+                          test: on later nights it never saw, it beat both ignoring the event and a flat uplift.</>
+                        : <>The differences above are what past nights did. A rule that uses them is served only once it beats ignoring
+                          the event and a flat uplift on later nights it never saw (next step).</>}
+                    </p>
                   </>
                 );
               })()}

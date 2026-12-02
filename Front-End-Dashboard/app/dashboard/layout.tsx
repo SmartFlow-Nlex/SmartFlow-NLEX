@@ -149,12 +149,25 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
    * dashboard that looks signed in.
    */
   useEffect(() => {
-    function onSessionLost() {
-      setAuthState("anon");
+    /* (30 Nov 2026, user: "it goes to the login page then refreshes") Only marking the tab "anon" left the dead
+       session in storage, so the sign-in page found it, sent the user straight back here, the first protected read
+       was refused again, and round it went. The stored session is cleared first (locally: the server already
+       refuses it), then the sign-in page is told why, the same way an idle sign-out is. */
+    let leaving = false;
+    async function onSessionLost() {
+      if (leaving) return;
+      leaving = true;
+      idleOut.current = true; // the plain "anon" redirect below must not race this one
+      try {
+        await supabase.auth.signOut({ scope: "local" });
+      } catch {
+        /* local tokens are cleared regardless */
+      }
+      router.replace(`${LOGIN_ROUTE}?signedOut=expired`);
     }
     window.addEventListener(SESSION_LOST_EVENT, onSessionLost);
     return () => window.removeEventListener(SESSION_LOST_EVENT, onSessionLost);
-  }, []);
+  }, [router]);
 
   // No session: leave for the login screen.
   useEffect(() => {
@@ -290,6 +303,21 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     // a scroll distance (pages pin at different depths): data-shelf-pinned on <main> colours the row
     // and its scrollbar-corner piece together (nlex-daylight.css).
     const pin = () => {
+      /* The row the page shows NOW (2 Dec 2026, user: "the range glitches and I need to refresh every time"). A page
+         can replace its row without changing the route: Traffic drops it on the Predictive tab and draws a new one on
+         the way back, and a slow page draws it after the last timed look below. The old element was kept, detached,
+         so the row never counted as pinned and stayed see-through until a reload. */
+      if (!shelf || !shelf.isConnected) {
+        const row = main.querySelector('[class*="filterRow"]');
+        if (row !== shelf) {
+          if (shelf) ro.unobserve(shelf);
+          shelf = row;
+          if (row) {
+            ro.observe(row);
+            main.style.setProperty("--ds-shelf-h", `${Math.round(row.getBoundingClientRect().height)}px`);
+          }
+        }
+      }
       const pinned =
         !!shelf &&
         getComputedStyle(shelf).position === "sticky" &&
@@ -310,15 +338,22 @@ export default function DashboardLayout({ children }: { children: React.ReactNod
     const find = () => {
       const row = main.querySelector('[class*="filterRow"]');
       if (row && row !== shelf) {
+        if (shelf) ro.unobserve(shelf);
         shelf = row;
         ro.observe(row);
       }
       apply();
     };
+    // A row added or swapped later (a tab switch, a slow load) is picked up as soon as it appears, not only on scroll.
+    const mo = new MutationObserver(() => {
+      if (!shelf || !shelf.isConnected) onScroll(); // at most once a frame, however busy the page is
+    });
+    mo.observe(main, { childList: true, subtree: true });
     find();
     const timers = [200, 800, 2000].map((ms) => window.setTimeout(find, ms));
     return () => {
       ro.disconnect();
+      mo.disconnect();
       timers.forEach((t) => window.clearTimeout(t));
       main.removeEventListener("scroll", onScroll);
       cancelAnimationFrame(queued);

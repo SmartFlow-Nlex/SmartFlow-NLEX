@@ -514,6 +514,16 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
     }
   }
 
+  /* An interchange's entry whose booths stand beside a mainline barrier's (30 Nov 2026). Bocaue's southbound entry
+     booths are part of the Bocaue barrier plaza, though the road to them comes from the Bocaue exit's own street, so
+     they are filed under the interchange (lib/nlex-toll-plazas.ts) and laid out just past the barrier, as a barrier's
+     own entry is. Without this the two plazas claimed the same road and the entry was not drawn at all. */
+  for (const c of cands) {
+    if (c.spec.kind !== "entry_ramp" || c.follows || c.spec.km == null) continue;
+    const beside = cands.find((b) => b.spec.kind === "barrier" && b.spec.km != null && Math.abs(b.spec.km - c.spec.km!) <= 0.15);
+    if (beside) c.follows = beside.spec.id;
+  }
+
   for (const st of inp.stations) {
     if (st.direction !== direction || !inside(st.km)) continue;
     const len = footprintM("service_area", SERVICE_PUMPS);
@@ -524,7 +534,7 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
         id: `sa:${st.id}`, kind: "service_area", name: st.name,
         x: 0, booths: SERVICE_PUMPS, serviceSec: SERVICE_DWELL_S, turnFraction: SERVICE_STOP_SHARE,
         km: st.km, tollMode: null, recordNames: [st.recordName],
-        basis: `${st.brand} service area, ${st.town} (signed Km ${st.officialKm}). ASSUMED: ${(SERVICE_STOP_SHARE * 100).toFixed(0)}% of passing traffic stops, ${Math.round(SERVICE_DWELL_S / 60 * 10) / 10} min at the pump — the record has no service-area visits.`,
+        basis: `${st.brand} service area, ${st.town} (Km ${fmtKm(st.km, 1)}). ASSUMED: ${(SERVICE_STOP_SHARE * 100).toFixed(0)}% of passing traffic stops, ${Math.round(SERVICE_DWELL_S / 60 * 10) / 10} min at the pump — the record has no service-area visits.`,
       },
       len, want: along(st.km) - pumpsAt, priority: 2, ramp: null,
     });

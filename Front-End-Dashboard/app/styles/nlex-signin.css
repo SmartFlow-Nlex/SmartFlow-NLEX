@@ -875,3 +875,6 @@
 /* A sign-in carried on at the code step after the tab was closed (app/page.tsx, 3 Nov 2026). */
 .mfa-resumed b { font-weight: 650; overflow-wrap: anywhere; }
 
+
+/* Wrong-attempt pause (app/page.tsx, lib/sign-in-attempts.ts): steady digits so the countdown does not jitter. */
+.si-paused-time { font-variant-numeric: tabular-nums; }

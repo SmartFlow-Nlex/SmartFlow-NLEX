@@ -591,6 +591,11 @@ export default function InteractiveRoadMap() {
     const share =
       queueM != null && stretchM != null && stretchM > 0 ? Math.min(1, queueM / stretchM) : null;
     if (share == null) return null;
+    /* No band for a report that classifies as clear (30 Nov 2026, user: "why is there green here? it should not
+       have any green"). Waze still files a jam at 20 km/h or more, which our key calls clear, and clear on this
+       road is the bare tarmac the legend shows, so a green block was a fourth colour the key does not have. The
+       cars do not slow over it either. */
+    if (data.colorClass === "seg-green") return null;
     /* A floor of 9%, because these blocks are not to scale -- they are even
        width for uneven stretches -- so an exact share was never on offer here.
        What the band promises is that a queue is on this stretch and roughly how

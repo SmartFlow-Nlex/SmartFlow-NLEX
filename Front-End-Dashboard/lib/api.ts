@@ -25,6 +25,7 @@ type AuthCode =
   | "role_missing"
   | "role_denied"
   | "auth_unconfigured"
+  | "auth_unavailable" // Supabase did not answer the check: a 503, retry later (30 Nov 2026)
   | "auth_error";
 
 /**

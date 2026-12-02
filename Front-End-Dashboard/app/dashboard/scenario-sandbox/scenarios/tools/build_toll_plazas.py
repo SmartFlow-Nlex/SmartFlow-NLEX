@@ -270,7 +270,12 @@ def attach(rows):
         # another road by where that road meets NLEX.
         far = r["offsetM"] > MAX_OFFSET_M
         at = r["joinKm"] if far else r["km"]
-        near = min(EXITS, key=lambda e: abs(e[3] - at))
+        # A mainline barrier has no ramps of its own: an exit or entry plaza beside one belongs to the nearest
+        # INTERCHANGE (30 Nov 2026). Bocaue's southbound entry booths stand beside the Bocaue barrier, but their road
+        # starts on Governor F. Halili Avenue, the Bocaue exit's road; filed under the barrier, the sandbox drew
+        # Bocaue's southbound entry twice, once at these booths and once as a free ramp 0.5 km on.
+        pool = EXITS if r["movement"] == "barrier" else [e for e in EXITS if "Barrier" not in e[0]]
+        near = min(pool, key=lambda e: abs(e[3] - at))
         if abs(near[3] - at) > MAX_KM_FROM_EXIT:
             continue
         (away if far else out).append({**r, "exit": near[0]})

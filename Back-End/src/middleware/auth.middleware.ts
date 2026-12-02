@@ -155,8 +155,23 @@ export async function authenticateToken(req: AuthenticatedRequest, res: Response
   try {
     const { data: { user }, error } = await supabase.auth.getUser(token);
 
+    /* Supabase not answering is not a bad token (30 Nov 2026). Network failures come back as an error with no
+       HTTP status (AuthRetryableFetchError) or a 5xx; answering those "token_invalid" told the dashboard the user
+       was signed out when only the check had failed. 503 says "try again", and nothing is let through. */
+    const status = (error as { status?: number } | null)?.status;
+    if (error && (error.name === "AuthRetryableFetchError" || !status || status >= 500)) {
+      return res.status(503).json({
+        success: false,
+        code: "auth_unavailable",
+        message: "Sign-in could not be checked just now; try again in a moment",
+      });
+    }
+
     if (error || !user) {
       const expired = /expire/i.test(error?.message ?? "");
+      // Supabase's own reason, never the token: "session ... does not exist" means the session was revoked (a
+      // sign-out elsewhere, or a reused refresh token), which no refresh can bring back (30 Nov 2026).
+      if (!expired) console.warn(`[auth] Supabase refused a token: ${status ?? "-"} ${error?.message ?? "no user"}`);
       return res.status(401).json({
         success: false,
         code: expired ? "token_expired" : "token_invalid",

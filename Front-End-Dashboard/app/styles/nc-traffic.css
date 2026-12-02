@@ -2351,6 +2351,10 @@ select.nct-select.is-warn { color: var(--color-warning); border-color: var(--col
    switch kept the last, taller canvas and the card grew a little every time. */
 .viz-traffic .nct-span-half > [class*="chartBody"] > * { position: absolute; inset: 0; }
 .viz-traffic [class*="chartCard"] > .nc-card-insight { margin-top: auto; }
+/* Two or more insights stay together as one stack at the card's foot (2 Dec 2026, user: the Wet filter's second
+   insight floated away from the first). Each auto margin took a share of the spare height, so a card with fewer
+   insights than its neighbour opened a gap between them; only the first in a stack takes the spare space now. */
+.viz-traffic [class*="chartCard"] > .nc-card-insight + .nc-card-insight { margin-top: 8px; }
 /* With a colour key above it, the strip keeps a clear gap rather than touching the key. */
 .viz-traffic [class*="chartCard"] > [class*="rampKey"] { margin-bottom: 16px; }
 .viz-traffic [class*="chartCard"] > [class*="chartBody"]:has(+ .nc-card-insight) { margin-bottom: 12px; }

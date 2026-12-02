@@ -13,6 +13,7 @@
 import { supabase } from "./supabase";
 import { deviceTrustFor } from "./account-device";
 import { isRead, watchSlow, withReadDeadline } from "./server-status";
+import { SESSION_LOST_EVENT } from "./api";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
 
@@ -60,10 +61,48 @@ export function installBackendAuth(): void {
     const send = (i?: RequestInit) => (read ? watchSlow(original(input, i)) : original(input, i));
     if (!token) return send(timed);
     const headers = new Headers(init?.headers ?? (input instanceof Request ? input.headers : undefined));
-    if (!headers.has("authorization")) headers.set("authorization", `Bearer ${token}`);
+    const ours = !headers.has("authorization");
+    if (ours) headers.set("authorization", `Bearer ${token}`);
     for (const [k, v] of Object.entries(deviceTrustHeader())) if (!headers.has(k)) headers.set(k, v);
-    return send({ ...timed, headers });
+    const first = send({ ...timed, headers });
+    // A caller that set its own token (apiFetch) handles its own refusals.
+    if (!ours || !read) return first;
+    return first.then((res) => renewOnce(res, (fresh) => {
+      headers.set("authorization", `Bearer ${fresh}`);
+      return send({ ...withReadDeadline(input, init), headers });
+    }));
   };
+}
+
+/* A refused token on a plain read (30 Nov 2026). Most pages read through fetch or cachedJson, not apiFetch, so a
+   token the server stopped accepting used to leave every protected panel on "Couldn't reach the SmartFlow server"
+   with no way back but a reload. It showed first on Emissions, the first tab whose data needs a sign-in. Now the
+   session is renewed once (one renewal shared by every request refused at the same moment) and the read sent
+   again; when renewal fails the session is really over, and the shell is told so it can ask for a sign-in. */
+let renewing: Promise<string | null> | null = null;
+
+function renewSession(): Promise<string | null> {
+  renewing ??= supabase.auth
+    .refreshSession()
+    .then(({ data, error }) => (error || !data.session ? null : data.session.access_token))
+    .catch(() => null)
+    .finally(() => {
+      setTimeout(() => { renewing = null; }, 5_000);
+    });
+  return renewing;
+}
+
+async function renewOnce(res: Response, retry: (token: string) => Promise<Response>): Promise<Response> {
+  if (res.status !== 401) return res;
+  const code = await res.clone().json().then((b) => b?.code as string | undefined).catch(() => undefined);
+  if (code !== "token_invalid" && code !== "token_expired") return res;
+  const fresh = await renewSession();
+  if (!fresh) {
+    window.dispatchEvent(new CustomEvent(SESSION_LOST_EVENT));
+    return res;
+  }
+  token = fresh;
+  return retry(fresh);
 }
 
 export type Activity =

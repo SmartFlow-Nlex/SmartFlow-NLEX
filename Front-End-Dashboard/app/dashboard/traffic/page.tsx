@@ -22,7 +22,7 @@ import PredictiveCongestionChart from "../../../components/dashboard/PredictiveC
 import PredictiveEventChart from "../../../components/dashboard/PredictiveEventChart";
 import styles from "./traffic.module.css";
 import DateRangePicker from "./components/DateRangePicker";
-import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, wholeBucketRange } from "../../../lib/granularity";
+import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, weekOfLabel, wholeBucketRange, yearBucket } from "../../../lib/granularity";
 import CountUpValue from "../../../components/dashboard/CountUpValue";
 import ModeTabLabel, { modeIndex } from "../../../components/dashboard/ModeTabLabel";
 import StateNote from "../../../components/stage/StateNote";
@@ -53,7 +53,8 @@ type Analytics = {
     prevCongestionIndex: number | null;
   };
   /** nb + sb + bothdir = the day: bothdir is the plazas the record does not split by direction (as on Emissions). */
-  dailyTrend: { d: string; nb: number; sb: number; bothdir: number }[];
+  /** `hours`: with Wet or Dry chosen, how many of the day's hours are in its total. */
+  dailyTrend: { d: string; nb: number; sb: number; bothdir: number; hours?: number }[];
   hourlyTrend: { d: string; hour: number; nb: number; sb: number; bothdir: number }[] | null;
   byPlaza: { plaza: string; v: number }[];
   hourDow: { dow: number; hour: number; v: number }[];
@@ -74,9 +75,12 @@ type Analytics = {
 
 /* Where arena events are measured (backend: traffic.service eventImpact `view`). Bocaue Barrier is not offered:
    it is the mainline barrier, so its counts are through traffic rather than arena trips. "venue" is each event's own
-   exit: CDV/PH Arena for the Philippine Arena and Stadium, Dau for Clark Global City nights. */
+   exit: CDV/PH Arena for the Philippine Arena and Stadium, Dau for Clark Global City nights.
+   Split by venue (2 Dec 2026, user: one list of both read as if every event, Bruno Mars included, were also at Clark):
+   the Arena complex's nights at CDV, Clark's at Dau, each its own option. The nearby exits below serve the Arena only. */
 const EVENT_EXIT_VIEWS = [
-  { value: "venue", label: "Each venue's own exit (CDV, or Dau for Clark)" },
+  { value: "venue-arena", label: "Philippine Arena & Stadium (CDV exit)" },
+  { value: "venue-clark", label: "Clark Global City (Dau exit)" },
   { value: "Bocaue Interchange", label: "Bocaue Interchange" },
   { value: "Tambubong", label: "Tambubong (Sta. Maria)" },
   { value: "Marilao", label: "Marilao" },
@@ -96,7 +100,7 @@ const PAID_AT: Record<string, string> = {
   "All arena exits": "at the four arena exits, vehicles leaving NLEX at Bocaue Interchange and Tambubong, joining it at Marilao, and both at CDV/PH Arena",
 };
 
-type Granularity = "hourly" | "daily" | "weekly" | "monthly";
+type Granularity = "hourly" | "daily" | "weekly" | "monthly" | "yearly";
 type RangeMode = "3" | "12" | "all" | "custom";
 type Direction = "Both" | "NB" | "SB";
 type VehicleClass = "All" | "Class 1" | "Class 2" | "Class 3";
@@ -131,7 +135,8 @@ function weekStart(dateStr: string): string {
   return `${dt.getFullYear()}-${String(dt.getMonth() + 1).padStart(2, "0")}-${String(dt.getDate()).padStart(2, "0")}`;
 }
 
-type TrendRow = { label: string; nb: number; sb: number; bothdir: number; total: number };
+/** `hours`: with Wet or Dry chosen, the wet (or dry) hours behind the row's total (daily, weekly and monthly). */
+type TrendRow = { label: string; nb: number; sb: number; bothdir: number; total: number; hours?: number };
 
 function buildTrend(data: Analytics, grain: Granularity): TrendRow[] {
   if (grain === "hourly") {
@@ -144,28 +149,45 @@ function buildTrend(data: Analytics, grain: Granularity): TrendRow[] {
     }));
   }
   if (grain === "daily") {
-    return data.dailyTrend.map((r) => ({ label: r.d, nb: r.nb, sb: r.sb, bothdir: r.bothdir ?? 0, total: r.nb + r.sb + (r.bothdir ?? 0) }));
+    return data.dailyTrend.map((r) => ({ label: r.d, nb: r.nb, sb: r.sb, bothdir: r.bothdir ?? 0, total: r.nb + r.sb + (r.bothdir ?? 0), hours: r.hours }));
+  }
+  if (grain === "yearly") {
+    /* An average per day of each year (2 Dec 2026, user choice): 2026 holds only 1 Jan to 24 May, and as a total it
+       would plot as a collapse beside whole years. Days are calendar days of the year inside the range, so a day with
+       no row still counts. Rainy (or dry) hours stay a total: how many there were in that year. */
+    const byYear = new Map<string, { nb: number; sb: number; bothdir: number; hours?: number }>();
+    for (const r of data.dailyTrend) {
+      const y = r.d.slice(0, 4);
+      const cur = byYear.get(y) ?? { nb: 0, sb: 0, bothdir: 0 };
+      byYear.set(y, { nb: cur.nb + r.nb, sb: cur.sb + r.sb, bothdir: cur.bothdir + (r.bothdir ?? 0), hours: r.hours == null ? cur.hours : (cur.hours ?? 0) + r.hours });
+    }
+    return [...byYear.entries()].sort(([a], [b]) => (a < b ? -1 : 1)).flatMap(([y, v]) => {
+      const { days, label } = yearBucket(y, data.range.from, data.range.to);
+      if (days <= 0) return [];
+      const nb = v.nb / days, sb = v.sb / days, bothdir = v.bothdir / days;
+      return [{ label, nb, sb, bothdir, total: nb + sb + bothdir, hours: v.hours }];
+    });
   }
   const keyOf = grain === "weekly" ? (d: string) => weekStart(d) : (d: string) => d.slice(0, 7);
-  const acc = new Map<string, { nb: number; sb: number; bothdir: number }>();
+  const acc = new Map<string, { nb: number; sb: number; bothdir: number; hours?: number }>();
   let firstDay = "";
   let lastDay = "";
   for (const r of data.dailyTrend) {
     const k = keyOf(r.d);
     const cur = acc.get(k) ?? { nb: 0, sb: 0, bothdir: 0 };
-    acc.set(k, { nb: cur.nb + r.nb, sb: cur.sb + r.sb, bothdir: cur.bothdir + (r.bothdir ?? 0) });
+    acc.set(k, { nb: cur.nb + r.nb, sb: cur.sb + r.sb, bothdir: cur.bothdir + (r.bothdir ?? 0), hours: r.hours == null ? cur.hours : (cur.hours ?? 0) + r.hours });
     if (!firstDay || r.d < firstDay) firstDay = r.d;
     if (!lastDay || r.d > lastDay) lastDay = r.d;
   }
   const rows = [...acc.entries()]
     .sort(([a], [b]) => (a < b ? -1 : 1))
-    .map(([label, v]) => ({ label, nb: v.nb, sb: v.sb, bothdir: v.bothdir, total: v.nb + v.sb + v.bothdir }));
+    .map(([label, v]) => ({ label, nb: v.nb, sb: v.sb, bothdir: v.bothdir, total: v.nb + v.sb + v.bothdir, hours: v.hours }));
   // A week or month the range cuts at either end is a sum of only some of its days: not drawn (lib/granularity).
   const { lo, hi } = wholeBucketRange(rows.map((r) => r.label), grain, firstDay, lastDay);
   return rows.slice(lo, hi);
 }
 
-const ROLLING_WINDOW: Record<Granularity, number> = { hourly: 24, daily: 7, weekly: 0, monthly: 0 };
+const ROLLING_WINDOW: Record<Granularity, number> = { hourly: 24, daily: 7, weekly: 0, monthly: 0, yearly: 0 };
 
 export default function TrafficPage() {
   // Chart furniture follows the active theme; series hues stay fixed.
@@ -256,7 +278,7 @@ export default function TrafficPage() {
   const [splitDirection, setSplitDirection] = useState(false);
   const [impactMode, setImpactMode] = useState<"Events" | "Holidays">("Holidays");
   // Which exit the arena events are measured at: the venue's own (CDV), another arena exit, or all of them.
-  const [eventExit, setEventExit] = useState<EventExitView>("venue");
+  const [eventExit, setEventExit] = useState<EventExitView>("venue-arena");
   const [allPlazasOpen, setAllPlazasOpen] = useState(false);
   const [impactListOpen, setImpactListOpen] = useState(false);
   // The Arena list runs to dozens of events across several years; a year filter saves the scroll (testers TR-5).
@@ -403,7 +425,7 @@ export default function TrafficPage() {
           { name: grain === "hourly" ? "Hourly volume" : "Daily volume", type: "line", data: rows.map((r) => r.total), symbol: "none", itemStyle: { color: FAINT }, lineStyle: { width: 1, color: FAINT } },
           { name: `${window === 24 ? "24-hour" : "7-day"} average`, type: "line", data: movingAverage(rows.map((r) => r.total), window), symbol: "none", itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A } },
         ]
-        : [{ name: "Volume", type: "line", data: rows.map((r) => r.total), symbol: rows.length <= 24 ? "circle" : "none", symbolSize: 7, itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A } }];
+        : [{ name: grain === "yearly" ? "Average per day" : "Volume", type: "line", data: rows.map((r) => r.total), symbol: rows.length <= 24 ? "circle" : "none", symbolSize: 7, itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A } }];
 
     // Hoisted: the grid should reserve the bottom strip only when the legend is
     // actually drawn in it, and both need the same answer.
@@ -419,7 +441,26 @@ export default function TrafficPage() {
       },
       // scale:true so the weekly rhythm is visible instead of a flat line on a zero base
       yAxis: { type: "value", scale: true, splitNumber: 3, name: "vehicles", nameGap: 12, nameTextStyle: { align: "right" }, axisLabel: { formatter: (v: number) => fmtCompact(v), fontSize: 12 } },
-      tooltip: { trigger: "axis", axisPointer: { label: { formatter: (o) => bucketLabelFor(grain)(String((o as { value: unknown }).value)) } }, valueFormatter: (v) => (v == null ? "—" : `${fmtInt(Number(v))} vehicles`) },
+      tooltip: {
+        trigger: "axis",
+        axisPointer: { label: { formatter: (o) => bucketLabelFor(grain)(String((o as { value: unknown }).value)) } },
+        valueFormatter: (v) => (v == null ? "—" : `${fmtInt(Number(v))} vehicles${grain === "yearly" ? " a day" : ""}`),
+        /* With Wet or Dry chosen, each point also says how many hours it holds (2 Dec 2026, user: show that the Wet
+           trend is only a few hours of each day). Without the filter the default tooltip is kept. */
+        ...(rows.some((r) => r.hours != null)
+          ? {
+              formatter: (ps: unknown) => {
+                const list = (Array.isArray(ps) ? ps : [ps]) as { dataIndex: number; marker: string; seriesName: string; value: unknown }[];
+                const row = rows[list[0]?.dataIndex ?? -1];
+                if (!row) return "";
+                const kind = weather === "wet" ? "rainy" : "dry";
+                const lines = list.map((p) => `${p.marker}${p.seriesName}: <b>${p.value == null ? "—" : `${fmtInt(Number(p.value))} vehicles${grain === "yearly" ? " a day" : ""}`}</b>`);
+                const span = grain === "daily" ? `${row.hours ?? 0} of 24 hours were ${kind}` : `${fmtInt(row.hours ?? 0)} ${kind} hours`;
+                return `<b>${bucketLabelFor(grain)(row.label)}</b><br/>${lines.join("<br/>")}<br/><span style="opacity:.75">Counts only the ${kind} hours: ${span}</span>`;
+              },
+            }
+          : {}),
+      },
       // A legend whenever there is more than one line. The old condition hid it
       // precisely when the chart split into northbound and southbound — the case
       // that needs it most, since two lines with no key are unreadable.
@@ -429,7 +470,7 @@ export default function TrafficPage() {
       series,
     };
     // chartTheme: the series colours are the theme's own, so a theme switch must redraw (testers TR-5).
-  }, [data, grain, splitDirection, direction, trendRows, chartTheme]);
+  }, [data, grain, splitDirection, direction, trendRows, chartTheme, weather]);
 
   const heatmapOption = useMemo<EChartsOption | null>(() => {
     if (!data || data.hourDow.length === 0) return null;
@@ -630,7 +671,13 @@ export default function TrafficPage() {
 
   // Rows for the chosen exit. Events at another venue (Dau) only have their own exit, so they show under "venue".
   const eventRows = useMemo(
-    () => (data ? data.eventImpact.filter((e) => (e.view ?? "venue") === eventExit) : []),
+    () => (data ? data.eventImpact.filter((e) => {
+      const view = e.view ?? "venue";
+      // The backend's "venue" rows are each night at its own venue's exit: Dau for Clark, CDV/PH Arena otherwise.
+      if (eventExit === "venue-arena") return view === "venue" && e.venueExit !== "Dau";
+      if (eventExit === "venue-clark") return view === "venue" && e.venueExit === "Dau";
+      return view === eventExit;
+    }) : []),
     [data, eventExit],
   );
   const eventYears = useMemo(
@@ -659,7 +706,7 @@ export default function TrafficPage() {
   const eventCols = useMemo<SortCol<EventRow>[]>(() => [
     { key: "date", label: "Date", value: (e) => e.date, firstDir: "desc" },
     { key: "label", label: "Event", value: (e) => e.label },
-    { key: "vol", label: eventExit === "venue" ? "Vehicles at venue exit" : eventExit === "All arena exits" ? "Vehicles at all arena exits" : `Vehicles at ${eventExit}`, value: (e) => e.dayVolume, num: true },
+    { key: "vol", label: eventExit === "venue-arena" ? "Vehicles at CDV/PH Arena" : eventExit === "venue-clark" ? "Vehicles at Dau" : eventExit === "All arena exits" ? "Vehicles at all arena exits" : `Vehicles at ${eventExit}`, value: (e) => e.dayVolume, num: true },
     { key: "base", label: "Baseline", value: (e) => e.baseline, num: true },
     { key: "dev", label: "Deviation", value: (e) => e.deviationPct, num: true },
     // The opening order: distance from normal (the size of the swing, up or down), the same ranking as the chart.
@@ -798,25 +845,26 @@ export default function TrafficPage() {
     const avg = totals.reduce((s, v) => s + v, 0) / totals.length;
     const rank = 1 + totals.filter((v) => v > r.total).length;
     const prev = i > 0 ? trendRows[i - 1] : null;
-    const periodWord = grain === "hourly" ? "hour" : grain === "daily" ? "day" : grain === "weekly" ? "week" : "month";
+    const periodWord = grain === "hourly" ? "hour" : grain === "daily" ? "day" : grain === "weekly" ? "week" : grain === "yearly" ? "year" : "month";
+    const perDay = grain === "yearly" ? " a day" : "";
     const title =
       grain === "daily"
         ? `${weekdayOf(r.label)}, ${r.label}`
         : grain === "hourly"
           ? `${weekdayOf(r.label.slice(0, 10))}, ${r.label}`
           : grain === "weekly"
-            ? `Week of ${r.label}`
+            ? weekOfLabel(r.label)
             : r.label;
     const rows: [string, string][] = [
-      ["Total volume", `${fmtInt(r.total)} vehicles`],
-      ["Northbound", `${fmtInt(r.nb)} (${r.total > 0 ? ((r.nb / r.total) * 100).toFixed(1) : "0"}%)`],
-      ["Southbound", `${fmtInt(r.sb)} (${r.total > 0 ? ((r.sb / r.total) * 100).toFixed(1) : "0"}%)`],
+      [grain === "yearly" ? "Average volume" : "Total volume", `${fmtInt(r.total)} vehicles${perDay}`],
+      ["Northbound", `${fmtInt(r.nb)}${perDay} (${r.total > 0 ? ((r.nb / r.total) * 100).toFixed(1) : "0"}%)`],
+      ["Southbound", `${fmtInt(r.sb)}${perDay} (${r.total > 0 ? ((r.sb / r.total) * 100).toFixed(1) : "0"}%)`],
       ...(r.bothdir ? [["Plazas not split by direction", `${fmtInt(r.bothdir)} (${((r.bothdir / r.total) * 100).toFixed(1)}%)`] as [string, string]] : []),
       ["vs range average", avg > 0 ? fmtPct(((r.total - avg) / avg) * 100) : "—"],
       [`vs previous ${periodWord}`, prev && prev.total > 0 ? fmtPct(((r.total - prev.total) / prev.total) * 100) : "—"],
       ["Rank in range", `#${rank} of ${totals.length} ${periodWord}s by volume`],
     ];
-    setDetail({ title, subtitle: `Vehicles, counted where they paid · ${grain}`, rows, note: filtersNote });
+    setDetail({ title, subtitle: `Vehicles, counted where they paid · ${grain === "yearly" ? "yearly, average per day" : grain}`, rows, note: filtersNote });
   };
 
   const onHeatmapClick = (p: { value: [number, number, number] }) => {
@@ -1011,13 +1059,16 @@ export default function TrafficPage() {
      the data is not in, the line is simply absent. */
   /* Quick insights, one per chart card, each computed from what that card draws. */
   const trendInsight = useMemo(() => {
-    const days = (data?.dailyTrend ?? []).map((r) => ({ d: r.d, v: r.nb + r.sb + (r.bothdir ?? 0) })).filter((r) => r.v > 0);
+    const days = (data?.dailyTrend ?? []).map((r) => ({ d: r.d, v: r.nb + r.sb + (r.bothdir ?? 0), hours: r.hours })).filter((r) => r.v > 0);
     if (days.length < 2) return null;
     const sorted = [...days].sort((a, b) => a.v - b.v);
     const median = sorted[Math.floor(sorted.length / 2)].v;
     const hi = sorted[sorted.length - 1];
     const lo = sorted[0];
-    return { median, hi, lo };
+    /* With Wet or Dry chosen: how many hours the totals hold, so a day's figure is not read as a whole day. */
+    const hrs = days.map((r) => r.hours).filter((h): h is number => h != null).sort((a, b) => a - b);
+    const hours = hrs.length ? { total: hrs.reduce((s, h) => s + h, 0), days: hrs.length, median: hrs[Math.floor(hrs.length / 2)] } : null;
+    return { median, hi, lo, hours };
   }, [data]);
   const plazaInsight = useMemo(() => {
     const rows = [...(data?.byPlaza ?? [])].filter((r) => r.v > 0).sort((a, b) => b.v - a.v);
@@ -1295,7 +1346,7 @@ export default function TrafficPage() {
                 <div className={styles.heroFilterGroup}>
                   <span className={styles.heroFilterLabel}>Granularity</span>
                   <div className={`${styles.segmentedSmall} nct-wrap`}>
-                    {(["hourly", "daily", "weekly", "monthly"] as const).map((g) => (
+                    {(["hourly", "daily", "weekly", "monthly", "yearly"] as const).map((g) => (
                       <button
                         key={g}
                         className={grain === g ? "active" : ""}
@@ -1334,9 +1385,16 @@ export default function TrafficPage() {
               </div>
               <div className={styles.chartBody}>{chartFrame(trendOption, "No volume data for the selected filters", onTrendClick)}</div>
               {trendInsight && !error && (
+                trendInsight.hours && weather !== "all" ? (
+                  /* Wet or Dry: the totals are only those hours of each day (2 Dec 2026, user request), said first. */
+                  <CardInsight lead={`${weather === "wet" ? "Rainy" : "Dry"} hours only: about ${trendInsight.hours.median} of 24 hours on a typical ${weather === "wet" ? "rainy" : "dry"} day.`}>
+                    Each day counts only the traffic in its {weather === "wet" ? "rainy" : "dry"} hours ({fmtInt(trendInsight.hours.total)} hours over {fmtInt(trendInsight.hours.days)} days), so a day&apos;s total depends on how long it {weather === "wet" ? "rained" : "stayed dry"}: {trendInsight.hi.d} has {fmtCompact(trendInsight.hi.v)} vehicles in {trendInsight.hi.hours ?? "?"} hour{trendInsight.hi.hours === 1 ? "" : "s"}, {trendInsight.lo.d} only {fmtCompact(trendInsight.lo.v)} in {trendInsight.lo.hours ?? "?"} hour{trendInsight.lo.hours === 1 ? "" : "s"}. The effect of rain is in the like-for-like line on the hourly cards below.
+                  </CardInsight>
+                ) : (
                 <CardInsight lead={`Busiest day: ${trendInsight.hi.d}, with ${fmtCompact(trendInsight.hi.v)} vehicles.`}>
                   Quietest: {trendInsight.lo.d} ({fmtCompact(trendInsight.lo.v)}). A typical day carries about {fmtCompact(trendInsight.median)}.
                 </CardInsight>
+                )
               )}
               {splitDirection && !error && (() => {
                 const all = trendRows.reduce((s, r) => s + r.total, 0);

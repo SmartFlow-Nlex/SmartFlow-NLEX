@@ -155,8 +155,11 @@ export async function getTrafficAnalyticsFromDb(filters: AnalyticsFilters) {
               params
             )
           : db.query(
+              /* hours = how many of the day's 24 hours were wet (or dry) and are in its total (2 Dec 2026, user: show that
+                 the Wet trend is only a few hours of each day). Without it a day of one rainy hour and a day of rain from
+                 dawn to dusk looked alike, and the totals read as whole days. */
               `WITH ${TWX_CTE}, ${HV_CTE}
-               SELECT date::text AS d, ${NB_SB_HOURLY}
+               SELECT date::text AS d, ${NB_SB_HOURLY}, COUNT(DISTINCT hour)::int AS hours
                FROM hvw GROUP BY 1 ORDER BY 1`,
               wparams
             ),
@@ -572,7 +575,11 @@ export async function getTrafficAnalyticsFromDb(filters: AnalyticsFilters) {
         congestionIndex: kpi.rows[0].cur_jam,
         prevCongestionIndex: kpi.rows[0].prev_jam,
       },
-      dailyTrend: daily.rows.map((r) => ({ d: r.d, nb: Number(r.nb), sb: Number(r.sb), bothdir: Number(r.bothdir) })),
+      dailyTrend: daily.rows.map((r) => ({
+        d: r.d, nb: Number(r.nb), sb: Number(r.sb), bothdir: Number(r.bothdir),
+        // Only with Wet or Dry chosen: the hours of the day in its total.
+        ...(r.hours != null ? { hours: Number(r.hours) } : {}),
+      })),
       hourlyTrend: hourly
         ? hourly.rows.map((r) => ({ d: r.d, hour: Number(r.hour), nb: Number(r.nb), sb: Number(r.sb), bothdir: Number(r.bothdir) }))
         : null,

@@ -1213,8 +1213,11 @@ export default function TrafficMapPanel({
       /* Quieter on the Map tab's light look (16 Nov 2026 review): white dashes at three-quarters strength over the
          bright lanes made the road busier than the traffic on it. */
       const calm = PALETTE.look === "map-tab" && !isDark;
+      /* No dash on clear road (30 Nov 2026, user: "there is a double green ... no need for the moving topper since
+         the entire road is green when there is no traffic"). A white bar down the middle of a green ribbon split it
+         into two thin greens; the green alone already says "flowing". Dashes now move only where there is traffic. */
       const FLOW_TIERS = [
-        { id: "fast", levels: [0, 1], cycleMs: 1400, opacity: calm ? 0.5 : 0.78 },
+        { id: "fast", levels: [1], cycleMs: 1400, opacity: calm ? 0.5 : 0.78 },
         { id: "mid",  levels: [2, 3], cycleMs: 3000, opacity: calm ? 0.46 : 0.72 },
         { id: "slow", levels: [4, 5], cycleMs: 6500, opacity: calm ? 0.42 : 0.66 },
       ] as const;
@@ -1321,7 +1324,9 @@ export default function TrafficMapPanel({
              get no layer -- and therefore no image, since an image nothing
              references is wasted work and, worse, cannot be staged later. The
              queues below build their own. */
-          if (isRealtimeEndpoint && tier.id !== "fast") continue;
+          /* Live: none at all now. The ribbon is always flat green there (the queues above carry the state and
+             their own moving dashes), so the single tier it kept would put the dash back on clear road. */
+          if (isRealtimeEndpoint) continue;
 
           const id = addFlowImage(flowImageId(dir, tier.id), dir, tier.cycleMs, tier.opacity);
 
@@ -1463,7 +1468,8 @@ export default function TrafficMapPanel({
         source: "traffic",
         // Zoomed in the queue is plainly visible, and a 30-40 px blurred wash under it was clutter (13 Nov 2026).
         maxzoom: 13.5,
-        filter: ["all", ["==", ["get", "feature_type"], "jam"], ["has", "direction_source"]],
+        /* Not under a clear (level 0) report: a green glow on green road was the "double green" (30 Nov 2026). */
+        filter: ["all", ["==", ["get", "feature_type"], "jam"], ["has", "direction_source"], ["!=", ["get", "level"], 0]],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
           "line-color": [
@@ -1484,10 +1490,12 @@ export default function TrafficMapPanel({
         id: "jam-casing",
         type: "line",
         source: "traffic",
+        // No outline round a clear (level 0) report: it boxed a green line in on green road (30 Nov 2026).
         filter: [
           "all",
           ["==", ["get", "feature_type"], "jam"],
           ["has", "direction_source"],
+          ["!=", ["get", "level"], 0],
         ],
         layout: { "line-join": "round", "line-cap": "round" },
         paint: {
@@ -1526,6 +1534,10 @@ export default function TrafficMapPanel({
              about how much road is queued, which is the length, and that stays
              exactly what Waze measured. */
           "line-width": ["interpolate", ["linear"], ["zoom"], 8, 7, 12, 12, 16, 14, 18, 23],
+          /* A report Waze sent at 20 km/h or more is clear on our key, the same green as the road under it. Drawn
+             wider and on top, it read as a second green road (30 Nov 2026, user: "there is a double green"). It
+             stays on the map invisibly so hovering still opens its Waze card. */
+          "line-opacity": ["case", ["==", ["get", "level"], 0], 0, 1],
           "line-offset": OFFSET,
         },
       });
@@ -1535,7 +1547,8 @@ export default function TrafficMapPanel({
           id: "lm-forecast-hatch-jam",
           type: "line",
           source: "traffic",
-          filter: ["all", ["==", ["get", "feature_type"], "jam"], ["has", "direction_source"]],
+          // Not over a clear queue: it is invisible (jam-extent), and the road under it already carries the hatch.
+          filter: ["all", ["==", ["get", "feature_type"], "jam"], ["has", "direction_source"], ["!=", ["get", "level"], 0]],
           layout: { "line-join": "round", "line-cap": "butt" },
           paint: {
             "line-pattern": "lm-hatch",
@@ -1582,6 +1595,8 @@ export default function TrafficMapPanel({
         ["==", ["get", "feature_type"], "jam_mark"],
         ["has", "direction_source"],
         ["==", ["get", "direction"], dir],
+        // A green "queue starts here" dot on green road marks nothing (30 Nov 2026).
+        ["!=", ["get", "level"], 0],
       ] as unknown as mapboxgl.ExpressionSpecification;
 
       const markColour = [
@@ -3187,15 +3202,52 @@ export default function TrafficMapPanel({
         const CLOUD_GAP_PX = 120;
         const DROPS: Record<string, number> = { light: 3, moderate: 4, heavy: 6, intense: 8 };
         const FALL_S: Record<string, number> = { light: 1.25, moderate: 1.0, heavy: 0.78, intense: 0.6 };
-        const cloudSvg = (thunder: boolean) => `
+        // Sideways drift over the fall: rain driven by wind in the heavier bands.
+        const SLANT_PX: Record<string, number> = { light: 0, moderate: 2, heavy: -6, intense: -9 };
+        /* (30 Nov 2026, user: "cute but it looks so boring") A second puff behind, a soft highlight, eyes that
+           blink, and a face that follows the rain: happy in light rain, worried brows from heavy, an "o" in a
+           storm. The drops vary in size, land with a splash ring, and slant in heavy and intense rain. */
+        /* (30 Nov 2026, second pass: "improve it more") Shaded like a soft toy: each cloud is lit from above (a
+           three-stop gradient, light top to a cooler belly), with a puff behind in the next shade down, a rim of
+           light, glossy eyes with two catch-lights and soft blush. Gradients need ids, and an id is document-wide,
+           so every cloud gets its own (CLOUD_SHAPE is shared with the flash layer and the legend's swatch). */
+        let cloudUid = 0;
+        const CLOUD_SHAPE = "M14 36 A10 10 0 0 1 13.4 16 A8 8 0 0 1 25 10 A8.5 8.5 0 0 1 37.9 9.6 A11 11 0 0 1 55 18.5 A9 9 0 0 1 54 36 Q34 38.2 14 36 Z";
+        const cloudSvg = (intensity: string, thunder: boolean) => {
+          const u = `lmc${++cloudUid}`;
+          const worried = thunder || intensity === "heavy" || intensity === "intense";
+          const mouth = thunder || intensity === "intense"
+            ? '<ellipse class="lm-cloud-mouth is-o" cx="34" cy="30.8" rx="1.8" ry="2.1"/>'
+            : intensity === "heavy"
+              ? '<path class="lm-cloud-mouth" d="M31.6 31.2 q2.4 -1.8 4.8 0"/>'
+              : '<path class="lm-cloud-mouth" d="M31.2 29 q2.8 3 5.6 0"/><path class="lm-cloud-tongue" d="M32.9 30.3 q1.1 1.1 2.2 0"/>';
+          return `
           <svg class="lm-cloud-body" viewBox="0 0 64 40" aria-hidden="true">
-            <path class="lm-cloud-shape" d="M14 36 A10 10 0 0 1 13.4 16 A13 13 0 0 1 37.9 9.6 A11 11 0 0 1 55 18.5 A9 9 0 0 1 54 36 Z"/>
-            <circle class="lm-cloud-eye" cx="28" cy="25.5" r="1.7"/><circle class="lm-cloud-eye" cx="40" cy="25.5" r="1.7"/>
-            <circle class="lm-cloud-cheek" cx="23.8" cy="29.2" r="2.4"/><circle class="lm-cloud-cheek" cx="44.2" cy="29.2" r="2.4"/>
-            ${thunder
-              ? '<ellipse class="lm-cloud-mouth is-o" cx="34" cy="30.4" rx="1.6" ry="1.9"/>'
-              : '<path class="lm-cloud-mouth" d="M31.4 29.2 q2.6 2.6 5.2 0"/>'}
+            <defs>
+              <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style="stop-color:var(--ch)"/><stop offset="0.55" style="stop-color:var(--cf)"/><stop offset="1" style="stop-color:var(--cl)"/>
+              </linearGradient>
+              <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0" style="stop-color:var(--cf)"/><stop offset="1" style="stop-color:var(--cb)"/>
+              </linearGradient>
+              <radialGradient id="${u}k"><stop offset="0" style="stop-color:var(--cc);stop-opacity:0.9"/><stop offset="1" style="stop-color:var(--cc);stop-opacity:0"/></radialGradient>
+            </defs>
+            <path class="lm-cloud-back" style="fill:url(#${u}b)" d="M24 30 A9 9 0 0 1 26 13 A11 11 0 0 1 47 8.5 A10 10 0 0 1 61 20 A8 8 0 0 1 58 31 Z"/>
+            <path class="lm-cloud-shape" style="fill:url(#${u}f)" d="${CLOUD_SHAPE}"/>
+            ${thunder ? `<path class="lm-cloud-flashlayer" d="${CLOUD_SHAPE}"/>` : ""}
+            <path class="lm-cloud-shine" d="M16.4 20.5 A7 7 0 0 1 24 13.6"/>
+            <ellipse class="lm-cloud-glint" cx="29.5" cy="12.4" rx="2.4" ry="1.3" transform="rotate(-12 29.5 12.4)"/>
+            <circle class="lm-cloud-glint" cx="34" cy="11.6" r="0.9"/>
+            ${worried ? '<path class="lm-cloud-brow" d="M24.4 21.4 l5 -1.8"/><path class="lm-cloud-brow" d="M43.6 21.4 l-5 -1.8"/>' : ""}
+            <g class="lm-cloud-eyes">
+              <ellipse class="lm-cloud-eye" cx="28" cy="25.4" rx="1.9" ry="2.3"/><ellipse class="lm-cloud-eye" cx="40" cy="25.4" rx="1.9" ry="2.3"/>
+              <circle class="lm-cloud-eyeshine" cx="28.7" cy="24.5" r="0.75"/><circle class="lm-cloud-eyeshine" cx="40.7" cy="24.5" r="0.75"/>
+              <circle class="lm-cloud-eyeshine" cx="27.4" cy="26.4" r="0.35"/><circle class="lm-cloud-eyeshine" cx="39.4" cy="26.4" r="0.35"/>
+            </g>
+            <circle style="fill:url(#${u}k)" cx="23.6" cy="29.4" r="3.3"/><circle style="fill:url(#${u}k)" cx="44.4" cy="29.4" r="3.3"/>
+            ${mouth}
           </svg>`;
+        };
         const boltSvg = `
           <svg class="lm-bolt" viewBox="0 0 20 30" aria-hidden="true">
             <path d="M12 1 L3 16 h6 l-3 13 L17 11 h-6.5 L14 1 Z"/>
@@ -3206,14 +3258,19 @@ export default function TrafficMapPanel({
           el.setAttribute("aria-hidden", "true");
           const n = DROPS[intensity] ?? 3;
           const fall = FALL_S[intensity] ?? 1;
+          const slant = SLANT_PX[intensity] ?? 0;
           let drops = "";
           for (let i = 0; i < n; i++) {
             const x = 12 + ((i + 0.5) / n) * 36 + (((seed + i * 7) % 5) - 2); // spread under the cloud, a little uneven
             const delay = -(((seed * 13 + i * 29) % 100) / 100) * fall; // already mid-fall when it appears
-            drops += `<span class="lm-drop" style="--x:${x.toFixed(1)}px;--d:${delay.toFixed(2)}s;--fall:${fall}s"></span>`;
+            const size = 4 + ((seed + i * 3) % 3); // 4-6 px, so the rain is not a row of identical beads
+            const v = `--x:${x.toFixed(1)}px;--d:${delay.toFixed(2)}s;--fall:${fall}s;--dx:${slant}px;--s:${size}px`;
+            drops += `<span class="lm-drop" style="${v}"></span><span class="lm-splash" style="${v}"></span>`;
           }
           const boltDelay = (-((seed * 37) % 100) / 100) * 5;
-          el.innerHTML = `<div class="lm-cloud-in"><div class="lm-cloud-float" style="--bob:${(3.4 + (seed % 7) * 0.25).toFixed(2)}s;--bd:${boltDelay.toFixed(2)}s">${drops}${thunder ? boltSvg : ""}${cloudSvg(thunder)}</div></div>`;
+          // A soft shadow where the rain lands, and in heavy and intense rain a faint slanted curtain behind the drops.
+          const curtain = intensity === "heavy" || intensity === "intense" ? '<span class="lm-curtain"></span>' : "";
+          el.innerHTML = `<div class="lm-cloud-in"><span class="lm-cloud-shadow"></span><div class="lm-cloud-float" style="--bob:${(3.4 + (seed % 7) * 0.25).toFixed(2)}s;--bd:${boltDelay.toFixed(2)}s;--blink:${(3.8 + (seed % 5) * 0.7).toFixed(1)}s;--bk:${(-(seed % 11) * 0.4).toFixed(1)}s">${curtain}${drops}${thunder ? boltSvg : ""}${cloudSvg(intensity, thunder)}</div></div>`;
           const marker = new mapboxgl.Marker({ element: el, anchor: "center" }).setLngLat(K.pointAtKm(km)).addTo(map);
           // Under every other marker: straight after the canvas in the container's paint order.
           const canvas = map.getCanvas();

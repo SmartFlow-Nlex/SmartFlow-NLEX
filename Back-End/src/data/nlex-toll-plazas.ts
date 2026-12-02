@@ -12,6 +12,10 @@
  * off the expressway's centreline it stands. `directions` has both NB and SB
  * when one plaza serves traffic from both carriageways.
  *
+ * 30 Nov 2026: one row re-filed by hand under the rule now in build_toll_plazas.py attach() (entry and exit
+ * booths go to the nearest interchange, never to a barrier): Bocaue's southbound entry booths (node 379119565),
+ * whose road starts on Governor F. Halili Avenue, were filed under "Bocaue Barrier". A rerun gives the same row.
+ *
  * This is volunteer-mapped data: good, not official. NLEX's own booth counts,
  * where they can be had, are better and should replace it.
  *
@@ -49,7 +53,7 @@ export const OSM_TOLL_PLAZAS: OsmTollPlaza[] = [
   { exit: "Cdv/Ph Arena", movement: "entry", directions: ["SB"], lanes: 4, km: 26.054, offsetM: 69, name: "Philippine Arena", osmNode: 7022784337 },
   { exit: "Bocaue Barrier", movement: "barrier", directions: ["SB"], lanes: 8, km: 27.011, offsetM: 16, name: "Bocaue Toll Plaza B", osmNode: 6340974730 },
   { exit: "Bocaue Barrier", movement: "barrier", directions: ["SB"], lanes: 24, km: 27.2, offsetM: 4, name: "Bocaue Toll Plaza A", osmNode: 379119563 },
-  { exit: "Bocaue Barrier", movement: "entry", directions: ["SB"], lanes: 4, km: 27.205, offsetM: 65, name: "Bocaue Toll Plaza A", osmNode: 379119565 },
+  { exit: "Bocaue Interchange", movement: "entry", directions: ["SB"], lanes: 4, km: 27.205, offsetM: 65, name: "Bocaue Toll Plaza A", osmNode: 379119565 },
   { exit: "Bocaue Interchange", movement: "exit", directions: ["NB"], lanes: 4, km: 27.714, offsetM: 31, name: "Bocaue", osmNode: 8327487971 },
   { exit: "Bocaue Interchange", movement: "exit", directions: ["SB"], lanes: 3, km: 27.888, offsetM: 29, name: "Bocaue", osmNode: 1129127463 },
   { exit: "Bocaue Interchange", movement: "entry", directions: ["NB"], lanes: 3, km: 27.909, offsetM: 42, name: "", osmNode: 1081489208 },
