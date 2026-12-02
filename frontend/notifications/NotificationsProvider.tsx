@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useAlerts } from '../alerts';
+import { useMobileConfig } from '../lib/mobileConfig';
 import type { AlertItem } from '../alerts/AlertsProvider';
 import { notificationsAvailable, notifyNow, requestPermission } from './notifier';
 
@@ -32,7 +33,7 @@ export interface NotificationsContextValue {
 const NotificationsContext = createContext<NotificationsContextValue | null>(null);
 
 /** Alerts worth interrupting someone for. */
-function worthAnnouncing(alert: AlertItem): boolean {
+function worthAnnouncing(alert: AlertItem, trafficOn: boolean): boolean {
   /*
    * Unread, and either something on the road right now or an operator's
    * deliberate broadcast.
@@ -41,7 +42,11 @@ function worthAnnouncing(alert: AlertItem): boolean {
    * batches, and a phone that buzzes nine times about roadworks next month is
    * one whose notifications get switched off for good.
    */
-  return alert.unread && (alert.reported === true || alert.pinned === true);
+  //
+  // Driver reports are traffic alerts: when an operator has switched the
+  // Alerts tab or its traffic list off, the phone does not announce them
+  // either. An operator's own advisory always goes out.
+  return alert.unread && ((alert.reported === true && trafficOn) || alert.pinned === true);
 }
 
 /**
@@ -56,6 +61,8 @@ function worthAnnouncing(alert: AlertItem): boolean {
  */
 export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const { alerts } = useAlerts();
+  const { config } = useMobileConfig();
+  const trafficOn = config.features.alerts && config.sections.alerts.traffic;
   const [enabled, setEnabledState] = useState(false);
   const [blocked, setBlocked] = useState(false);
   const available = useMemo(() => notificationsAvailable(), []);
@@ -124,7 +131,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
     }
 
     const seen = announced.current;
-    const fresh = alerts.filter((alert) => worthAnnouncing(alert) && !seen.has(alert.id));
+    const fresh = alerts.filter((alert) => worthAnnouncing(alert, trafficOn) && !seen.has(alert.id));
 
     for (const alert of fresh) {
       seen.add(alert.id);
@@ -162,7 +169,7 @@ export const NotificationsProvider: React.FC<{ children: React.ReactNode }> = ({
         .map((alert) => alert.title)
         .join(' · '),
     });
-  }, [alerts, enabled, available]);
+  }, [alerts, enabled, available, trafficOn]);
 
   const value = useMemo<NotificationsContextValue>(
     () => ({ enabled, available, setEnabled, blocked }),

@@ -1,5 +1,5 @@
 import React from 'react';
-import { Tabs } from 'expo-router';
+import { Tabs, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
@@ -144,6 +144,31 @@ export default function TabLayout(): React.ReactElement {
 	// defaults leave every tab in place, so a slow network never blanks the bar.
 	const { config: mobileConfig } = useMobileConfig();
 	const insets = useSafeAreaInsets();
+	const styles = useThemedStyles(makeStyles);
+	const router = useRouter();
+
+	// The dashboard turns a tab off once every section inside it is off, so all
+	// five can be off at once. The navigator would then draw nothing at all;
+	// say so instead. The config keeps being checked, so this clears by itself
+	// when an operator turns something back on.
+	const anyTabOn = Object.values(mobileConfig.features).some(Boolean);
+	if (!anyTabOn) {
+		return (
+			<View style={[styles.paused, { paddingTop: insets.top, paddingBottom: insets.bottom }]}>
+				<StatusBar style={isDark ? 'light' : 'dark'} />
+				<Ionicons name="pause-circle-outline" size={56} color={colors.textTertiary} />
+				<Text style={styles.pausedTitle}>Back soon</Text>
+				<Text style={styles.pausedText}>SmartFlow NLEX is paused for now.</Text>
+				<Pressable
+					accessibilityRole="button"
+					onPress={() => router.push('/profile')}
+					style={({ pressed }) => [styles.pausedButton, pressed && styles.boxPressed]}
+				>
+					<Text style={styles.pausedButtonText}>Profile</Text>
+				</Pressable>
+			</View>
+		);
+	}
 
 	return (
 		<View style={{ flex: 1, backgroundColor: colors.background }}>
@@ -193,10 +218,18 @@ export default function TabLayout(): React.ReactElement {
 					},
 				}}
 			>
+				{/*
+				 * A tab the operator switched off is `hidden`, not `href: null`:
+				 * expo-router 58 throws "Cannot use `href` and `tabBarButton`
+				 * together" for the latter, and every tab here has its own
+				 * button. A hidden tab has no button, cannot be opened by a link,
+				 * and if it is the one on screen the navigator moves to the first
+				 * tab still on.
+				 */}
 				<Tabs.Screen
 					name="dashboard"
 					options={{
-						href: mobileConfig.features.dashboard ? undefined : null,
+						hidden: !mobileConfig.features.dashboard,
 						title: 'Dashboard',
 						tabBarButton: (props) => (
 							<TabButton {...props} name="dashboard" label="Dashboard" />
@@ -206,7 +239,7 @@ export default function TabLayout(): React.ReactElement {
 				<Tabs.Screen
 					name="map"
 					options={{
-						href: mobileConfig.features.map ? undefined : null,
+						hidden: !mobileConfig.features.map,
 						// The route keeps its `map` filename; only the label changes, so
 						// every existing router.push('/(tabs)/map') still resolves.
 						title: 'Corridor',
@@ -218,7 +251,7 @@ export default function TabLayout(): React.ReactElement {
 				<Tabs.Screen
 					name="community"
 					options={{
-						href: mobileConfig.features.community ? undefined : null,
+						hidden: !mobileConfig.features.community,
 						title: 'Community',
 						tabBarButton: (props) => (
 							<TabButton {...props} name="community" label="Community" />
@@ -228,7 +261,7 @@ export default function TabLayout(): React.ReactElement {
 				<Tabs.Screen
 					name="assistant"
 					options={{
-						href: mobileConfig.features.assistant ? undefined : null,
+						hidden: !mobileConfig.features.assistant,
 						title: 'Assistant',
 						tabBarButton: (props) => (
 							<TabButton {...props} name="assistant" label="Assistant" />
@@ -238,7 +271,7 @@ export default function TabLayout(): React.ReactElement {
 				<Tabs.Screen
 					name="alerts"
 					options={{
-						href: mobileConfig.features.alerts ? undefined : null,
+						hidden: !mobileConfig.features.alerts,
 						title: 'Alerts',
 						tabBarButton: (props) => (
 							<TabButton {...props} name="alerts" label="Alerts" badge={unreadCount} />
@@ -258,6 +291,36 @@ export default function TabLayout(): React.ReactElement {
 
 const makeStyles = (c: ThemePalette) =>
 	StyleSheet.create({
+		paused: {
+			flex: 1,
+			alignItems: 'center',
+			justifyContent: 'center',
+			gap: 10,
+			paddingHorizontal: 32,
+			backgroundColor: c.background,
+		},
+		pausedTitle: {
+			color: c.navy,
+			fontSize: 22,
+			fontWeight: '800',
+		},
+		pausedText: {
+			color: c.textSecondary,
+			fontSize: 15,
+			textAlign: 'center',
+		},
+		pausedButton: {
+			marginTop: 12,
+			paddingVertical: 10,
+			paddingHorizontal: 22,
+			borderRadius: 18,
+			backgroundColor: c.primarySoft,
+		},
+		pausedButtonText: {
+			color: c.navy,
+			fontSize: 15,
+			fontWeight: '700',
+		},
 		pressable: {
 			flex: 1,
 			// The bar sets its own vertical padding to zero, so the button fills

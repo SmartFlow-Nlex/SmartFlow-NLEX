@@ -18,7 +18,7 @@ The older guides (`00-START-HERE.md`, `README.md`, `QUICK_REFERENCE.md`) date fr
 - They work from **mockup screenshots** and expect the app to match them closely ("make it identical"), then send phone screenshots of what is wrong.
 
 ### How Ysa wants things done
-- **Commits:** named `Ysa-Commit-N` (the last one is **Ysa-Commit-19**, so next is **Ysa-Commit-20**), pushed **straight to `Main-Mobile`** on `github.com/SmartFlow-Nlex/SmartFlow-NLEX`. **Never create a new branch.** Teammates also push to `Main-Mobile`, so **always fetch first** and build on top of theirs.
+- **Commits:** named `Ysa-Commit-N` (the last one is **Ysa-Commit-20**, so next is **Ysa-Commit-21**), pushed **straight to `Main-Mobile`** on `github.com/SmartFlow-Nlex/SmartFlow-NLEX`. **Never create a new branch.** Teammates also push to `Main-Mobile`, so **always fetch first** and build on top of theirs.
 - **"Make the server up":** start Metro from the **repo root**, then give the `exp://` address and a QR code (see §1). Check the phone can really load the bundle, not just the manifest.
 - Never commit `.env` (it holds keys; it is in `.gitignore`).
 - Use real data only — no mock traffic data, no fake posts.
@@ -281,6 +281,16 @@ All data comes from the **team dashboard** or Supabase; sample/placeholder data 
 - **Remember me** starts unticked. Sign-up no longer remembers the account silently either, since it has no box to opt in with.
 - **Wording:** the wrong-code message (`mfa.ts`) and the reset-link message (`forgot-password.tsx`) use the panel's exact text. "TRAFFIC INTELLIGENCE" is gone from the tab header.
 - **Welcome email:** `sendWelcomeEmail` (`frontend/auth/welcomeEmail.ts`) runs once `register` succeeds, and calls a Google Apps Script running as navie.smartflow@gmail.com (`supabase/welcome-email.gs`, which has the setup steps). The backend cannot send it: Render's free tier blocks outgoing SMTP. The script takes the session token, asks Supabase whose it is, and writes only to that address, once, within 15 minutes of the account's creation. Without `EXPO_PUBLIC_WELCOME_EMAIL_URL` in `.env`, nothing is sent and sign-up still works.
+
+### 26 Nov — Ysa-Commit-20 (Mobile Control Centre switches work live)
+- **Crash fixed:** switching a tab off in the dashboard's Mobile Control Centre showed "Render Error: Cannot use `href` and `tabBarButton` together" on the phone. expo-router 58 throws for `href: null` on a tab with a custom `tabBarButton`, and every tab in `app/(tabs)/_layout.tsx` has one. Tabs now use `hidden: !features.x`. **Never put `href` on these `Tabs.Screen`s.** A hidden tab has no button and cannot be opened by a link. If it is the tab on screen, the navigator moves to the first tab still on.
+- **Changes arrive within about 30 s:** `frontend/lib/mobileConfig.ts` is one shared store (`useSyncExternalStore`) instead of one fetch per screen at mount. It is checked again every 30 s while the app is open, when the app returns to the foreground, and on pull-to-refresh (Dashboard, Alerts: `refreshMobileConfig`). A failed check keeps the last good answer; only the first one fails open to everything on.
+- **All tabs off** (the dashboard turns a tab off when every section in it is off): a "Back soon" screen with a Profile button instead of a blank screen.
+- **Also:**
+  - The Navie button on Corridor and Alerts shows only while the Assistant tab is on.
+  - The new-report banner and phone notifications stay quiet when Alerts or Traffic alerts is off. Operator advisories always go out.
+- **Not ours to change:** the dashboard's save message still says "next launch or refresh", and its "Corridor outlook" switch does nothing (that strip was removed from the app on 12 Oct).
+- **Checked:** root and frontend type checks, the iOS bundle builds, and a logic run of the store against a fake network (8/8). Not tested by Claude on a phone with real switches.
 
 ### 23 Nov — Ysa-Commit-19 (Navie: app features only, and locked down)
 - **Scope:** Navie answers only what the app's screens show. Questions about NLEX's past (incident counts, comparisons between months or years, trends, busiest days) get one sentence saying the app doesn't show past records, and an offer to check traffic now or the forecast (rule 3d in `backend/src/routes/assistant.ts`). A reply that still gives a past figure is sent back once, then withheld. History analytics were built and then removed the same day at Ysa's request; they are not in the repo.

@@ -54,7 +54,12 @@ export default function MapScreen(): React.ReactElement {
   return (
     <ScreenShell
       scene="corridor"
-      overlay={<AIAssistantFAB onPress={() => router.push('/(tabs)/assistant')} />}
+      overlay={
+        // Only while the Assistant tab is on: a hidden tab cannot be opened.
+        mobileConfig.features.assistant ? (
+          <AIAssistantFAB onPress={() => router.push('/(tabs)/assistant')} />
+        ) : undefined
+      }
     >
       {/* No Navie here: the corridor is the data-heaviest tab, and its network
           scene is the identity. The assistant shortcut is the one mascot. */}

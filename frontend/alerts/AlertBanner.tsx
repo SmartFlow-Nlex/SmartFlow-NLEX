@@ -5,6 +5,7 @@ import { usePathname, useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme, useThemedStyles } from '../theme';
 import type { ThemePalette } from '../theme';
+import { useMobileConfig } from '../lib/mobileConfig';
 import { useAlerts, type AlertItem } from './AlertsProvider';
 import { alertTone } from './tone';
 
@@ -36,6 +37,11 @@ const AlertBanner: React.FC = () => {
   const router = useRouter();
   const pathname = usePathname();
   const { alerts, reportsStatus, markAsRead } = useAlerts();
+  // Reports are traffic alerts, and a tap opens the Alerts tab. When an
+  // operator has switched either off in the Mobile Control Centre, the banner
+  // would announce something the app no longer shows, so it stays quiet.
+  const { config } = useMobileConfig();
+  const announce = config.features.alerts && config.sections.alerts.traffic;
 
   /** Every reported alert seen so far; null until the first load has settled. */
   const known = useRef<Set<string> | null>(null);
@@ -73,11 +79,11 @@ const AlertBanner: React.FC = () => {
     // Already newest first (AlertsProvider sorts reports by time).
     const fresh = reported.filter((item) => !seen.has(item.id));
     fresh.forEach((item) => seen.add(item.id));
-    if (fresh.length === 0 || quietOn(pathname)) {
+    if (fresh.length === 0 || quietOn(pathname) || !announce) {
       return;
     }
     setShown({ item: fresh[0], more: fresh.length - 1 });
-  }, [alerts, reportsStatus, pathname]);
+  }, [alerts, reportsStatus, pathname, announce]);
 
   useEffect(() => {
     if (shown === null) {

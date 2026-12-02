@@ -6,7 +6,7 @@ import AIAssistantFAB from '../../components/community/AIAssistantFAB';
 import { Reveal } from '../../components/motion';
 import { useAlerts, type AlertCategory, type AlertItem } from '../../alerts';
 import { alertTone } from '../../alerts/tone';
-import { useMobileConfig } from '../../lib/mobileConfig';
+import { refreshMobileConfig, useMobileConfig } from '../../lib/mobileConfig';
 import { Radius, softShadow, useTheme, useThemedStyles } from '../../theme';
 import type { ThemePalette } from '../../theme';
 import ScreenShell from '../../components/ui/ScreenShell';
@@ -150,6 +150,7 @@ export default function AlertsScreen(): React.ReactElement {
   const handleRefresh = (): void => {
     setRefreshing(true);
     refresh();
+    void refreshMobileConfig();
     setRefreshing(false);
   };
 
@@ -253,7 +254,12 @@ export default function AlertsScreen(): React.ReactElement {
           colors={[colors.accent]}
         />
       }
-      overlay={<AIAssistantFAB onPress={() => router.push('/(tabs)/assistant')} />}
+      overlay={
+        // Only while the Assistant tab is on: a hidden tab cannot be opened.
+        mobileConfig.features.assistant ? (
+          <AIAssistantFAB onPress={() => router.push('/(tabs)/assistant')} />
+        ) : undefined
+      }
     >
       <PageHero
         // Placed to the mockup: Navie up by the bell, the title low under him,

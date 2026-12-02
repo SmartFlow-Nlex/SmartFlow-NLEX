@@ -25,7 +25,7 @@ import LoadingMascot from '../../components/ui/LoadingMascot';
 import SegmentedControl from '../../components/ui/SegmentedControl';
 import { CountBadge, GlassCard, SectionTitle } from '../../components/ui/Cards';
 import { Reveal } from '../../components/motion';
-import { useMobileConfig } from '../../lib/mobileConfig';
+import { refreshMobileConfig, useMobileConfig } from '../../lib/mobileConfig';
 import ViewAllSheet from '../../components/dashboard/ViewAllSheet';
 import { firstNameOf, useAuth } from '../../auth';
 import StatusSummaryCard from '../../components/dashboard/StatusSummaryCard';
@@ -260,6 +260,7 @@ export default function DashboardScreen(): React.ReactElement {
     refreshAlerts();
     refreshInsights();
     refreshForecast();
+    void refreshMobileConfig();
     setRefreshing(false);
   }, [refresh, refreshCorridor, refreshAlerts, refreshInsights, refreshForecast]);
 

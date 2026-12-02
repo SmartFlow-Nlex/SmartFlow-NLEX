@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { useSyncExternalStore } from 'react';
+import { AppState, type NativeEventSubscription } from 'react-native';
 import { API_TIMEOUT_MS, TRAFFIC_SOURCE_URL } from '../config/api';
 
 /**
@@ -51,6 +52,7 @@ export interface MobileConfig {
 
 /**
  * Used until the first response arrives, and kept if that response never comes.
+ * (Later failed checks keep the last good answer instead; see refreshMobileConfig.)
  *
  * Fails OPEN — every screen on, no advisory. A phone that cannot reach the
  * backend must still be a working app: failing closed would mean a flat Wi-Fi
@@ -152,7 +154,11 @@ function parseConfig(raw: unknown): MobileConfig {
 	return { features, sections, advisories };
 }
 
-export async function fetchMobileConfig(signal?: AbortSignal): Promise<MobileConfig> {
+/**
+ * One request to the dashboard. Null when it could not be read, so a caller
+ * can tell "the operator switched everything on" apart from "no answer".
+ */
+async function requestMobileConfig(signal?: AbortSignal): Promise<MobileConfig | null> {
 	const url = `${TRAFFIC_SOURCE_URL}${MOBILE_CONFIG_PATH}`;
 
 	// A dead host does not refuse the connection, it just never answers; without
@@ -165,19 +171,23 @@ export async function fetchMobileConfig(signal?: AbortSignal): Promise<MobileCon
 
 	try {
 		const response = await fetch(url, { signal: timeoutController.signal });
-		if (!response.ok) return DEFAULT_MOBILE_CONFIG;
+		if (!response.ok) return null;
 		const body = (await response.json()) as { success?: boolean; data?: unknown };
-		if (body?.success !== true) return DEFAULT_MOBILE_CONFIG;
+		if (body?.success !== true) return null;
 		return parseConfig(body.data);
 	} catch {
-		// Deliberately swallowed. Every failure here means the same thing to the
-		// user - the app runs with everything enabled - and there is no screen
-		// on which an operator-configuration error would mean anything to them.
-		return DEFAULT_MOBILE_CONFIG;
+		// Deliberately swallowed. There is no screen on which an
+		// operator-configuration error would mean anything to the user.
+		return null;
 	} finally {
 		clearTimeout(timeoutId);
 		signal?.removeEventListener('abort', onCallerAbort);
 	}
+}
+
+/** One read, failing open: every failure means "everything on". */
+export async function fetchMobileConfig(signal?: AbortSignal): Promise<MobileConfig> {
+	return (await requestMobileConfig(signal)) ?? DEFAULT_MOBILE_CONFIG;
 }
 
 export interface UseMobileConfigResult {
@@ -186,33 +196,97 @@ export interface UseMobileConfigResult {
 	ready: boolean;
 }
 
-/**
- * Reads the configuration once per mount.
+/* -- One copy for the whole app -------------------------------------------
  *
- * Deliberately not polled. Hiding a tab out from under someone mid-tap is worse
- * than showing it until the next launch, and expo-router would have to tear down
- * a mounted route to do it. Operators are told as much on the dashboard: the
- * save confirmation says it applies on the next launch or refresh.
+ * The tab bar, every tab and the alerts provider all read this. They used to
+ * fetch it once each on mount, so a switch flipped in the Mobile Control
+ * Centre only reached a phone after the app was closed and opened again. Now
+ * there is one shared copy, checked again:
+ *   - every POLL_MS while the app is on screen,
+ *   - whenever the app comes back to the foreground,
+ *   - on pull-to-refresh (refreshMobileConfig).
+ *
+ * A tab switched off while someone is on it is hidden, and the tab navigator
+ * moves them to the first tab still on (expo-router's `hidden` option), so a
+ * mid-session change never leaves a blank or broken screen.
  */
-export function useMobileConfig(): UseMobileConfigResult {
-	const [config, setConfig] = useState<MobileConfig>(DEFAULT_MOBILE_CONFIG);
-	const [ready, setReady] = useState(false);
 
-	useEffect(() => {
-		const controller = new AbortController();
-		let cancelled = false;
+/** Short enough that an operator watching a phone sees the change. */
+const POLL_MS = 30_000;
+/** Coming back to the app twice in a second should not ask twice. */
+const MIN_GAP_MS = 5_000;
 
-		void fetchMobileConfig(controller.signal).then((next) => {
-			if (cancelled) return;
-			setConfig(next);
-			setReady(true);
+let snapshot: UseMobileConfigResult = { config: DEFAULT_MOBILE_CONFIG, ready: false };
+let snapshotKey = JSON.stringify(DEFAULT_MOBILE_CONFIG);
+const listeners = new Set<() => void>();
+let inFlight: Promise<void> | null = null;
+let lastAttemptAt = 0;
+let pollTimer: ReturnType<typeof setInterval> | null = null;
+let appStateSubscription: NativeEventSubscription | null = null;
+
+/**
+ * Asks the dashboard again now. Resolves once the answer has been applied.
+ *
+ * A failed check keeps the last good answer. The very first one still fails
+ * open (the defaults), but a dropped request later must not switch back on a
+ * tab an operator turned off.
+ */
+export function refreshMobileConfig(): Promise<void> {
+	if (inFlight !== null) return inFlight;
+	lastAttemptAt = Date.now();
+	inFlight = requestMobileConfig()
+		.then((next) => {
+			const config = next ?? snapshot.config;
+			const key = JSON.stringify(config);
+			// Only a real change re-renders: the same answer every 30 seconds
+			// keeps the same object, so screens memoised on it stay put.
+			const sameContent = key === snapshotKey;
+			if (sameContent && snapshot.ready) return;
+			snapshotKey = key;
+			snapshot = { config: sameContent ? snapshot.config : config, ready: true };
+			listeners.forEach((listener) => listener());
+		})
+		.finally(() => {
+			inFlight = null;
 		});
+	return inFlight;
+}
 
-		return () => {
-			cancelled = true;
-			controller.abort();
-		};
-	}, []);
+function refreshIfStale(): void {
+	if (Date.now() - lastAttemptAt >= MIN_GAP_MS) void refreshMobileConfig();
+}
 
-	return { config, ready };
+function startWatching(): void {
+	refreshIfStale();
+	pollTimer = setInterval(() => {
+		if (AppState.currentState === 'active') void refreshMobileConfig();
+	}, POLL_MS);
+	appStateSubscription = AppState.addEventListener('change', (state) => {
+		if (state === 'active') refreshIfStale();
+	});
+}
+
+function stopWatching(): void {
+	if (pollTimer !== null) clearInterval(pollTimer);
+	pollTimer = null;
+	appStateSubscription?.remove();
+	appStateSubscription = null;
+}
+
+function subscribe(listener: () => void): () => void {
+	listeners.add(listener);
+	if (listeners.size === 1) startWatching();
+	return () => {
+		listeners.delete(listener);
+		if (listeners.size === 0) stopWatching();
+	};
+}
+
+function getSnapshot(): UseMobileConfigResult {
+	return snapshot;
+}
+
+/** The operator's current settings, kept up to date while the app is open. */
+export function useMobileConfig(): UseMobileConfigResult {
+	return useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
 }
