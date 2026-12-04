@@ -1540,6 +1540,12 @@ html:root .viz-incident.viz-incident { --kpi-1: var(--page-accent); }
   font: inherit; font-size: var(--fs-body); font-weight: 600; cursor: pointer;
 }
 .px-more:hover { border-color: color-mix(in srgb, var(--page-accent) 45%, var(--border-default)); }
+/* "+N more" in the staging-order headline: opens the full ranked list (4 Dec 2026). */
+.px-more-inline {
+  border: 0; background: none; padding: 0; font: inherit; font-weight: 700; color: var(--page-accent);
+  cursor: pointer; text-decoration: underline; text-underline-offset: 3px; white-space: nowrap;
+}
+.px-more-inline:hover { text-decoration-thickness: 2px; }
 
 /* Patrol: the week grid and the two bottom panels. */
 .px-week-wrap { overflow-x: auto; }

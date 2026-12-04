@@ -311,7 +311,24 @@
 .ds-main .sandbox-page .sandbox-steps li.is-now .n { background: var(--page-accent); color: var(--action-ink); }
 
 /* Confidence run: the results read as a small table of tabular figures. */
-.ds-main .sandbox-page .sandbox-reps-label { font-size: var(--fs-label); letter-spacing: 1px; }
+/* Runs as a field (4 Dec 2026): label and count on one row, the slider full width under it, its range at the ends. */
+.ds-main .sandbox-page .sandbox-reps-label {
+  display: flex; flex-direction: column; align-items: stretch; gap: 6px;
+  margin-top: 4px; font-size: var(--fs-label); letter-spacing: 1px;
+}
+.ds-main .sandbox-page .sandbox-reps-label-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ds-main .sandbox-page .sandbox-reps-label-row b {
+  padding: 2px 10px; border-radius: 999px; letter-spacing: 0; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--page-accent) 12%, transparent); color: var(--page-accent);
+}
+.ds-main .sandbox-page .sandbox-reps-label input[type="range"] { width: 100%; margin: 0; accent-color: var(--page-accent); }
+.ds-main .sandbox-page .sandbox-reps-range {
+  display: flex; justify-content: space-between; letter-spacing: 0; font-size: 0.7rem; color: var(--text-muted);
+  font-variant-numeric: tabular-nums;
+}
+.ds-main .sandbox-page .sandbox-btn-row .btn-primary:disabled { opacity: 0.55; cursor: not-allowed; }
+.ds-main .sandbox-page .sandbox-reps-pick { display: flex; gap: 8px; margin-top: 10px; }
+.ds-main .sandbox-page .sandbox-reps-pick .btn-muted { flex: 1; justify-content: center; }
 .ds-main .sandbox-page .sandbox-reps-out {
   padding: 12px 14px;
   border: 1px solid var(--border-default);
@@ -845,12 +862,63 @@
 .ds-main .sandbox-page .sandbox-forecast .sandbox-metric-flag .nc-tag-illustrative { display: none; }
 .ds-main .sandbox-page .sandbox-forecast .sandbox-metric-row { margin-top: 0; }
 
-/* --- Event note: one line, the rest folded -------------------------------- */
-.sandbox-event-note { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; }
-.sandbox-event-main { min-width: 0; }
-.sandbox-event-more { flex-basis: 100%; }
-.sandbox-event-more summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--page-accent); width: max-content; }
-.sandbox-event-more p { margin: 6px 0 0; line-height: 1.5; }
+/* --- Event note: a card, the rest folded (4 Dec 2026) ---------------------
+   A solid surface (the old tint let the road photo show through the text), the event name as the heading, the
+   date and the effect at this hour underneath with the lift as a badge, and the controls together on the right. */
+.sandbox-event-note {
+  display: flex; flex-direction: column; gap: 8px;
+  padding: 12px 14px;
+  background: color-mix(in srgb, var(--color-purple) 7%, var(--bg-surface));
+  border: 1px solid color-mix(in srgb, var(--color-purple) 22%, var(--border-default));
+  border-left: 4px solid var(--color-purple);
+  border-radius: 12px;
+  box-shadow: 0 1px 2px rgba(15, 23, 42, 0.06);
+}
+.sandbox-event-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.sandbox-event-icon {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 10px;
+  background: color-mix(in srgb, var(--color-purple) 14%, var(--bg-surface)); color: var(--color-purple);
+}
+.sandbox-event-text { flex: 1 1 260px; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.sandbox-event-note .sandbox-event-title {
+  font-size: 0.95rem; font-weight: 700; color: var(--text-primary); letter-spacing: 0.01em;
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.sandbox-event-meta {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 4px 6px;
+  font-size: var(--fs-caption); color: var(--text-secondary);
+}
+.sandbox-event-sep { color: var(--text-muted); }
+.sandbox-event-lift {
+  margin-left: 2px; padding: 1px 8px; border-radius: 999px; font-weight: 700; font-variant-numeric: tabular-nums;
+  background: color-mix(in srgb, var(--text-muted) 14%, transparent); color: var(--text-primary);
+}
+.sandbox-event-lift.is-up { background: color-mix(in srgb, var(--color-danger) 14%, transparent); color: var(--color-danger); }
+.sandbox-event-lift.is-down { background: color-mix(in srgb, var(--color-success) 16%, transparent); color: var(--color-success); }
+.sandbox-event-actions { display: flex; align-items: center; gap: 8px; margin-left: auto; }
+.sandbox-event-note .sandbox-event-crowd {
+  display: inline-flex; gap: 2px; padding: 3px; border-radius: 10px;
+  border: 1px solid var(--border-default); background: var(--bg-surface);
+}
+.sandbox-event-note .sandbox-event-crowd button {
+  padding: 5px 12px; border: 0; border-radius: 7px; background: transparent;
+  color: var(--text-secondary); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
+}
+.sandbox-event-note .sandbox-event-crowd button:hover:not(.active) { color: var(--text-primary); }
+.sandbox-event-note .sandbox-event-crowd button.active { background: var(--color-purple); color: #fff; box-shadow: 0 1px 2px rgba(15, 23, 42, 0.15); }
+.sandbox-event-note .sandbox-event-clear {
+  margin: 0; padding: 6px 14px; border-radius: 10px;
+  border: 1px solid var(--border-default); background: var(--bg-surface);
+  color: var(--text-secondary); font: inherit; font-size: var(--fs-caption); font-weight: 600; cursor: pointer;
+}
+.sandbox-event-note .sandbox-event-clear:hover { color: var(--text-primary); border-color: var(--text-muted); }
+.sandbox-event-more { padding-left: 48px; }
+.sandbox-event-more summary { cursor: pointer; font-size: 0.8rem; font-weight: 600; color: var(--color-purple); width: max-content; }
+.sandbox-event-more p { margin: 6px 0 0; line-height: 1.5; color: var(--text-secondary); font-size: var(--fs-caption); }
+@media (max-width: 640px) {
+  .sandbox-event-actions { margin-left: 48px; }
+  .sandbox-event-more { padding-left: 0; }
+}
 
 /* --- Under the road: legend first, then Recommendations | Trends ---------- */
 @media (min-width: 981px) {

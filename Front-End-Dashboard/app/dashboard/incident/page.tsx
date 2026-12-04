@@ -1337,21 +1337,6 @@ export default function IncidentPage() {
                 <button type="button" className="btn-muted inc-retry" onClick={() => setReloadKey((k) => k + 1)}>Try again</button>
               </div>
             )}
-            {weather !== "all" && rainEffect && (() => {
-              const acc = rainEffect.accidents.anyRain;
-              const all = rainEffect.allIncidents.anyRain;
-              if (acc.effectPct == null) return null;
-              const span = (lo: number | null, hi: number | null) =>
-                lo == null || hi == null ? "" : ` (95% range ${lo > 0 ? "+" : ""}${lo.toFixed(0)}% to ${hi > 0 ? "+" : ""}${hi.toFixed(0)}%, ${acc.days} rainy days)`;
-              return (
-                <p className="nct-answer-line" title={METHOD_NOTE} style={{ margin: "0 0 10px" }}>
-                  Like for like, rainy days ({rainEffect.method.dryDayMm} mm+) are associated with{" "}
-                  <b>{Math.abs(acc.effectPct).toFixed(0)}% {acc.effectPct > 0 ? "more" : "fewer"} crashes per million vehicles</b> than dry days of the
-                  same weekday nearby{isClear(acc.lowPct, acc.highPct) ? span(acc.lowPct, acc.highPct) : " (not a clear difference)"};
-                  {all.effectPct != null && !isClear(all.lowPct, all.highPct) ? " with breakdowns included there is no clear change." : all.effectPct != null ? ` all incidents: ${all.effectPct > 0 ? "+" : ""}${all.effectPct}%.` : ""}
-                </p>
-              );
-            })()}
             <div className={`${styles.kpiRow} ds-rise`}>
               <article className={styles.kpiTile}>
                 <span className={styles.kpiIcon} aria-hidden="true"><AlertTriangle size={15} /></span>
@@ -1720,6 +1705,24 @@ export default function IncidentPage() {
                     : null}
                 </CardInsight>
               )}
+              {/* The like-for-like rain line (Wet or Dry chosen), as this card's second insight (2 Dec 2026, user: it sat
+                  above the indicator cards squeezed into one grid column, away from the weather it is about). */}
+              {weather !== "all" && rainEffect && !error && (() => {
+                const acc = rainEffect.accidents.anyRain;
+                const all = rainEffect.allIncidents.anyRain;
+                if (acc.effectPct == null) return null;
+                const clear = isClear(acc.lowPct, acc.highPct);
+                const range = clear && acc.lowPct != null && acc.highPct != null
+                  ? ` (95% range ${acc.lowPct > 0 ? "+" : ""}${acc.lowPct.toFixed(0)}% to ${acc.highPct > 0 ? "+" : ""}${acc.highPct.toFixed(0)}%, ${acc.days} rainy days)`
+                  : " (not a clear difference)";
+                return (
+                  <CardInsight lead={`Rainy days (${rainEffect.method.dryDayMm} mm+): ${Math.abs(acc.effectPct).toFixed(0)}% ${acc.effectPct > 0 ? "more" : "fewer"} crashes per million vehicles.`}>
+                    Like for like, against dry days of the same weekday nearby{range}
+                    {all.effectPct != null && !isClear(all.lowPct, all.highPct) ? "; with breakdowns included there is no clear change." : all.effectPct != null ? `; all incidents: ${all.effectPct > 0 ? "+" : ""}${all.effectPct}%.` : "."}
+                    <InfoTooltip text={METHOD_NOTE} />
+                  </CardInsight>
+                );
+              })()}
             </article>
 
             <article className={`${styles.chartCard} inc-half`}>

@@ -264,7 +264,10 @@ export default function PredictiveEmissionChart() {
   }, [attempt]);
 
   const championKey = data?.championModel ? FROM_DB[data.championModel] : null;
-  const tied = data?.coChampions ?? [];
+  /* Only the tied models this card draws (user, 4 Dec 2026: the card shows only the models on its graph). The trainer's
+     co-champion "Derived (weekday ratio)" has no chip or line here, so naming it in the tie note pointed at a model the
+     reader could not find; with it left out, Volume-derived reads as the rank-1 model it is. */
+  const tied = (data?.coChampions ?? []).filter((n) => FROM_DB[n] != null);
   const metricFor = (k: ModelKey) => data?.metrics.find((m) => m.model === DB_NAME[k]) ?? null;
 
   const toggleModel = (k: ModelKey) =>
@@ -623,7 +626,7 @@ export default function PredictiveEmissionChart() {
         icon: "roundRect",
         itemWidth: 14,
         itemHeight: 4,
-        formatter: (name: string) => (meanLabel ? `${name}  ·  ${meanLabel}` : name),
+        /* No "· 7-day mean" on every entry (user, 4 Dec 2026): the y-axis title already names the statistic once. */
       },
       dataZoom: [
         { type: "inside", xAxisIndex: 0, throttle: 60 },

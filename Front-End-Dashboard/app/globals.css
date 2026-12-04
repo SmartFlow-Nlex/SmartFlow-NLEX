@@ -5526,7 +5526,7 @@ body {
   color: var(--text-primary, #0f172a);
   padding-top: 6px;
 }
-.mjp-flood::before { content: "8  "; color: #3b82f6; font-weight: 700; }
+.mjp-flood::before { content: "\2248\00a0"; color: #3b82f6; font-weight: 700; }
 .wz-rd-flood {
   margin: 6px 0 0;
   padding: 6px 8px;

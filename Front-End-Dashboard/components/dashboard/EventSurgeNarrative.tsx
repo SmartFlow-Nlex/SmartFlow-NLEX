@@ -107,7 +107,15 @@ export default function EventSurgeNarrative({
         </>
       }
       buildBody={() => ({
-        models: models.map((m) => ({
+        /* At most 8 (the API's prompt cap; 3 Dec 2026): the study now publishes 20 candidates, and sending all of them
+           was refused with "expected array to have <=8 items". The rows come in rank order with the served method
+           first, so the served one and the next six are kept, plus the flat-uplift baseline the protocol tests
+           against. "Ignoring the event" travels separately as noAdjustment. */
+        models: ((): EventSurgeValidationRow[] => {
+          const top = models.slice(0, 7);
+          const flat = models.find((m) => /flat uplift/i.test(m.model));
+          return flat && !top.includes(flat) ? [...top, flat] : models.slice(0, 8);
+        })().map((m) => ({
           model: m.model,
           wmape: m.wmape,
           accepted: m.accepted ?? null,

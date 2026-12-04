@@ -374,7 +374,9 @@ export default function PredictiveEventChart() {
   const histBy = new Map(
     Object.entries(exitHistory)
       // Mainline barriers carry through traffic, not people leaving for the venue; the chart keeps them apart.
-      .filter(([exit, h]) => h.real && !NON_EXIT.test(exit))
+      /* Only exits the forecast does not already draw (user, 3 Dec 2026): since the served method became the per-exit
+         uplift, the forecast at each exit IS its past median rise, so a grey bar beside it repeated the blue one. */
+      .filter(([exit, h]) => h.real && !NON_EXIT.test(exit) && !forecastBy.has(exit))
       .map(([exit, h]) => {
         const base = baselineOf.get(exit) ?? 0;
         return [exit, { exit, extra: Math.max(0, Math.round(base * (h.median - 1))), base, ...h }] as const;

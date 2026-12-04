@@ -95,7 +95,14 @@ export default function FleetMixNarrative({
         </>
       }
       buildBody={() => ({
-        models: models.map((m) => ({
+        /* At most 10 (the API's prompt cap; 3 Dec 2026): 11 candidates are published now, and sending all of them was
+           refused. The unranked rows are the baselines every model is judged against, so all of them stay; the ranked
+           models fill the rest best-first, which drops only the lowest-ranked rejected ones. */
+        models: ((): typeof models => {
+          const baselines = models.filter((m) => m.rank == null);
+          const ranked = models.filter((m) => m.rank != null).sort((a, b) => (a.rank as number) - (b.rank as number));
+          return [...ranked.slice(0, Math.max(0, 10 - baselines.length)), ...baselines];
+        })().map((m) => ({
           model: m.model,
           rank: m.rank,
           accepted: m.accepted,

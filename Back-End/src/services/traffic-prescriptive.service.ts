@@ -390,7 +390,8 @@ function loadCongestion(): Promise<CongestionRow[] | null> {
    the outcome from Waze jams), so it is kept for six hours -- the archive grows by one run an hour, which
    moves a cut-off picked on tens of thousands of rows very little. A failed read is not kept. */
 const CALIBRATION_TTL_MS = 6 * 60 * 60 * 1000;
-type CalibrationEvidence = { bins: CalBin[]; fitFrom: string | null; fitTo: string | null; testFrom: string | null; testTo: string | null; runs: number };
+type CalSpan = { fitFrom: string | null; fitTo: string | null; testFrom: string | null; testTo: string | null; runs: number };
+type CalibrationEvidence = CalSpan & { bins: CalBin[]; byModel?: Record<string, CalSpan> };
 let calibrationCache: { at: number; data: CalibrationEvidence } | null = null;
 let calibrationRead: Promise<CalibrationEvidence | null> | null = null;
 
@@ -415,7 +416,7 @@ async function readCalibration(): Promise<CalibrationEvidence | null> {
      hourly job writes an audit entry whose to_status is the model it served and details.base_ts the run's base hour
      (Manila wall clock, as the log's base_ts). A base hour two publishers wrote under different models is left
      unnamed, as are runs with no entry (before 24 Oct 2026, or a publisher that writes none). */
-  const { rows } = await db.query<{ test: boolean; b: number; pos: boolean; model: string | null; n: number; t_from: string; t_to: string; runs: number }>(
+  const { rows } = await db.query<{ test: boolean; b: number; pos: boolean; model: string | null; n: number; t_from: string; t_to: string; runs: number; m_from: string; m_to: string; m_runs: number }>(
     `WITH runs AS (
        SELECT CASE WHEN details->>'base_ts' ~ '^[0-9]{4}-[0-9]{2}-[0-9]{2}[ T][0-9]{2}:[0-9]{2}(:[0-9]{2}([.][0-9]+)?)?$'
                    THEN (details->>'base_ts')::timestamp END AS base_ts,
@@ -435,13 +436,23 @@ async function readCalibration(): Promise<CalibrationEvidence | null> {
      SELECT k.test, k.b, k.pos, k.model, COUNT(*)::int AS n,
             MIN(MIN(k.target_ts)) OVER (PARTITION BY k.test)::text AS t_from,
             MAX(MAX(k.target_ts)) OVER (PARTITION BY k.test)::text AS t_to,
-            (SELECT COUNT(DISTINCT base_ts) FROM j)::int AS runs
+            (SELECT COUNT(DISTINCT base_ts) FROM j)::int AS runs,
+            MIN(MIN(k.target_ts)) OVER (PARTITION BY k.test, k.model)::text AS m_from,
+            MAX(MAX(k.target_ts)) OVER (PARTITION BY k.test, k.model)::text AS m_to,
+            (SELECT COUNT(DISTINCT j2.base_ts) FROM j j2 WHERE j2.model IS NOT DISTINCT FROM k.model)::int AS m_runs
        FROM k GROUP BY k.test, k.b, k.pos, k.model`,
   );
   if (rows.length === 0) return { bins: [], fitFrom: null, fitTo: null, testFrom: null, testTo: null, runs: 0 };
   const fit = rows.find((r) => !r.test);
   const test = rows.find((r) => r.test);
+  const byModel: Record<string, CalSpan> = {};
+  for (const r of rows) {
+    if (!r.model) continue;
+    const m = (byModel[r.model] ??= { fitFrom: null, fitTo: null, testFrom: null, testTo: null, runs: Number(r.m_runs) });
+    if (r.test) { m.testFrom = r.m_from; m.testTo = r.m_to; } else { m.fitFrom = r.m_from; m.fitTo = r.m_to; }
+  }
   return {
+    byModel,
     bins: rows.map((r) => ({ test: r.test, b: Number(r.b), pos: r.pos, n: Number(r.n), model: r.model ?? null })),
     fitFrom: fit?.t_from ?? null,
     fitTo: fit?.t_to ?? null,
@@ -754,9 +765,16 @@ export async function getTrafficPrescriptive(opts: { split?: string }): Promise<
   priorities.sort(byCertainty);
 
   /* ── congestion ─────────────────────────────────────────────────────────── */
-  const fitted = calibrate(evidence);
+  /* The Act line is fitted on the serving model's OWN archived forecasts (4 Dec 2026). Fitted on every run in the
+     archive it was a mix of six models plus unnamed runs, so since the 19 Nov audit (H5) it was paused whenever the
+     served model changed -- XGBoost from 2 Dec, which left the advisory with no advice. Keeping only the served
+     model's runs is the audit's own condition; with too few of them calibrate() says so and the line stays off. */
+  const servedEvidence: CalibrationEvidence | null = evidence && servedModel
+    ? { ...evidence, ...(evidence.byModel?.[servedModel] ?? {}), bins: evidence.bins.filter((x) => x.model === servedModel) }
+    : evidence;
+  const fitted = calibrate(servedEvidence);
   const all = fitted.all;
-  const cal: CongestionCalibration = { ...fitted.cal, ...fitProvenance(evidence, servedModel) };
+  const cal: CongestionCalibration = { ...fitted.cal, ...fitProvenance(servedEvidence, servedModel) };
   /* A cut-off fitted on other models' forecasts says nothing about this model's probability scale, so no segment is
      labelled and no past hit rate (also other models' forecasts) is quoted; the chances stay. */
   const rated = cal.ok && cal.calibratedOnServed;

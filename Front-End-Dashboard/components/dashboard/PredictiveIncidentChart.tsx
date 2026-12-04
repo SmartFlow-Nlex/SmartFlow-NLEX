@@ -881,6 +881,12 @@ export default function PredictiveIncidentChart({
       formatter: tooltipFormatter,
     },
     legend: {
+      /* One row that scrolls (4 Dec 2026): with every model switched on the legend wrapped to a second row, which sat
+         under the range slider 30 px above it. A scrolling legend keeps one row at any width. */
+      type: "scroll" as const,
+      pageIconColor: T.textSecondary,
+      pageIconInactiveColor: withAlpha(T.textPrimary, 0.2),
+      pageTextStyle: { color: T.textMuted },
       data: legendData,
       bottom: 0,
       itemWidth: 28,
@@ -1007,6 +1013,12 @@ export default function PredictiveIncidentChart({
         }]
       : [],
     legend: {
+      /* One row that scrolls (4 Dec 2026): with every model switched on the legend wrapped to a second row, which sat
+         under the range slider 30 px above it. A scrolling legend keeps one row at any width. */
+      type: "scroll" as const,
+      pageIconColor: T.textSecondary,
+      pageIconInactiveColor: withAlpha(T.textPrimary, 0.2),
+      pageTextStyle: { color: T.textMuted },
       data: legendData,
       bottom: 0,
       itemWidth: 28,
@@ -1385,7 +1397,10 @@ export default function PredictiveIncidentChart({
       : `The accident forecast's error is lower than the ${base}${errs}, but the gap is within chance.${inputs}`;
   })();
   // The model the summary names: the accident model in split view (the picker is off there), else the first line on the chart.
-  const leadKey = activeModels[0] ?? null;
+  /* The champion leads the summary whenever it is on the chart (3 Dec 2026, user: the Volume card headed its summary
+     with a failed model because its button came first; this card did the same). Otherwise the first model shown. */
+  const championShown = activeModels.find((k) => k === (modelMetrics.find((m) => m.isChampion)?.model ?? data.summary.championModel ?? modelInfo.championModel));
+  const leadKey = championShown ?? activeModels[0] ?? null;
   const scoredDayCount = data.scoringWindow ? data.scoringWindow.n : presentScoredDays;
   // The headline: the forecast incidents per day over the Ahead window, from the same line the chart draws
   // (the toggles' twin series; the champion's total in split view), and its busiest day.

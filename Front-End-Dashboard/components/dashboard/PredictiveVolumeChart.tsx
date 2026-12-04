@@ -1007,6 +1007,10 @@ export default function PredictiveVolumeChart({ months = "all", from, to, weathe
         ...(showH48 ? [h48Name] : []),
         ...(showWeather ? ["Rainfall (mm)"] : []),
       ],
+      /* One row that scrolls (4 Dec 2026), as on the incident chart: a wrapped second row ran into the slider above. */
+      type: "scroll" as const,
+      pageIconColor: P.ink2,
+      pageIconInactiveColor: P.hairline,
       bottom: 0,
       itemGap: 16,
       // Names the statistic on every series in the place readers actually look.
@@ -1510,7 +1514,14 @@ export default function PredictiveVolumeChart({ months = "all", from, to, weathe
      screen, its average over the chosen future window, the busiest point in
      it, and the error measured AT THAT RANGE by the rolling-origin study
      rather than the headline 14-day figure. */
-  const primary = (visibleModels[0] ?? selected[0]) as ModelType;
+  /* The summary describes the CHAMPION whenever it is on the chart (3 Dec 2026, user: with LSTM and Prophet both on,
+     "Selected model: LSTM" headed the summary, because LSTM's button comes first, while Prophet is the accepted
+     champion and LSTM failed acceptance). Only when the champion is switched off does it fall back to the first
+     model shown, and the failed-acceptance note says so. */
+  const champOnChart = apiChampion
+    ? visibleModels.find((m) => m.toLowerCase() === apiChampion.toLowerCase().replace(/[^a-z]/g, ""))
+    : undefined;
+  const primary = (champOnChart ?? visibleModels[0] ?? selected[0]) as ModelType;
   const futVals = models[primary]
     .map((v, idx) => ({ v, idx }))
     .slice(futureStart)

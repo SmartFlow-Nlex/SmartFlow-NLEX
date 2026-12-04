@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { fmtInt } from "./incidentPredictive.shared";
 import { BarChart3, CalendarDays, ChevronDown, ChevronRight, Layers, ListOrdered, MapPin, PieChart, Target, Truck } from "lucide-react";
 import { Shell, Empty, SourceBadge, Banner } from "./prescriptiveShell";
@@ -136,6 +136,7 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [showAll, setShowAll] = useState(false);
+  const listRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -251,7 +252,14 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
   const unitWord = useKmView ? "segment" : "exit";
   const modelName = predictive.corridorForecastModel ? `${predictive.corridorForecastModel} ` : "";
 
-  const staged = placed.slice(0, 3).map((p) => p.label).join(", ") + (placed.length > 3 ? ", …" : "");
+  /* Top three, numbered, with a "+N more" that opens the full ranked list below (user, 4 Dec 2026: the old ", …"
+     read as text cut off, and nothing said where the rest were). */
+  const staged = placed.slice(0, 3).map((p) => `${p.order}. ${p.label}`).join(", ");
+  const moreCount = Math.max(0, placed.length - 3);
+  const openFullList = () => {
+    setShowAll(true);
+    window.requestAnimationFrame(() => listRef.current?.scrollIntoView({ behavior: "smooth", block: "start" }));
+  };
   const n3 = Math.min(3, placed.length);
   const n5 = Math.min(5, placed.length);
   return (
@@ -291,7 +299,15 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
           <span className="px-icon is-ring" aria-hidden="true"><Target size={22} strokeWidth={2.2} /></span>
           <span>
             <small>Recommended staging order</small>
-            <b title={placed.slice(0, 5).map((p) => `${p.order}. ${p.label}`).join(", ")}>{staged}</b>
+            <b>
+              {staged}
+              {moreCount > 0 && (
+                <>
+                  {", "}
+                  <button type="button" className="px-more-inline" onClick={openFullList}>+{moreCount} more</button>
+                </>
+              )}
+            </b>
           </span>
         </div>
         <div className="px-sum-item">
@@ -374,7 +390,7 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
         <CorridorStrip rows={rows} placed={placed} marked={Math.min(5, placed.length)} />
       </section>
 
-      <section className="px-panel">
+      <section className="px-panel" ref={listRef}>
         <div className="px-panel-head">
           <span className="px-chip" aria-hidden="true"><ListOrdered size={17} strokeWidth={2.2} /></span>
           <h4>{useKmView ? "Segment" : "Exit"} Prioritization &amp; Coverage</h4>

@@ -3274,22 +3274,35 @@ export default function AiSandboxPage() {
         const hh = (h: number) => `${String(h).padStart(2, "0")}:00`;
         return (
           <div className="sandbox-event-note" role="status">
-            <span className="sandbox-event-main">
-              <b>{chosenEvent.title.split(" - ")[0]}</b>
-              {" · "}{new Date(`${chosenEvent.date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
-              {" · "}traffic joining here at {hh(hourOfDay ?? eventDayData.peakHour)} <b>{lift >= 0 ? "+" : ""}{lift.toFixed(1)}%</b>
-            </span>
-            {eventDayData.venue && (
-              <span className="sandbox-event-crowd" role="group" aria-label="Event night size">
-                {(["typical", "busy"] as const).map((c) => (
-                  <button key={c} type="button" className={eventCrowd === c ? "active" : ""} aria-pressed={eventCrowd === c} onClick={() => setEventCrowd(c)}
-                    title={c === "typical" ? "The median past event night at each hour" : "A night busier than three in four past event nights (75th percentile)"}>
-                    {c === "typical" ? "Typical night" : "Busy night"}
-                  </button>
-                ))}
-              </span>
-            )}
-            <button type="button" className="sandbox-event-clear" onClick={() => pickEventDay(null)}>Clear</button>
+            {/* Laid out as a card (user, 4 Dec 2026): name as the heading, date and the effect here underneath with the
+                lift as a badge, and the night-size switch and Clear together on the right. */}
+            <div className="sandbox-event-head">
+              <span className="sandbox-event-icon" aria-hidden="true"><CalendarDays size={18} strokeWidth={2.2} /></span>
+              <div className="sandbox-event-text">
+                <b className="sandbox-event-title">{chosenEvent.title.split(" - ")[0]}</b>
+                <span className="sandbox-event-meta">
+                  {new Date(`${chosenEvent.date}T00:00:00`).toLocaleDateString("en-US", { weekday: "short", month: "short", day: "numeric", year: "numeric" })}
+                  <span className="sandbox-event-sep" aria-hidden="true">·</span>
+                  Traffic joining here at {hh(hourOfDay ?? eventDayData.peakHour)}
+                  <span className={`sandbox-event-lift${lift > 0.05 ? " is-up" : lift < -0.05 ? " is-down" : ""}`}>
+                    {lift >= 0 ? "+" : ""}{lift.toFixed(1)}%
+                  </span>
+                </span>
+              </div>
+              <div className="sandbox-event-actions">
+                {eventDayData.venue && (
+                  <span className="sandbox-event-crowd" role="group" aria-label="Event night size">
+                    {(["typical", "busy"] as const).map((c) => (
+                      <button key={c} type="button" className={eventCrowd === c ? "active" : ""} aria-pressed={eventCrowd === c} onClick={() => setEventCrowd(c)}
+                        title={c === "typical" ? "The median past event night at each hour" : "A night busier than three in four past event nights (75th percentile)"}>
+                        {c === "typical" ? "Typical night" : "Busy night"}
+                      </button>
+                    ))}
+                  </span>
+                )}
+                <button type="button" className="sandbox-event-clear" onClick={() => pickEventDay(null)}>Clear</button>
+              </div>
+            </div>
             <details className="sandbox-event-more">
               <summary>Details</summary>
               <p>
@@ -4180,14 +4193,18 @@ export default function AiSandboxPage() {
           {/* One animated run is one sample. This re-runs the SAME scenario on
               independent seeds and reports a 95% interval, so a difference can
               be told apart from the luck of the draw. */}
+          {/* Laid out as a field (user, 4 Dec 2026): name and count on one row, the slider under it with its range. */}
           <label className="sandbox-reps-label">
-            Runs
+            <span className="sandbox-reps-label-row">
+              <span>Runs</span>
+              <b>{repRuns} runs</b>
+            </span>
             <input
               type="range" min={3} max={20} step={1} value={repRuns}
               disabled={repProgress != null}
               onChange={(e) => setRepRuns(Number(e.target.value))}
             />
-            <b>{repRuns}</b>
+            <span className="sandbox-reps-range" aria-hidden="true"><span>3</span><span>20</span></span>
           </label>
           <div className="sandbox-btn-row">
             <button
@@ -4208,7 +4225,14 @@ export default function AiSandboxPage() {
               who had added a timed event (in the view the tab opens on) was never told the event blocks it too. */}
           <div id="sandbox-reps-why" role="status">
             {both && (
-              <p className="sandbox-reps-warn" data-reps="both-disabled">{"Confidence runs support one carriageway at a time."}</p>
+              <div className="sandbox-reps-blocked" data-reps="both-disabled">
+                <p className="sandbox-reps-warn"><b>{"Confidence runs support one carriageway at a time."}</b></p>
+                <p className="sandbox-reps-note">Pick the side to test; the view switches to it and the run uses that carriageway&apos;s set-up.</p>
+                <div className="sandbox-reps-pick">
+                  <button type="button" className="btn-muted" onClick={() => setView("NB")}>Northbound</button>
+                  <button type="button" className="btn-muted" onClick={() => setView("SB")}>Southbound</button>
+                </div>
+              </div>
             )}
             {repEvents.length > 0 && (
               <div className="sandbox-reps-blocked" data-reps="events-blocked">
