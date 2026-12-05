@@ -347,7 +347,12 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
       mEnd.km >= fromKm - 0.05 && mEnd.km <= toKm + 0.05
         ? mEnd
         : null;
-    if (![barrierKm, exitKm, entryKm].some(inside) && !endBarrier) continue;
+    /* A mainline barrier AT the window's edge (5 Dec 2026, user: a route from "Bocaue Barrier (Km 27)" southbound
+       showed no barrier): the window starts or ends exactly at its booths, so `inside` (20 m in from each end) left it
+       out, and the operator saw only the interchange's side plazas. Every vehicle on the carriageway passes it, so it
+       is drawn just inside the stretch, as NLEX's own end barriers are, and its basis says where the booths stand. */
+    const barrierAtEdge = barrierNode && !inside(barrierKm) && barrierKm >= fromKm - 0.05 && barrierKm <= toKm + 0.05;
+    if (![barrierKm, exitKm, entryKm].some(inside) && !endBarrier && !barrierAtEdge) continue;
     const f = inp.flowAt(e.exit_name, hour);
     const pk = inp.peakAt(e.exit_name);
     const hourly = f ? null : inp.fallbackHourly(e.exit_name);
@@ -359,7 +364,7 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
          southbound side pays (3,872 veh/h in its busiest hour) and has the
          plaza; northbound passes without stopping. */
       const recorded = !!pk && pk.exits > 0 && pk.exitsSource !== "estimated";
-      if ((mBarrier || recorded) && inside(barrierKm)) {
+      if ((mBarrier || recorded) && (inside(barrierKm) || barrierAtEdge)) {
         const est = recorded ? boothsFor(pk!.exits, laneCount + 1, MAX_BARRIER_BOOTHS) : laneCount + 2;
         const booths = mBarrier?.lanes != null ? Math.max(laneCount + 1, Math.min(MAX_BARRIER_BOOTHS, mBarrier.lanes)) : est;
         const len = footprintM("barrier", booths);
@@ -377,6 +382,8 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
                 : `No fares recorded for this carriageway; every vehicle still passes the booths.`),
           },
           len, want: along(barrierKm) - boothLineAtM("barrier", booths), priority: 4, ramp: null,
+          // At the edge it may slide in as far as it must, like the end barriers; commit() notes the distance.
+          edge: barrierAtEdge || undefined,
         });
       }
     }
@@ -602,7 +609,7 @@ export function planFacilities(inp: PlanInput): FacilityPlan {
       const how = `${Math.round(Math.abs(off))} m ${off > 0 ? "further on" : "back"}`;
       basis += beside
         ? ` ${where}, beside the ${beside}; it is drawn ${how}, ${off > 0 ? "past" : "before"} it.`
-        : ` ${where}; it is drawn ${how} to fit beside the others.`;
+        : ` ${where}; it is drawn ${how} to fit in this stretch.`;
     }
     facilities.push({ ...c.spec, x: at, km: Math.round(drawnKm * 100) / 100, basis });
   };

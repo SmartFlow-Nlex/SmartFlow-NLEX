@@ -2365,7 +2365,13 @@ check(
         .filter((f) => f.kind === "barrier");
     const boc = plan("SB", 26.9, 27.5);
     check("plazas: Bocaue southbound is drawn ACROSS the road in the default 600 m view (it used to fall back to its side entry plaza)",
-      boc.length === 1 && boc[0].booths >= 20, boc.map((f) => `${f.name} ${f.booths}`).join(", "));
+      boc.length === 1 && boc[0].booths === 12, boc.map((f) => `${f.name} ${f.booths}`).join(", "));
+    // 5 Dec 2026, user: a route FROM "Bocaue Barrier (Km 27)" southbound starts exactly at the booths and showed none.
+    const bocEdge = plan("SB", 27.2, 28.81);
+    const bocEnd = plan("SB", 26.05, 27.2);
+    check("plazas: Bocaue southbound is still drawn across the road when the stretch starts or ends AT the barrier (a route from or to it)",
+      bocEdge.length === 1 && bocEdge[0].booths === 12 && bocEnd.length === 1 && bocEnd[0].booths === 12,
+      `start: ${bocEdge.map((f) => f.name).join(", ") || "none"}; end: ${bocEnd.map((f) => f.name).join(", ") || "none"}`);
     const bal = plan("NB", 12.0, 12.6);
     check("plazas: Balintawak northbound, where NLEX begins, is a barrier across the road, paid", bal.length === 1 && bal[0].tollMode === "pay");
     check("plazas: Balintawak southbound has no barrier (OpenStreetMap maps none; the open-system exit is free)", plan("SB", 12.0, 12.6).length === 0);

@@ -6,6 +6,7 @@ import { useThemeTokens } from "./useThemeTokens";
 import DashboardChart from "./DashboardChart";
 import InfoTooltip from "./InfoTooltip";
 import NarrativePanel, { GenerateReportButton } from "./NarrativePanel";
+import { ResponseValidation } from "./IncidentValidationDetails";
 import { CalendarDays, Car, Clock, Info, Layers } from "lucide-react";
 import StateNote from "../stage/StateNote";
 import { fmtNum, fmtTrainedAt, fmtDateRange } from "./incidentPredictive.shared";
@@ -389,11 +390,14 @@ export default function BreakdownResponseModel() {
         )}
       </div>
 
-      {rows.length > 0 && !reportOpen && (
-        <div className="brk-foot">
-          <GenerateReportButton onClick={() => setReportOpen(true)} />
-        </div>
-      )}
+      {/* Generate report and View validation details in one row (user, 5 Dec 2026). The by-group medians in the
+          validation are shown only for every held-out dispatch, not when a day/time filter has cut them to a slot. */}
+      <ResponseValidation
+        leading={rows.length > 0 && !reportOpen ? <GenerateReportButton onClick={() => setReportOpen(true)} /> : null}
+        meta={data.metadata as never}
+        byService={data.slot ? undefined : (data.byService as never)}
+        byCause={data.slot ? undefined : (data.byCause as never)}
+      />
 
       {/* Tied to the active view (By Cause / By Service): switching is a change of subject, so the narrative
           follows it. Its own endpoint (not ranking-narrative), whose prompt frames rows as corridor locations. */}

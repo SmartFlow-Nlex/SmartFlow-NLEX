@@ -14,6 +14,8 @@ import { useNlexExits, accessLabel, displayExitName } from "../../lib/nlex-exits
 import { corridorKmFromPost } from "../../lib/exit-lookup";
 import { fmtKm as fmtKmPost } from "../../lib/km-post";
 import { hotspotServed } from "../../lib/hotspot-served";
+import { HotspotValidation } from "./IncidentValidationDetails";
+import { GenerateReportButton } from "./NarrativePanel";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
 
@@ -134,6 +136,7 @@ export default function PredictiveCorridorChart() {
   const [selectedExitId, setSelectedExitId] = useState<number | null>(null);
   const [hoveredExitId, setHoveredExitId] = useState<number | null>(null);
   const [seeMoreOpen, setSeeMoreOpen] = useState(false);
+  const [reportOpen, setReportOpen] = useState(false);
   // Drill-down: nothing is shown until an exit is clicked -- no default
   // top-hotspot panel sitting open on load. Separate from selectedExitId's
   // own highlight (the ring on the corridor/ranked-list stays lit after the
@@ -507,6 +510,22 @@ export default function PredictiveCorridorChart() {
                 }
               />
             </h3>
+            {/* The method on view, not only in the tooltip (user, 5 Dec 2026), in the event card's pill style. */}
+            {lstmMeta && (
+              <div className="nct-pill-row hs-method">
+                <span
+                  className="pill purple"
+                  title={served.isBaseline ? "No model beat this simple method in the rolling test, so it is served (see View validation details)." : undefined}
+                >
+                  Method · {served.name}
+                </span>
+                {served.mae != null && (
+                  <span className="pill green" title="Average miss in incidents per exit per day, on 26 rolling start dates it was not fitted on">
+                    ✓ Tested · {served.mae.toFixed(2)} incidents/exit/day error held-out
+                  </span>
+                )}
+              </div>
+            )}
           </div>
         </div>
         <div className="hs-horizon">
@@ -633,7 +652,16 @@ export default function PredictiveCorridorChart() {
         )}
       </div>
 
+      {/* Generate report and View validation details in one row (user, 5 Dec 2026); the report opens under it. */}
+      <HotspotValidation
+        metrics={lstmMeta?.metrics as never}
+        gwr={gwrMeta?.metrics as never}
+        leading={!reportOpen && (gwrMeta || lstmMeta) ? <GenerateReportButton onClick={() => setReportOpen(true)} /> : null}
+      />
+
       <CorridorRiskNarrative
+        open={reportOpen}
+        onOpenChange={setReportOpen}
         gwr={
           gwrMeta
             ? {
@@ -676,6 +704,7 @@ export default function PredictiveCorridorChart() {
         }
         trainedAt={data.trainedAt}
       />
+
 
       {seeMoreOpen && typeof document !== "undefined" && createPortal(
         <div className="viz-incident hs-card">

@@ -24,7 +24,8 @@ function stretchLabel(lo10: number): string {
   const on = KM_POST_ANCHORS.filter(([, , p]) => p >= lo10 && p < lo10 + 10).map(([k]) => exitDisplayName(k));
   const names = [...new Set(on)];
   const where = names.length > 1 ? `from ${names[0]} to ${names[names.length - 1]}` : `near ${names[0] ?? nearestExitName(kmMeasured(lo10 + 5))}`;
-  return `Km ${lo10}–${lo10 + 10} ${where}`;
+  // NLEX's posts start at Km 12, so the first stretch is named from there, not from a Km 10 that has no post (5 Dec 2026).
+  return `Km ${Math.max(lo10, KM_POST_START)}–${lo10 + 10} ${where}`;
 }
 
 /** One measured km as "Km 59.2 near San Simon" (official post), or the south-of-corridor or Harbor Link wording. */

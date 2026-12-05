@@ -1307,6 +1307,15 @@ html[data-effects="off"] .ov-navie-bubble.is-open { animation: none; }
 .fc-chip button:hover { background: var(--page-accent, var(--nlex-blue)); color: #fff; }
 .fc-chip button:focus-visible { outline: 2px solid var(--page-accent, var(--nlex-blue)); outline-offset: 2px; }
 @media (max-width: 760px) { .fc-row { margin-left: 0; width: 100%; } .fc-value { white-space: normal; } }
+/* Compact chips (5 Dec 2026, user: with Range = All the chips dropped to a second line on Traffic, Incidents and
+   Emissions). The value no longer takes capitals and wide tracking ("JAN 1, 2022 – MAY 24, 2026" was ~370 px), and
+   the padding is tighter, so the chips fit beside the filters at ordinary widths. They still wrap on narrow screens. */
+.fc-row { gap: 6px; }
+.fc-chip { gap: 8px; min-height: 32px; padding: 0 12px; }
+.fc-chip.is-set { padding-right: 5px; }
+.fc-label { letter-spacing: 1.2px; }
+.fc-value { text-transform: none; letter-spacing: 0; font-weight: 650; }
+.fc-chip button { width: 20px; height: 20px; margin-left: 6px; }
 
 /* A dropdown in the filter bar drawn as one of its pills (Traffic's Class, 5 Nov 2026): same height, border,
    capitals and tracking as Range / Weather; the accent fill once moved off "All". */

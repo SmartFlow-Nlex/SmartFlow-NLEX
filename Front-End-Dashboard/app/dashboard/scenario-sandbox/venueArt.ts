@@ -70,6 +70,14 @@ export type VenueStripOpts = {
   /** How strongly the crowd is leaving at this hour: the measured ratio of CDV southbound entries to a normal hour,
    *  minus one (0 = no exodus). Drives the cars streaming out to the access road; nothing is drawn when it is 0. */
   readonly leaving?: number;
+  /** How strongly the crowd is arriving at this hour: the measured ratio of CDV northbound EXITS to a normal hour,
+   *  minus one (5 Dec 2026). Drives the cars coming off the exit ramp to the venue; nothing is drawn when it is 0. */
+  readonly arriving?: number;
+  /** Screen x where the CDV ramps on the strip's side meet the local road (5 Dec 2026, user: the cars should leave
+   *  and join through the toll plazas). exitX: the end of the exit plaza's "leave" path; entryX: the start of the
+   *  entry plaza's approach. Taken from the plaza layout the road draws, so the interchange road meets the ramps
+   *  exactly; null when that plaza is not in the window. */
+  readonly access?: { readonly exitX: number | null; readonly entryX: number | null };
 };
 
 const mix = (a: number, b: number, f: number) => Math.round(a + (b - a) * f);
@@ -109,6 +117,7 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
   const roadEdgeY = o.roadSide === "top" ? top : top + h;
   const night = 1 - day;
   const leaving = Math.max(0, o.leaving ?? 0);
+  const arriving = Math.max(0, o.arriving ?? 0);
   ctx.save();
   ctx.beginPath();
   ctx.rect(0, top, cssW, h);
@@ -128,19 +137,33 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
   ctx.stroke();
 
   // The access road off the CDV northbound plazas and the service road running past both venues.
-  const serviceY = roadEdgeY + away * 20;
-  const accessX = xOfKm(CDV_ACCESS_KM);
+  const serviceY = roadEdgeY + away * 34;
+  /* The interchange road runs from the CDV ramps down to the service road. Where both ramps are on screen it stands
+     between the exit ramp's end and the entry ramp's start, and a stub along the verge joins each ramp to it; with
+     neither in the window it falls back to the plazas' km. */
+  const exitX = o.access?.exitX ?? null;
+  const entryX = o.access?.entryX ?? null;
+  const accessX = exitX != null && entryX != null ? (exitX + entryX) / 2 : exitX ?? entryX ?? xOfKm(CDV_ACCESS_KM);
+  const stubY = roadEdgeY + away * 14;
   const xs = VENUES.map((v) => xOfKm(v.centreKm));
   const x0 = Math.min(accessX, ...xs) - 70;
   const x1 = Math.max(accessX, ...xs) + 70;
   ctx.lineCap = "round";
-  ctx.strokeStyle = rgb([30, 34, 40], [96, 102, 110], day);
+  ctx.lineJoin = "round";
+  // The same grey as the ramps above (the darker tone read as part of the ground).
+  ctx.strokeStyle = rgb([62, 67, 76], [128, 134, 142], day);
   ctx.lineWidth = 9;
   ctx.beginPath();
   ctx.moveTo(accessX, roadEdgeY);
   ctx.lineTo(accessX, serviceY);
   ctx.moveTo(x0, serviceY);
   ctx.lineTo(x1, serviceY);
+  for (const rx of [exitX, entryX]) {
+    if (rx == null) continue;
+    // Off the ramp's end, curving into the interchange road.
+    ctx.moveTo(rx, roadEdgeY);
+    ctx.quadraticCurveTo(rx, stubY, accessX, stubY + away * 4);
+  }
   ctx.stroke();
   ctx.strokeStyle = rgb([150, 140, 90], [244, 236, 180], day, 0.75);
   ctx.lineWidth = 1;
@@ -156,7 +179,7 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
   ctx.font = "600 9px system-ui";
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
-  ctx.fillText("CDV access road", accessX + 8, roadEdgeY + away * 9);
+  ctx.fillText("CDV interchange road", accessX + 8, roadEdgeY + away * 25);
 
   const room = h - 52; // the venues' height on screen, below the service road and the car park, with a margin
   type Placed = { v: (typeof VENUES)[number]; cx: number; cy: number; w: number; hgt: number; hosting: boolean };
@@ -316,36 +339,66 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
     }
   }
 
-  // The crowd leaving: cars stream from the host venue's car park along the service road and up the access road to
-  // the CDV plazas. How many follows the measured exodus at this hour.
+  /* The crowd, along the real route (5 Dec 2026, user: cars should leave and join through the toll plazas).
+     A route is a list of points; each car is drawn at a share of its length, keeping to its side of the road.
+       arriving  off the northbound exit ramp's end, along the verge stub, down the interchange road, along the service
+                 road into the host's car park (measured: CDV northbound exits above a normal hour);
+       leaving   out of the car park, along the service road, up the interchange road and on under NLEX to the
+                 southbound entry plaza (measured: CDV southbound entries above a normal hour). */
   const host = placed.find((p) => p.hosting);
-  if (host && leaving > 0.05) {
-    const n = Math.round(4 + Math.min(1, leaving / 3) * 14);
-    const legA = Math.abs(host.cx - accessX);
-    const legB = Math.abs(serviceY - roadEdgeY);
-    const len = legA + legB;
-    for (let i = 0; i < n; i++) {
-      const s = ((t * 0.09 + i / n) % 1) * len;
-      let x: number;
-      let y: number;
-      if (s < legA) {
-        x = host.cx + Math.sign(accessX - host.cx) * s;
-        y = serviceY + (i % 2 ? 2 : -2);
-      } else {
-        x = accessX + (i % 2 ? 2 : -2);
-        y = serviceY - away * (s - legA);
+  type P2 = readonly [number, number];
+  const routeAt = (pts: readonly P2[], f: number): { x: number; y: number; vertical: boolean } => {
+    const segs = pts.slice(1).map((q, i) => Math.hypot(q[0] - pts[i][0], q[1] - pts[i][1]));
+    let d = f * segs.reduce((a, b) => a + b, 0);
+    for (let i = 0; i < segs.length; i++) {
+      if (d <= segs[i] || i === segs.length - 1) {
+        const k = segs[i] > 0 ? Math.min(1, d / segs[i]) : 0;
+        const [ax, ay] = pts[i];
+        const [bx, by] = pts[i + 1];
+        return { x: ax + (bx - ax) * k, y: ay + (by - ay) * k, vertical: Math.abs(by - ay) > Math.abs(bx - ax) };
       }
-      const vertical = s >= legA;
-      ctx.fillStyle = ["#e8ecf1", "#b9c2cc", "#c0453c", "#3b6fb6", "#8a94a3"][i % 5];
-      if (vertical) ctx.fillRect(x - 2, y - 3, 4, 6);
-      else ctx.fillRect(x - 3, y - 2, 6, 4);
-      if (night > 0.3) {
-        ctx.fillStyle = `rgba(255,236,180,${(0.75 * night).toFixed(2)})`;
-        ctx.beginPath();
-        ctx.arc(x, y, 1.1, 0, Math.PI * 2);
-        ctx.fill();
-      }
+      d -= segs[i];
     }
+    return { x: pts[0][0], y: pts[0][1], vertical: false };
+  };
+  const drawCar = (x: number, y: number, vertical: boolean, i: number, alpha = 1) => {
+    ctx.globalAlpha = alpha;
+    ctx.fillStyle = ["#e8ecf1", "#b9c2cc", "#c0453c", "#3b6fb6", "#8a94a3"][i % 5];
+    if (vertical) ctx.fillRect(x - 2, y - 3, 4, 6);
+    else ctx.fillRect(x - 3, y - 2, 6, 4);
+    if (night > 0.3) {
+      ctx.fillStyle = `rgba(255,236,180,${(0.75 * night).toFixed(2)})`;
+      ctx.beginPath();
+      ctx.arc(x, y, 1.1, 0, Math.PI * 2);
+      ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  };
+  const lot = host ? host.cx : 0;
+  if (host && arriving > 0.05 && exitX != null) {
+    // Keep to the left-hand side of each leg (+2 px one way, -2 px the other), so the two flows do not overlap.
+    const midX = (exitX + accessX) / 2;
+    const route: P2[] = [[exitX, roadEdgeY], [exitX + (midX - exitX) * 0.35, roadEdgeY + away * 9], [midX, stubY + away * 1], [accessX + 2, stubY + away * 4], [accessX + 2, serviceY], [lot, serviceY + 2]];
+    const n = Math.round(3 + Math.min(1, arriving / 3) * 12);
+    for (let i = 0; i < n; i++) {
+      const at = routeAt(route, (t * 0.08 + i / n) % 1);
+      drawCar(at.x, at.y, at.vertical, i + 2);
+    }
+  }
+  if (host && leaving > 0.05) {
+    const route: P2[] = [[lot, serviceY - 2], [accessX - 2, serviceY - 2], [accessX - 2, roadEdgeY]];
+    const n = Math.round(4 + Math.min(1, leaving / 3) * 14);
+    for (let i = 0; i < n; i++) {
+      const f = (t * 0.09 + i / n) % 1;
+      const at = routeAt(route, f);
+      // Fade in the last stretch before the road: the car carries on under NLEX, out of this strip.
+      drawCar(at.x, at.y, at.vertical, i, f > 0.88 ? (1 - f) / 0.12 : 1);
+    }
+    ctx.font = "600 9px system-ui";
+    ctx.fillStyle = "#ffd38a";
+    ctx.textAlign = "right";
+    ctx.textBaseline = "middle";
+    ctx.fillText("↑ to the southbound entry, under NLEX", accessX - 8, roadEdgeY + away * 25);
   }
 
   // The cards: name, how far east it really is, and on its day what is on and what the crowd is doing.
@@ -356,7 +409,8 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
       { text: `${(v.eastM / 1000).toFixed(1)} km east of NLEX · Km ${v.centreKm.toFixed(2)}`, font: "500 10px system-ui", color: "rgba(226,232,240,0.82)" },
     ];
     if (hosting && o.eventTitle) lines.push({ text: `Tonight: ${o.eventTitle}`, font: "600 10.5px system-ui", color: "#e4ddff" });
-    if (hosting && leaving > 0.05) lines.push({ text: `Crowd leaving · CDV entries ×${(1 + leaving).toFixed(1)} a normal hour`, font: "600 10px system-ui", color: "#ffd38a" });
+    if (hosting && arriving > 0.05) lines.push({ text: `Crowd arriving · CDV NB exits ×${(1 + arriving).toFixed(1)} a normal hour`, font: "600 10px system-ui", color: "#9fe0c0" });
+    if (hosting && leaving > 0.05) lines.push({ text: `Crowd leaving · CDV SB entries ×${(1 + leaving).toFixed(1)} a normal hour`, font: "600 10px system-ui", color: "#ffd38a" });
     const widths = lines.map((l) => { ctx.font = l.font; return ctx.measureText(l.text).width; });
     const bw = Math.max(...widths) + 22;
     const bh = lines.length * 14 + 10;
@@ -386,7 +440,7 @@ export function drawVenueStrip(ctx: CanvasRenderingContext2D, o: VenueStripOpts)
   ctx.textAlign = "left";
   ctx.textBaseline = "middle";
   // Beside the access road's name, on the strip's open top line, clear of both venues and their cards.
-  ctx.fillText("Venues at their true km · sizes from OpenStreetMap · distance east not to scale", accessX + 100, roadEdgeY + away * 9);
+  ctx.fillText("Venues at their true km · sizes from OpenStreetMap · distance east not to scale", Math.max(8, x0), top + (o.roadSide === "top" ? h - 8 : 8));
 
   ctx.restore();
 }

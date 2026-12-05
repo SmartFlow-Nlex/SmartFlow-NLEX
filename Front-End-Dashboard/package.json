@@ -1,6 +1,6 @@
 {
   "name": "smartflow-nlex-dashboard",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "description": "SmartFlow NLEX desktop dashboard built with Next.js, TypeScript, and Electron.",
   "main": "electron/main.js",

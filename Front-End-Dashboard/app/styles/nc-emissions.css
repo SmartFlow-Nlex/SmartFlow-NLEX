@@ -1165,6 +1165,17 @@
 .viz-emissions .em-rx-bars li > span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .viz-emissions .em-rx-bars .px-cov-bar { max-width: none; }
 .viz-emissions .em-rx-bars b { text-align: right; font-variant-numeric: tabular-nums; }
+/* Where: each place in full (5 Dec 2026). A stacked row, not the three-column grid: the place as a heading that wraps,
+   its share on the right, direction and km under it, the bar full width at the bottom. */
+.viz-emissions .em-rx-where { gap: 14px; }
+.viz-emissions .em-rx-where li { display: flex; flex-direction: column; align-items: stretch; gap: 4px; }
+.viz-emissions .em-rx-where-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.viz-emissions .em-rx-where-place { font-weight: 600; line-height: 1.35; overflow-wrap: anywhere; }
+.viz-emissions .em-rx-where-top b { flex: none; font-size: 1.02rem; }
+.viz-emissions .em-rx-where-meta { font-size: var(--fs-label); color: var(--text-muted); line-height: 1.35; }
+/* flex: none and display: block: the shared .px-cov-bar is flex: 1, which in this column layout set its HEIGHT to zero,
+   so the bar vanished. */
+.viz-emissions .em-rx-where .px-cov-bar { flex: none; display: block; width: 100%; max-width: none; height: 10px; margin-top: 2px; }
 .viz-emissions .em-rx-hours { margin: 0; padding: 0; list-style: none; display: flex; flex-wrap: wrap; gap: 8px; }
 .viz-emissions .em-rx-hours li {
   padding: 6px 12px; border-radius: 999px; font-weight: 600; font-variant-numeric: tabular-nums;
@@ -1195,3 +1206,6 @@
 .viz-emissions .em-rx-why-in { display: flex; flex-direction: column; gap: 8px; padding-top: 4px; border-top: 1px solid var(--border-default); }
 .viz-emissions .em-rx-why-in p { margin: 8px 0 0; font-size: var(--fs-body); line-height: 1.5; color: var(--text-secondary); }
 .viz-emissions .em-rx-why-in p b { color: var(--text-primary); }
+
+/* The recommendation card's title row (5 Dec 2026): space before the action banner under it. */
+.viz-emissions .em-rx-card-head { margin-bottom: 12px; }

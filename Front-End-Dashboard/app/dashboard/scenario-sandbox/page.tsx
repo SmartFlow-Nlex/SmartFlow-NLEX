@@ -76,7 +76,7 @@ import {
   type FacilityView,
   type SpriteFn,
 } from "./facilityArt";
-import { DRAW_W_FRAC, FAC_LANE, specDepth } from "./facilities";
+import { DRAW_W_FRAC, FAC_LANE, specDepth, type Facility } from "./facilities";
 import { buildRunCsv, downloadCsv, runFilename, type ExportDirection, type ExportEvent } from "./exportRun";
 import type { CorridorPlace } from "./facilityLayout";
 
@@ -140,7 +140,23 @@ const CANVAS_PAD = 8;
  *  window takes in the CDV interchange. Module state, like roadView, so every layout call — the renderers, the click
  *  handlers and the canvas sizing — leaves the same room for it. Set by the page on every render. East is down the
  *  screen in Both and northbound views (north is to the right); a southbound-only view has it above, across the median. */
-const venueStrip: { px: number; side: "top" | "bottom"; host: VenueKey | null; title: string | null; leaving: number } = { px: 0, side: "bottom", host: null, title: null, leaving: 0 };
+const venueStrip: { px: number; side: "top" | "bottom"; host: VenueKey | null; title: string | null; leaving: number; arriving: number } = { px: 0, side: "bottom", host: null, title: null, leaving: 0, arriving: 0 };
+
+/** Where the CDV/PH Arena ramps on one carriageway meet the local road, as screen x (5 Dec 2026): the end of the exit
+ *  plaza's "leave" path and the start of the entry plaza's approach, from the same layout the road is drawn from, so
+ *  the venue strip's interchange road meets the ramps exactly. `toX` maps metres along travel to screen x. */
+function cdvAccessX(list: readonly Facility[] | undefined, toX: (u: number) => number): { exitX: number | null; entryX: number | null } {
+  let exitX: number | null = null;
+  let entryX: number | null = null;
+  for (const f of list ?? []) {
+    if (!/CDV\/PH Arena|Cdv\/Ph Arena/i.test(f.spec.name)) continue;
+    const leave = f.paths.find((q) => q.end === "leave");
+    if (leave && exitX == null) exitX = toX(leave.pts[leave.pts.length - 1].u);
+    const spawn = f.spawnPath != null ? f.paths[f.spawnPath] : null;
+    if (spawn && entryX == null) entryX = toX(spawn.pts[0].u);
+  }
+  return { exitX, entryX };
+}
 
 /** Widest a lane may be drawn while docked.
  *
@@ -1295,6 +1311,10 @@ export default function AiSandboxPage() {
   // The crowd leaving the venue at this hour, as measured at CDV (southbound entries against a normal hour).
   venueStrip.leaving = chosenEvent && eventDayData?.venue && hourOfDay != null
     ? Math.max(0, (eventDayData.venue.entries[eventCrowd][hourOfDay] ?? 1) - 1)
+    : 0;
+  // The crowd arriving, as measured at CDV (northbound exits against a normal hour), 5 Dec 2026.
+  venueStrip.arriving = chosenEvent && eventDayData?.venue && hourOfDay != null
+    ? Math.max(0, (eventDayData.venue.exits[eventCrowd][hourOfDay] ?? 1) - 1)
     : 0;
   const eventDay = useMemo(() => {
     if (!chosenEvent || !eventDayData) return null;
@@ -7835,6 +7855,8 @@ function render(
       top: venueStrip.side === "top" ? 0 : cssH - venueStrip.px, height: venueStrip.px,
       roadSide: venueStrip.side === "top" ? "bottom" : "top",
       dayFraction, t: animT, host: venueStrip.host, eventTitle: venueStrip.title, leaving: venueStrip.leaving,
+      arriving: venueStrip.arriving,
+      access: cdvAccessX(facView?.list, (u) => (marks.direction === "SB" ? cssW - u * mToPx : u * mToPx)),
     });
   }
   /* The corridor keeps a fixed, map-like orientation: the low km post is always
@@ -7954,6 +7976,8 @@ function renderBoth(
       xOfKm: (km) => (km - marks.fromKm) * 1000 * mToPx, pxPerM: mToPx, cssW,
       top: cssH - venueStrip.px, height: venueStrip.px, roadSide: "top",
       dayFraction, t: animT, host: venueStrip.host, eventTitle: venueStrip.title, leaving: venueStrip.leaving,
+      arriving: venueStrip.arriving,
+      access: cdvAccessX(facViewNB?.list, (u) => u * mToPx),
     });
   }
 

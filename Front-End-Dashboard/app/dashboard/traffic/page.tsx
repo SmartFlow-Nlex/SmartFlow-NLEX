@@ -405,9 +405,6 @@ export default function TrafficPage() {
     // Evenly stepped labels with the year said once; shared by the three analytics tabs.
     const axis = timeAxisLabels(labels, grain);
 
-    // The raw series behind a moving average is context, not a second identity,
-    // so it takes the ramp's lightest step rather than a hue of its own.
-    const FAINT = RAMP[0];
     const nbLine = { name: "Northbound", type: "line" as const, data: rows.map((r) => r.nb), symbol: "none" as const, itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A }, endLabel: { show: true, formatter: "NB", color: PAIR_A, fontWeight: 600 } };
     const sbLine = { name: "Southbound", type: "line" as const, data: rows.map((r) => r.sb), symbol: "none" as const, itemStyle: { color: PAIR_B }, lineStyle: { width: 2, color: PAIR_B }, endLabel: { show: true, formatter: "SB", color: PAIR_B, fontWeight: 600 } };
 
@@ -422,8 +419,11 @@ export default function TrafficPage() {
       ? direction === "NB" ? [nbLine] : direction === "SB" ? [sbLine] : hasNotSplit ? [nbLine, sbLine, notSplitLine] : [nbLine, sbLine]
       : window > 0
         ? [
-          { name: grain === "hourly" ? "Hourly volume" : "Daily volume", type: "line", data: rows.map((r) => r.total), symbol: "none", itemStyle: { color: FAINT }, lineStyle: { width: 1, color: FAINT } },
-          { name: `${window === 24 ? "24-hour" : "7-day"} average`, type: "line", data: movingAverage(rows.map((r) => r.total), window), symbol: "none", itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A } },
+          /* Colours swapped (5 Dec 2026, user): the actual volume takes the dark step, so the darker line is the real
+             count, a deeper navy than the ramp's darkest step in light mode (user: "a little bit darker"), and the
+             average the light step, drawn a little thicker so the trend still reads on top. */
+          { name: grain === "hourly" ? "Hourly volume" : "Daily volume", type: "line", data: rows.map((r) => r.total), symbol: "none", itemStyle: { color: chartTheme.isDark ? RAMP[2] : "#102a63" }, lineStyle: { width: 1.3, color: chartTheme.isDark ? RAMP[2] : "#102a63" } },
+          { name: `${window === 24 ? "24-hour" : "7-day"} average`, type: "line", data: movingAverage(rows.map((r) => r.total), window), symbol: "none", itemStyle: { color: RAMP[0] }, lineStyle: { width: 2.5, color: RAMP[0] } },
         ]
         : [{ name: grain === "yearly" ? "Average per day" : "Volume", type: "line", data: rows.map((r) => r.total), symbol: rows.length <= 24 ? "circle" : "none", symbolSize: 7, itemStyle: { color: PAIR_A }, lineStyle: { width: 2, color: PAIR_A } }];
 

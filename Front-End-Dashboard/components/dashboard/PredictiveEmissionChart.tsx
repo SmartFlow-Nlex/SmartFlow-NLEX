@@ -594,6 +594,8 @@ export default function PredictiveEmissionChart() {
           const actual = ps.find((p) => p.seriesName === "Actual CO₂")?.value ?? null;
           const rows = ps
             .filter((p) => p.value != null)
+            // A model is two series (tested part solid, forecast dashed) that share the hand-off day: list it once.
+            .filter((p, i, arr) => arr.findIndex((q) => q.seriesName === p.seriesName && q.value != null) === i)
             .map((p) => {
               const err =
                 p.seriesName !== "Actual CO₂" && actual != null && actual !== 0
@@ -698,7 +700,7 @@ export default function PredictiveEmissionChart() {
         /* Each selected model on the same axis as the history: its fit over
            Past/Present, then its forecast into the Future band. Markers only
            on the forecast points; over the fit they would smear the line. */
-        ...ORDER.filter((k) => selected.includes(k)).map((k) => {
+        ...ORDER.filter((k) => selected.includes(k)).flatMap((k) => {
           const champ = k === championKey;
           const data: unknown[] = [...padded(view.models[k])];
           /* At Weekly and Monthly the final bucket can cover fewer days than its
@@ -712,21 +714,42 @@ export default function PredictiveEmissionChart() {
             };
           }
           const lastFuture = hasFuture ? view.models[k][lastIdx] : null;
-          return {
+          /* Solid through Past/Present, dashed only in the Future (5 Dec 2026, user), the rule the Traffic and Incident
+             forecasts follow. Two series under ONE name, so the legend still toggles the whole line; the dashed part
+             starts on the last tested point so the two meet. The values are the same array, split, not recomputed. */
+          const fit = data.map((v, i) => (hasFuture && i >= futureStart ? null : v));
+          const ahead = data.map((v, i) => (!hasFuture || i < futureStart - 1 ? null : v));
+          const fitLine = {
             name: LABEL[k],
             type: "line" as const,
             xAxisIndex: 0,
             yAxisIndex: 0,
-            data: data as never[],
+            data: fit as never[],
+            smooth: true,
+            connectNulls: false,
+            symbol: "none" as const,
+            z: champ ? 5 : 4,
+            lineStyle: { width: champ ? 2.4 : 2, color: COLOR[k] },
+            itemStyle: { color: COLOR[k] },
+          };
+          if (!hasFuture) return [fitLine];
+          return [fitLine, {
+            name: LABEL[k],
+            type: "line" as const,
+            xAxisIndex: 0,
+            yAxisIndex: 0,
+            data: ahead as never[],
             smooth: true,
             connectNulls: false,
             symbol: "circle" as const,
-            symbolSize: (_v: unknown, p: { dataIndex: number }) => (hasFuture && p.dataIndex >= futureStart ? (champ ? 8 : 6) : 0),
+            // Small dots on the forecast days, the size the Traffic and Incident forecasts use (5 Dec 2026, user: the
+            // 8 px dots made the dashed forecast look choppy).
+            symbolSize: (_v: unknown, p: { dataIndex: number }) => (hasFuture && p.dataIndex >= futureStart ? 5 : 0),
             showAllSymbol: true,
             z: champ ? 5 : 4,
-            // Model output is dashed, so it can never pass for the measured line.
+            // The forecast is dashed, so it can never pass for a measured or tested line.
             lineStyle: { width: champ ? 2.4 : 2, color: COLOR[k], type: "dashed" as const },
-            itemStyle: { color: COLOR[k], borderColor: T.tooltipBg, borderWidth: 2 },
+            itemStyle: { color: COLOR[k], borderColor: T.tooltipBg, borderWidth: 1 },
             ...(champ && lastFuture != null && isFinite(lastFuture)
               ? {
                   markPoint: {
@@ -751,7 +774,7 @@ export default function PredictiveEmissionChart() {
                   } as never,
                 }
               : {}),
-          };
+          }];
         }),
       ],
     };

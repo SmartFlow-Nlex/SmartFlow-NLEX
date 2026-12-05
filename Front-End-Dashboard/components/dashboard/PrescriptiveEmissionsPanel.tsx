@@ -327,7 +327,15 @@ export default function PrescriptiveEmissionsPanel({
     const windows = whenHours ? whenHours.split(", ") : [];
     const longHit = /^(\d+)% of this saving comes from ([\d,]+) incident/.exec(s.focus ?? "");
     return (
-      <section className="chart-card nc-em-span nc-em-hero nc-em-rx-busy" aria-label="Recommendation" {...busy}>
+      <section className="chart-card nc-em-span nc-em-hero nc-em-rx-busy" aria-label="Emission Reduction Strategy" {...busy}>
+        {/* The card's title (5 Dec 2026, user: the panel had none, unlike every other card on the tab). Named as
+            Chapter 4 names it (4.2.3.3.1, Table 4.2.19), in the evidence card's title style. */}
+        <div className="nc-em-card-head em-rx-card-head">
+          <h3>
+            Emission Reduction Strategy
+            <InfoTooltip text="The one strategy the record can measure: shorter lane blockages, each shortened only to a time comparable blockages on NLEX already achieved. Below: the action, the CO₂ it avoids, and where, when and what to start with." />
+          </h3>
+        </div>
         {/* Laid out like the Incident prescriptive cards (21 Nov 2026): the action as a banner, its three numbers as
             an icon strip, then where, when and what to start with as panels. Every figure is the service's own. */}
         <div className="px-hero em-rx-hero">
@@ -397,18 +405,34 @@ export default function PrescriptiveEmissionsPanel({
                 <h4>Where</h4>
                 <span className="px-legend">share of the saving</span>
               </div>
-              <ul className="em-rx-bars">
-                {places.map((p) => (
-                  <li key={p.full} title={p.full}>
-                    <span>{p.name}</span>
-                    {p.pct != null && (
-                      <>
+              {/* Each place in full (5 Dec 2026, user: the names were cut off): the place as the row's heading, its
+                  direction and km stretch under it, then the share bar. Parsed from the service's own label
+                  ("Southbound Km 50–60 near San Simon", "Eastbound NLEX Harbor Link, off the mainline"). */}
+              <ul className="em-rx-bars em-rx-where">
+                {places.map((p) => {
+                  const m = /^(Northbound|Southbound|Eastbound|Westbound)\s+(.*)$/.exec(p.name);
+                  const dir = m?.[1] ?? null;
+                  const rest = m?.[2] ?? p.name;
+                  const km = /^(Km [\d.]+–[\d.]+)\s+(.*)$/.exec(rest);
+                  const placeRaw = km ? km[2] : rest;
+                  const place = placeRaw.startsWith("from ")
+                    ? placeRaw.replace(/^from (.*) to (.*)$/, "$1 to $2")
+                    : placeRaw.replace(/^near /, "Near ").replace(/^on the /, "");
+                  return (
+                    <li key={p.full}>
+                      <div className="em-rx-where-top">
+                        <span className="em-rx-where-place">{place}</span>
+                        {p.pct != null && <b>{p.pct}%</b>}
+                      </div>
+                      <div className="em-rx-where-meta">
+                        {[dir, km?.[1], p.long ? `${p.long} blockage${p.long === "1" ? "" : "s"} of an hour or more` : null].filter(Boolean).join(" · ")}
+                      </div>
+                      {p.pct != null && (
                         <span className="px-cov-bar" aria-hidden="true"><i style={{ width: `${Math.max(3, Math.min(100, p.pct))}%` }} /></span>
-                        <b>{p.pct}%</b>
-                      </>
-                    )}
-                  </li>
-                ))}
+                      )}
+                    </li>
+                  );
+                })}
               </ul>
             </section>
           )}
@@ -495,7 +519,8 @@ export default function PrescriptiveEmissionsPanel({
       {lead ? (
         recommendation(lead)
       ) : (
-        <section className="chart-card nc-em-span nc-em-hero nc-em-rx-busy" aria-label="Recommendation" {...busy}>
+        <section className="chart-card nc-em-span nc-em-hero nc-em-rx-busy" aria-label="Emission Reduction Strategy" {...busy}>
+          <div className="nc-em-card-head em-rx-card-head"><h3>Emission Reduction Strategy</h3></div>
           <div className="nc-em-acard-top">
             <span className="nc-em-action-tag is-none">Nothing to do yet · {shownRange}</span>
             {updatingBadge}

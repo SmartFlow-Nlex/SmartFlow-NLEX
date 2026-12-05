@@ -128,8 +128,10 @@ const BARRIER_PITCH = 0.44;
 /** Most booths a ramp plaza is drawn with. The widest NLEX ramp plaza mapped in
  *  OpenStreetMap (San Fernando's exit) has seven lanes; eight leaves room. */
 export const MAX_RAMP_BOOTHS = 8;
-/** Most booths a barrier plaza is drawn with: Bocaue's southbound plaza is mapped with 24 lanes. */
-export const MAX_BARRIER_BOOTHS = 24;
+/** Most booths a barrier plaza is drawn with: 12, Balintawak's main plaza (5 Dec 2026, user: Bocaue's 24 were "too
+ *  many toll gates, make it like just Balintawak"). Bocaue's southbound plaza is mapped with 24 lanes; the plaza's
+ *  basis still says so ("24 booth lanes … (12 drawn)"), and its booth service is sized from the 12 drawn. */
+export const MAX_BARRIER_BOOTHS = 12;
 
 /* How long a barrier's lanes take to fan out into its booths, and back. A
  * plaza with four times as many booths as lanes flares over a long stretch; a

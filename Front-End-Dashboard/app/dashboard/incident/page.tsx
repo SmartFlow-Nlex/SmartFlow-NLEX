@@ -1644,7 +1644,13 @@ export default function IncidentPage() {
                   const wetPct = (w.wetHours / (w.wetHours + w.dryHours)) * 100;
                   return (
                     <>
-                      <p className="inc-wx-unit">Average incidents {unit} of each weather{wxSlotPhrase ? ` · ${wxSlotPhrase}` : ""}</p>
+                      {/* Rates, said outright (user, 5 Dec 2026): read at a glance the bars looked like totals over the same
+                          hours, but dry weather has about three times the hours, so each bar is incidents per 24 hours (or
+                          per hour) OF THAT WEATHER. */}
+                      <p className="inc-wx-unit">
+                        <b>Rate, not total:</b> incidents {w.perHour ? "per hour" : "per 24 hours"} of each weather, so dry and wet compare
+                        fairly although it was dry {(100 - wetPct).toFixed(0)}% of the time{wxSlotPhrase ? ` · ${wxSlotPhrase}` : ""}
+                      </p>
                       {(["accident", "breakdown"] as const).map((k, i) => {
                         const dry = rate(w.dry[k], w.dryHours);
                         const wet = rate(w.wet[k], w.wetHours);
@@ -1653,20 +1659,20 @@ export default function IncidentPage() {
                           <button key={k} type="button" className="inc-wx-row" onClick={() => onWeatherClick({ dataIndex: i })}>
                             <span className="inc-wx-head">
                               <b>{SOURCE_LABEL[k]}</b>
-                              <span>{fmtInt(w.dry[k] + w.wet[k])} incidents</span>
+                              <span>{fmtInt(w.dry[k] + w.wet[k])} incidents in total</span>
                             </span>
                             {([["Dry", dry, w.dry[k], w.dryHours, RAMP[2]], ["Wet", wet, w.wet[k], w.wetHours, RAMP[0]]] as const).map(([name, r, n, hrs, color]) => (
                               <span key={name} className="inc-wx-bar inc-tip">
                                 {/* The hover card, in the charts' tooltip layout (19 Nov 2026). */}
                                 <span className="inc-tip-card" role="tooltip">
                                   <b>{SOURCE_LABEL[k]} · {name.toLowerCase()} weather</b>
-                                  <span>Rate: <b>{show(r)}</b> {unit}</span>
-                                  <span>Incidents: <b>{fmtInt(n)}</b></span>
-                                  <span>Hours of {name.toLowerCase()} weather: <b>{fmtInt(hrs)}</b></span>
+                                  <span>Rate: <b>{show(r)}</b> {w.perHour ? "per hour" : "per 24 hours"} of {name.toLowerCase()} weather</span>
+                                  <span>Incidents: <b>{fmtInt(n)}</b> in <b>{fmtInt(hrs)}</b> {name.toLowerCase()} hours</span>
+                                  <span className="inc-tip-calc">{fmtInt(n)} ÷ {fmtInt(hrs)} h{w.perHour ? "" : " × 24"} = {show(r)}</span>
                                 </span>
-                                <i>{name}</i>
+                                <i>{name}<small>{fmtInt(hrs)} h</small></i>
                                 <span className="inc-wx-track"><span style={{ width: `${((r ?? 0) / top) * 100}%`, background: color }} /></span>
-                                <b>{show(r)}</b>
+                                <b>{show(r)}<small>{w.perHour ? "/h" : "/24 h"}</small></b>
                               </span>
                             ))}
                           </button>

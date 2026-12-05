@@ -48,6 +48,8 @@ export default function CorridorRiskNarrative({
   gwr,
   spatialLstm,
   trainedAt,
+  open,
+  onOpenChange,
 }: {
   gwr: {
     bandwidth: number | null;
@@ -74,6 +76,9 @@ export default function CorridorRiskNarrative({
     topExits: SegmentRiskForNarrative[];
   } | null;
   trainedAt: string | null;
+  /** Controlled by the card, so its Generate report button can sit beside View validation details (5 Dec 2026). */
+  open?: boolean;
+  onOpenChange?: (open: boolean) => void;
 }) {
   if (!gwr && !spatialLstm) return null;
 
@@ -104,6 +109,8 @@ export default function CorridorRiskNarrative({
 
   return (
     <NarrativePanel
+      open={open}
+      onOpenChange={onOpenChange}
       subtitle="Plain-language read-out of where incident risk sits along the corridor"
       metrics={names}
       endpoint="/api/ai-insight/corridor-risk-narrative"
