@@ -1,0 +1,45 @@
+win,phase,offset_days,dows,days,days_above,pct_vs_normal,min_pct,max_pct,nb_pct,sb_pct
+Christmas / New Year,before,-3,Sun/Wed,2,2,16,14.1,18,17.2,12
+Christmas / New Year,before,-2,Fri/Mon/Sun/Thu,4,4,14.3,11,19.8,15.5,11.4
+Christmas / New Year,before,-1,Fri/Mon/Sat/Tue,4,4,9.8,4.5,14.3,13.7,4.9
+Christmas / New Year,during,0,Sat/Sun/Tue/Wed,4,0,-20.2,-26.8,-10.2,-11.1,-30.3
+Christmas / New Year,during,1,Mon/Sun/Thu/Wed,4,0,-17.7,-27.9,-7.5,-16.4,-14
+Christmas / New Year,during,2,Fri/Mon/Thu/Tue,4,1,-1.4,-5.2,5.7,-2.4,7.7
+Christmas / New Year,during,3,Fri/Sat/Tue/Wed,4,3,8.1,-1,21.3,6.5,14.6
+Christmas / New Year,during,4,Sat/Sun/Thu/Wed,4,4,11.5,0.6,19.2,13.2,12.4
+Christmas / New Year,during,5,Fri/Mon/Sun/Thu,4,4,12.3,4.7,18.4,15.4,10.3
+Christmas / New Year,during,6,Fri/Mon/Sat/Tue,4,2,-2.5,-9.8,1.6,2.1,-3.8
+Christmas / New Year,during,7,Sat/Sun/Tue/Wed,4,0,-36.2,-42.1,-22.3,-29.9,-41.3
+Christmas / New Year,during,8,Mon/Sun/Thu/Wed,4,0,-32,-40.1,-21,-32.8,-24.8
+Christmas / New Year,after,1,Fri/Mon/Thu/Tue,4,0,-17.6,-23.4,-9.1,-22.1,-5.1
+Christmas / New Year,after,2,Fri/Sat/Tue/Wed,4,0,-8.5,-13.9,-1,-14.1,1.4
+Christmas / New Year,after,3,Sat/Sun/Thu/Wed,4,0,-5.3,-8.9,-2.5,-7.7,-0.6
+Holy Week,before,-3,Mon,5,4,1.6,-3.2,4.8,3.1,0
+Holy Week,before,-2,Tue,5,4,4.8,-0.2,8,7.7,2.1
+Holy Week,before,-1,Wed,5,5,9.4,1.3,20.8,18.4,-0.6
+Holy Week,during,0,Thu,5,0,-23.6,-28.2,-20.3,-9.8,-37.1
+Holy Week,during,1,Fri,5,0,-51.2,-54.6,-49,-49,-49.3
+Holy Week,during,2,Sat,5,0,-32.8,-36.3,-30.6,-40.1,-16.2
+Holy Week,during,3,Sun,5,0,-4.9,-7.8,-2.7,-15.9,12.2
+Holy Week,after,1,Mon,5,3,0.4,-10.5,8.6,-5.3,11.4
+Holy Week,after,2,Tue,5,3,1.3,-2.1,4.7,-1,4.3
+Holy Week,after,3,Wed,5,3,1.7,-0.1,5.3,1.4,2.1
+Long weekend,before,-3,Tue/Wed,17,10,0.3,-14.6,7.8,0.4,-0.2
+Long weekend,before,-2,Thu/Wed,17,11,0.6,-12.1,7,0.9,0.5
+Long weekend,before,-1,Fri/Thu,16,13,3.4,-8.5,9.7,4.2,2.8
+Long weekend,during,0,Fri/Sat,17,9,-1.8,-18.1,6.9,1.5,-4.8
+Long weekend,during,1,Sat/Sun,17,8,-2,-8.8,7.5,-1.6,-2
+Long weekend,during,2,Mon/Sun,17,3,-8.1,-20.4,7,-11.1,-0.9
+Long weekend,during,3,Mon,1,0,-12.7,-12.7,-12.7,-17.2,-0.1
+Long weekend,after,1,Mon/Tue,17,15,2.5,-4.2,6.1,1.3,5.2
+Long weekend,after,2,Tue/Wed,17,13,1.7,-5.3,8.2,1.8,1.8
+Long weekend,after,3,Thu/Wed,16,9,1,-7.6,9,1.6,0.9
+Undas,before,-3,Fri/Mon/Sat/Tue,4,4,8.4,3.7,16.9,8.8,5.7
+Undas,before,-2,Sat/Sun/Tue/Wed,4,3,6,-11.6,21.5,10.4,2.1
+Undas,before,-1,Mon/Sun/Thu/Wed,4,2,-1.6,-20.4,11,4.2,-6.3
+Undas,during,0,Fri/Mon/Thu/Tue,4,1,-6.5,-18.2,5.6,1.7,-14.6
+Undas,during,1,Fri/Sat/Tue/Wed,4,0,-30.1,-31.4,-26.4,-27.8,-27.8
+Undas,during,2,Sat/Sun/Thu/Wed,4,0,-12.9,-26.2,-1.6,-20.3,2.2
+Undas,after,1,Fri/Mon/Sun/Thu,4,2,-1.1,-7.2,2.6,-5.5,8.6
+Undas,after,2,Fri/Mon/Sat/Tue,4,1,-0.1,-3.5,6.3,-3.5,4.8
+Undas,after,3,Sat/Sun/Tue/Wed,4,3,1.5,-0.5,4.6,-0.6,3.5

@@ -1,0 +1,144 @@
+table_schema,table_name,table_type,n_columns
+bronze,nlex_accident_data,BASE TABLE,25
+bronze,nlex_breakdown_data,BASE TABLE,24
+bronze,nlex_emission_factors,BASE TABLE,14
+bronze,nlex_emissions,BASE TABLE,19
+bronze,nlex_exits,BASE TABLE,10
+bronze,nlex_incidents,BASE TABLE,22
+bronze,nlex_theoretical_emissions,BASE TABLE,13
+bronze,nlex_traffic_volume,BASE TABLE,25
+bronze,philippine_arena_events,BASE TABLE,9
+bronze,waze_hourly_alerts,BASE TABLE,8
+bronze,waze_hourly_irregularities,BASE TABLE,9
+bronze,waze_hourly_jams,BASE TABLE,8
+bronze,waze_raw_alerts,BASE TABLE,5
+bronze,waze_raw_jams,BASE TABLE,5
+etl_undo,batches,BASE TABLE,7
+etl_undo,bronze__nlex_accident_data,BASE TABLE,27
+etl_undo,gold__daily_traffic_volume_corrected,BASE TABLE,4
+etl_undo,gold__fact_emissions_hourly,BASE TABLE,18
+etl_undo,gold__fact_traffic_hourly,BASE TABLE,13
+etl_undo,gold__fact_traffic_hourly_origin,BASE TABLE,11
+etl_undo,gold__fact_vkm_hourly,BASE TABLE,12
+etl_undo,silver__nlex_accident_events_clean,BASE TABLE,24
+gold,congestion_jam_profile,BASE TABLE,13
+gold,congestion_jam_profile_eval,BASE TABLE,3
+gold,congestion_queue_direction,BASE TABLE,5
+gold,congestion_queue_placement,BASE TABLE,5
+gold,daily_emissions_summary,BASE TABLE,13
+gold,daily_incident_summary,BASE TABLE,12
+gold,daily_traffic_volume,BASE TABLE,17
+gold,daily_traffic_volume_corrected,BASE TABLE,2
+gold,daily_traffic_volume_corrected_bak_20260829,BASE TABLE,2
+gold,daily_traffic_volume_corrected_spliced_20260829,BASE TABLE,2
+gold,daily_weather_summary,BASE TABLE,11
+gold,exit_direction_role,BASE TABLE,5
+gold,exit_km_post,BASE TABLE,5
+gold,exit_name_map,BASE TABLE,5
+gold,exit_segment_km,BASE TABLE,4
+gold,exit_volume_jam_eval,BASE TABLE,3
+gold,exit_volume_profile,BASE TABLE,10
+gold,fact_emissions_hourly,BASE TABLE,15
+gold,fact_traffic_hourly,BASE TABLE,11
+gold,fact_traffic_hourly_origin,BASE TABLE,9
+gold,fact_vkm_hourly,BASE TABLE,10
+gold,incident_details,BASE TABLE,20
+gold,ml_batch_runs,BASE TABLE,9
+gold,ml_batch_watermarks,BASE TABLE,4
+gold,ml_breakdown_response_curve,BASE TABLE,7
+gold,ml_breakdown_response_group_stats,BASE TABLE,7
+gold,ml_breakdown_response_metadata,BASE TABLE,3
+gold,ml_breakdown_response_predictions,BASE TABLE,11
+gold,ml_congestion_eval,BASE TABLE,3
+gold,ml_congestion_forecast,BASE TABLE,9
+gold,ml_congestion_forecast_log,BASE TABLE,9
+gold,ml_congestion_horizon_accuracy,BASE TABLE,7
+gold,ml_event_forecast_dated,BASE TABLE,12
+gold,ml_event_normal,BASE TABLE,5
+gold,ml_event_surge_eval,BASE TABLE,3
+gold,ml_event_surge_forecast,BASE TABLE,19
+gold,ml_forecast_48h_runs,BASE TABLE,12
+gold,ml_forecast_feedback,BASE TABLE,12
+gold,ml_forecast_hourly_48h,BASE TABLE,21
+gold,ml_horizon_accuracy,BASE TABLE,14
+gold,ml_incident_segment_risk,BASE TABLE,12
+gold,ml_incident_severity_metadata,BASE TABLE,3
+gold,ml_incident_severity_predictions,BASE TABLE,13
+gold,ml_incident_spatial_coefficients,BASE TABLE,12
+gold,ml_incident_spatial_metadata,BASE TABLE,3
+gold,ml_incident_survival_curve,BASE TABLE,9
+gold,ml_model_metrics,BASE TABLE,28
+gold,ml_model_metrics_split8020,BASE TABLE,27
+gold,ml_model_metrics_split9010,BASE TABLE,27
+gold,ml_predictive_congestion,BASE TABLE,9
+gold,ml_predictive_emissions,BASE TABLE,11
+gold,ml_predictive_fleet_mix,BASE TABLE,14
+gold,ml_predictive_volume,BASE TABLE,17
+gold,ml_predictive_volume_split8020,BASE TABLE,16
+gold,ml_predictive_volume_split9010,BASE TABLE,16
+gold,ml_weather_speed_contour,BASE TABLE,8
+gold,ml_weather_speed_forecast,BASE TABLE,9
+gold,ml_weather_speed_metadata,BASE TABLE,3
+gold,open_plaza_km,BASE TABLE,5
+gold,toll_level_adjustment,BASE TABLE,9
+gold,live_nlex_incidents,VIEW,19
+gold,live_nlex_jams,VIEW,17
+gold,model_evaluation,VIEW,30
+gold,v_congestion_forecast_score,VIEW,8
+public,app_user_roles,BASE TABLE,6
+public,audit_logs,BASE TABLE,15
+public,data_uploads,BASE TABLE,6
+public,dim_time,BASE TABLE,13
+public,hourly_weather,BASE TABLE,34
+public,ml_daily_actuals,BASE TABLE,2
+public,ml_daily_actuals_accident,BASE TABLE,2
+public,ml_incident_horizon_accuracy,BASE TABLE,13
+public,ml_predictive_incidents,BASE TABLE,28
+public,ml_predictive_incidents_accident,BASE TABLE,28
+public,ml_training_metadata,BASE TABLE,3
+public,ml_training_metadata_accident,BASE TABLE,3
+public,nlex_maintenance_schedules,BASE TABLE,13
+public,nlex_mobile_config,BASE TABLE,4
+public,nlex_stalled_vehicles,BASE TABLE,6
+public,ph_holidays,BASE TABLE,6
+public,philippine_arena_events,BASE TABLE,12
+public,sandbox_simulations,BASE TABLE,6
+public,source_scores,BASE TABLE,15
+public,spatial_ref_sys,BASE TABLE,5
+public,bronze_waze_alerts,VIEW,5
+public,bronze_waze_jams,VIEW,5
+public,dim_holiday,VIEW,4
+public,dim_incident_type,VIEW,4
+public,dim_location,VIEW,11
+public,events_dated,VIEW,12
+public,fact_hourly_jams,VIEW,5
+public,fact_hourly_weather,VIEW,22
+public,fact_incident_log,VIEW,25
+public,fact_waze_jams,VIEW,21
+public,geography_columns,VIEW,7
+public,geometry_columns,VIEW,7
+public,nlex_emission_factors,VIEW,14
+public,nlex_emissions,VIEW,17
+public,nlex_exits,VIEW,10
+public,nlex_motorcycle_crashes,VIEW,13
+public,nlex_road_crashes,VIEW,13
+public,nlex_theoretical_emissions,VIEW,13
+public,v_nlex_galaxy_hourly,VIEW,27
+silver,arena_events_verified,BASE TABLE,16
+silver,dim_incident_type,BASE TABLE,4
+silver,dim_location,BASE TABLE,11
+silver,fact_incident_log,BASE TABLE,25
+silver,fact_waze_jams,BASE TABLE,21
+silver,hourly_weather_clean,BASE TABLE,21
+silver,nlex_accident_events_clean,BASE TABLE,22
+silver,nlex_breakdown_events_clean,BASE TABLE,22
+silver,nlex_emission_factors,BASE TABLE,14
+silver,nlex_emissions_clean,BASE TABLE,17
+silver,nlex_exit_reference,BASE TABLE,9
+silver,nlex_exits_clean,BASE TABLE,10
+silver,nlex_incidents_clean,BASE TABLE,17
+silver,nlex_theoretical_emissions_clean,BASE TABLE,13
+silver,nlex_traffic_volume_clean,BASE TABLE,22
+silver,philippine_arena_events_clean,BASE TABLE,8
+silver,waze_hourly_jams_clean,BASE TABLE,5
+silver,waze_jam_hourly_exit,BASE TABLE,16

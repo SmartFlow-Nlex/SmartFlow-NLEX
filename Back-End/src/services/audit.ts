@@ -27,7 +27,9 @@ export type AuditModule =
   | "model_training"
   | "navigation"
   | "session"
-  | "audit_log";
+  | "audit_log"
+  /** An operator's Accept / Modify / Reject on a prescriptive card, and an applied Sandbox Command (Dec 2026). */
+  | "decision";
 
 export interface AuditEvent {
   /** "<area>.<what happened>", e.g. "upload.loaded", "maintenance.status_changed". */

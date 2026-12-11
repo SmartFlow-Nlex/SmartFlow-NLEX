@@ -1,0 +1,6 @@
+item,value
+extension:pgcrypto,1.4
+extension:plpgsql,1.0
+extension:postgis,3.6.3
+extension:uuid-ossp,1.1
+server_version,18.3

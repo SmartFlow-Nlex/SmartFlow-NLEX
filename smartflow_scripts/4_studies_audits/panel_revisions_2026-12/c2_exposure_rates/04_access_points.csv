@@ -1,0 +1,21 @@
+nlex_exit_id,exit_name,nb_entry,nb_exit,sb_entry,sb_exit,key
+1,Balintawak,true,false,false,true,balintawak
+2,NLEX Harbor Link,true,true,true,true,nlexharborlink
+3,Paso de Blas Valenzuela,true,true,true,true,pasodeblasvalenzuela
+4,Meycauayan,true,true,true,true,meycauayan
+5,Marilao,true,true,true,true,marilao
+6,CDV/PH Arena,true,true,true,true,cdvpharena
+7,Bocaue Barrier,false,false,false,true,bocauebarrier
+8,Bocaue Interchange,true,true,true,true,bocaueinterchange
+9,Tambubong,true,true,true,true,tambubong
+10,Tabang Guiguinto,false,true,true,false,tabangguiguinto
+11,Balagtas,true,true,true,false,balagtas
+12,Sta. Rita Guiguinto,true,true,true,true,staritaguiguinto
+13,Pulilan,true,true,true,true,pulilan
+14,San Simon,true,true,true,true,sansimon
+15,San Fernando,true,true,true,true,sanfernando
+16,Mexico,true,true,true,true,mexico
+17,Angeles,true,true,true,true,angeles
+18,Dau,true,true,true,true,dau
+19,SCTEX,false,true,true,false,sctex
+20,Sta. Ines,false,true,true,false,staines

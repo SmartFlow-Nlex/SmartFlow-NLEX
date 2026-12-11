@@ -1,0 +1,6 @@
+year,from_day,to_day,accidents,accident_km_missing_pct,accident_weather_missing_pct,accident_site_cleared_missing_or_not_after_start_pct,accident_blockage_0min_default_pct,accident_blockage_before_start_pct,breakdowns,breakdown_km_missing_pct,breakdown_with_deployment_log_pct,breakdown_cause_missing_pct,cal_days,zero_incident_days,zero_accident_days,zero_breakdown_days,low_incident_days,low_incident_day_list,days_without_toll_data
+2022,2022-01-01,2022-12-31,4608,0.0,0.0,27.4,31.8,8.1,32725,0.0,30.2,0.0,365,0,0,0,0,,0
+2023,2023-01-01,2023-12-31,5113,0.0,0.0,21.5,30.4,2.7,32062,0.0,32.7,0.0,365,0,0,0,0,,0
+2024,2024-01-01,2024-12-31,4661,0.0,0.0,20.0,29.8,1.6,33916,0.0,29.6,0.0,366,0,0,0,1,2024-07-24 (51),0
+2025,2025-01-01,2025-12-31,5035,0.0,0.0,21.8,29.1,2.5,37456,0.0,31.2,0.0,365,0,0,0,1,2025-10-28 (38),0
+2026,2026-01-01,2026-05-24,1904,0.0,0.0,20.6,31.5,1.4,16397,0.0,28.9,0.0,144,1,1,1,1,2026-04-19 (0),0

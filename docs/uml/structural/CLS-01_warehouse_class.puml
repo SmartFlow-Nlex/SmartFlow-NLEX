@@ -1,0 +1,217 @@
+@startuml CLS-01_warehouse_class
+' CLS-01  Class diagram of the SmartFlow NLEX warehouse dimensional model, as built (Dec 2026).
+' Schema read from the live catalog (information_schema / pg_catalog only):
+'   smartflow_scripts/4_studies_audits/panel_revisions_2026-12/z6_uml_schema/
+'   01_tables.csv (objects, column counts), 02_columns.csv (names, types), 03_constraints.csv (PK, UNIQUE, FK),
+'   05_views.csv (v_nlex_galaxy_hourly), 07_weather_view.csv (public.fact_hourly_weather).
+' Logical (not FK-enforced) joins checked in code: Back-End/src/etl/toll-hourly.ts (EMISSIONS_SELECT: vkm x factors by
+'   vehicle_class 1-3; fact keys date, hour, exit_canonical, direction, role, toll_system, status),
+'   Back-End/src/etl/canonical-exit.ts (values match gold.exit_name_map.canonical_exit),
+'   Back-End/src/services/rain-effect.service.ts:196-197 and sandbox-event.service.ts:108-109 (date = ph_holidays.date_day,
+'   date = arena_events_verified.show_date), corridor-status.service.ts:137 and map-live.service.ts:84 (nlex_exit_id = nlex_exits.id).
+' Not drawn: ML output tables (gold.ml_*), daily summaries, bronze landing tables, etl_undo journal tables,
+'   gold.exit_km_post (not read by the API; lib/km-post.ts replaces it).
+!pragma layout smetana
+!include _style.iuml
+skinparam ranksep 40
+skinparam nodesep 25
+hide circle
+hide methods
+hide empty members
+skinparam class {
+  BackgroundColor<<dimension>> #FFFFFF
+  BackgroundColor<<fact>> #F2F4F7
+}
+
+package "gold: toll-derived hourly facts (no declared keys)" as GOLD {
+  class "gold.fact_traffic_hourly" as FTH <<fact>> {
+    date : date
+    hour : smallint
+    exit_canonical : text
+    direction : text
+    role : text
+    toll_system : text
+    status : text
+    --
+    class_1, class_2, class_3 : numeric
+    total : numeric
+  }
+  class "gold.fact_vkm_hourly" as FVK <<fact>> {
+    date, hour, exit_canonical,
+    direction, role, toll_system, status
+    --
+    vkm_1, vkm_2, vkm_3 : numeric
+  }
+  class "gold.fact_emissions_hourly" as FEM <<fact>> {
+    date, hour, exit_canonical, direction
+    --
+    class_1..3, total, vkm_1..3 : numeric
+    co2_tonnes : double precision
+    co_kg, no2_kg, pm25_kg
+  }
+  class "gold.fact_traffic_hourly_origin" as FTO <<fact>> {
+    date : date
+    hour : smallint
+    entry_canonical : text
+    direction : text
+    status : text
+    --
+    class_1..3, total : numeric
+  }
+}
+
+package "silver and public: Waze, incident and weather facts" as SILV {
+  class "silver.fact_waze_jams" as FWJ <<fact>> {
+    jam_id : varchar {PK}
+    location_id : integer {FK}
+    nlex_exit_id : integer
+    published_at : timestamptz
+    date_day, hour_of_day
+    --
+    level : integer
+    speed_kmh : numeric
+    delay_seconds : integer
+    length_meters : integer
+    (21 columns in all)
+  }
+  class "silver.fact_incident_log" as FIL <<fact>> {
+    incident_log_id : varchar {PK}
+    location_id : integer {FK}
+    incident_type_id : integer {FK}
+    nlex_exit_id : integer
+    published_at : timestamptz
+    date_day, hour_of_day
+    --
+    reliability, confidence : integer
+    mttc_minutes
+    (25 columns in all)
+  }
+  class "public.hourly_weather" as HW <<fact>> {
+    id : uuid {PK}
+    location_name : varchar {UK1}
+    timestamp_utc : timestamptz {UK1}
+    --
+    temperature, rainfall : numeric
+    wind_speed, humidity : numeric
+    quality_score
+    (34 columns in all)
+  }
+}
+
+package "silver: NLEX incident records (located by km post)" as SREC {
+  class "silver.nlex_accident_events_clean" as ACC <<fact>> {
+    event_number : integer
+    event_start_date : timestamp
+    direction : text
+    km_value, corridor_km : numeric
+    --
+    main_cause, sub_cause : text
+    number_of_injured : integer
+    clearance_min
+    (22 columns in all)
+  }
+  class "silver.nlex_breakdown_events_clean" as BRK <<fact>> {
+    event_number : integer
+    event_encoded_date : timestamp
+    direction : text
+    km_value, corridor_km : numeric
+    --
+    vehicle_class, main_cause : text
+    deployment_count
+    (22 columns in all)
+  }
+}
+
+class "public.dim_time" as DT <<dimension>> {
+  time_id : bigint {PK}, YYYYMMDDHH24
+  timestamp_utc : timestamptz {UK}
+  timestamp_pht : timestamp
+  hour_of_day, day_of_week : integer
+  month, year, quarter : integer
+  is_weekend, is_holiday : boolean
+}
+class "silver.dim_location" as DL <<dimension>> {
+  location_id : integer {PK}
+  segment_name : varchar {UK}
+  start_node, end_node : varchar
+  start_exit_id, end_exit_id : uuid
+  segment_order : integer
+  length_meters : numeric
+  geom : geometry
+}
+class "silver.dim_incident_type" as DIT <<dimension>> {
+  incident_type_id : integer {PK}
+  category : varchar {UK1}
+  severity_level : varchar {UK1}
+  report_source : varchar {UK1}
+}
+class "silver.nlex_exit_reference" as XR <<dimension>> {
+  id : uuid {PK}
+  exit_name : text {UK}
+  latitude, longitude
+  sb_entry, sb_exit : boolean
+  nb_entry, nb_exit : boolean
+}
+class "silver.nlex_exits_clean\n(view public.nlex_exits)" as XC <<dimension>> {
+  id : integer
+  exit_id : integer
+  exit_name : text
+  latitude, longitude
+}
+class "gold.exit_name_map" as XM <<dimension>> {
+  source_name : text {PK}
+  canonical_exit : text
+  resolved : boolean
+}
+class "nlex_emission_factors\n(bronze; silver copy)" as EF <<dimension>> {
+  id : integer
+  vehicle_class : integer, 1 to 3
+  co2_g_per_km, co_g_per_km
+  no2_g_per_km, pm25_g_per_km
+}
+class "public.ph_holidays\n(view public.dim_holiday)" as PH <<dimension>> {
+  date_day : date {PK}
+  holiday_name : text
+  holiday_type : text
+}
+class "silver.arena_events_verified" as AEV <<dimension>> {
+  id : integer {PK}
+  show_date : date
+  venue, act, status : text
+  reported_attendance : integer
+}
+
+' layout hints
+XR -[hidden]down-> FTH
+DIT -[hidden]down-> FTO
+XM -[hidden]down-> ACC
+
+' gold: derivations and conformed exit key (all logical)
+FVK ..> FTH : same key;\nderived from
+FEM ..> FVK : vkm x factor
+FEM "*" ..> "3" EF : vehicle_class 1-3
+FTH "*" ..> "1" XM : exit_canonical =\ncanonical_exit
+FTO "*" ..> "1" XM : entry_canonical =\ncanonical_exit
+FTH "*" ..> "0..1" PH : date = date_day
+FTH "*" ..> "0..*" AEV : date = show_date
+
+' silver: declared foreign keys (solid) and logical joins (dashed)
+FWJ "*" --> "0..1" DL : <<FK>> location_id
+FIL "*" --> "0..1" DL : <<FK>> location_id
+FIL "*" --> "0..1" DIT : <<FK>> incident_type_id
+FWJ "*" ..> "0..1" XC : nlex_exit_id = id
+FWJ "*" ..> "1" DT : time_id = hour\nof published_at
+FIL "*" ..> "1" DT : time_id = hour\nof published_at
+HW "*" ..> "1" DT : time_id = hour\nof timestamp_utc
+HW "*" ..> "0..1" DL : start_node =\nlocation_name
+DL "*" ..> "0..2" XR : start_exit_id,\nend_exit_id = id
+
+legend bottom left
+  Solid arrow: foreign key declared in the database (3 of the 4 declared FKs; the 4th links two ML tables).
+  Dashed arrow: logical join made in SQL or ETL code, not enforced by a foreign key.
+  The gold toll facts have no primary key; their grain is the listed key columns, and the upload replaces
+  rows by that key. v_nlex_galaxy_hourly joins dim_time x dim_location to weather, Waze jams and incidents
+  on (location_id, time_id) and to arena events on date. Accident and breakdown records are placed on the
+  corridor by corridor_km (lib/km-post.ts), not by a dimension key.
+endlegend
+@enduml

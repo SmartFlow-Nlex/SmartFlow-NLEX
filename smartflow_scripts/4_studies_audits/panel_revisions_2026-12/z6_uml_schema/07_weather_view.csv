@@ -1,0 +1,46 @@
+kind,object,ordinal_position,detail
+view,public.fact_hourly_weather,," SELECT w.id,
+    l.location_id,
+    w.location_name,
+    (to_char(w.timestamp_utc, 'YYYYMMDDHH24'::text))::bigint AS time_id,
+    w.timestamp_utc,
+    w.latitude,
+    w.longitude,
+    w.temperature,
+    w.temperature_source,
+    w.rainfall,
+    w.rainfall_source,
+    w.wind_speed,
+    w.wind_speed_source,
+    w.wind_gusts,
+    w.wind_gusts_source,
+    w.humidity,
+    w.humidity_source,
+    w.dew_point,
+    w.surface_pressure,
+    w.weather_description,
+    w.validation_status,
+    w.quality_score
+   FROM (hourly_weather w
+     LEFT JOIN dim_location l ON ((((w.location_name)::text = (l.start_node)::text) OR (((w.location_name)::text = 'Sta. Ines'::text) AND (l.location_id = 19)))));"
+column,silver.hourly_weather_clean,1,id bigint
+column,silver.hourly_weather_clean,2,cell_id integer
+column,silver.hourly_weather_clean,3,cell_name text
+column,silver.hourly_weather_clean,4,latitude double precision
+column,silver.hourly_weather_clean,5,longitude double precision
+column,silver.hourly_weather_clean,6,recorded_at timestamp with time zone
+column,silver.hourly_weather_clean,7,temp double precision
+column,silver.hourly_weather_clean,8,feels_like double precision
+column,silver.hourly_weather_clean,9,pressure integer
+column,silver.hourly_weather_clean,10,humidity integer
+column,silver.hourly_weather_clean,11,dew_point double precision
+column,silver.hourly_weather_clean,12,uvi double precision
+column,silver.hourly_weather_clean,13,clouds integer
+column,silver.hourly_weather_clean,14,visibility integer
+column,silver.hourly_weather_clean,15,wind_speed double precision
+column,silver.hourly_weather_clean,16,wind_deg integer
+column,silver.hourly_weather_clean,17,wind_gust double precision
+column,silver.hourly_weather_clean,18,weather_main text
+column,silver.hourly_weather_clean,19,weather_desc text
+column,silver.hourly_weather_clean,20,pop double precision
+column,silver.hourly_weather_clean,21,rain_1h double precision

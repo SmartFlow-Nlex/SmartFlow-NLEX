@@ -1,0 +1,13 @@
+period,states,test,statistic,df,pValue,cellsExpectedUnder5,cells
+all,3 states,type mix,252.47705281536625,10,1.6358010500853686e-48,0,18
+all,3 states,severity mix (PDO/injury/fatal),14.674533021161597,4,0.005426119157821617,1,9
+all,4 states (free-flow split),type mix,692.399299582273,15,7.746399876895553e-138,0,24
+all,4 states (free-flow split),severity mix (PDO/injury/fatal),38.93703896705485,6,7.363896038179152e-7,1,12
+day,3 states,type mix,180.08242319279213,10,2.25246712200825e-33,0,18
+day,3 states,severity mix (PDO/injury/fatal),8.449484137514085,4,0.07643331352415084,1,9
+day,4 states (free-flow split),type mix,424.352379638323,15,5.222681229816091e-81,0,24
+day,4 states (free-flow split),severity mix (PDO/injury/fatal),19.634618220006395,6,0.003215888706382736,1,12
+night,3 states,type mix,108.52632903760845,10,1.0573339809280973e-18,0,18
+night,3 states,severity mix (PDO/injury/fatal),6.67567370627961,4,0.15405261944586557,2,9
+night,4 states (free-flow split),type mix,176.9140530901012,15,9.953264954748501e-30,0,24
+night,4 states (free-flow split),severity mix (PDO/injury/fatal),12.122261195551962,6,0.05929622911304494,3,12

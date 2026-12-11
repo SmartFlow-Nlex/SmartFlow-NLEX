@@ -1,0 +1,21 @@
+year,rank,sub_cause,n,share_pct
+2022,1,Driver Error,2017,43.8
+2022,2,Insufficient Braking Distance,1377,29.9
+2022,3,Miscalculation,671,14.6
+2022,4,Driver Fell Asleep,124,2.7
+2023,1,Driver Error,3004,58.8
+2023,2,Insufficient Braking Distance,1027,20.1
+2023,3,Miscalculation,509,10.0
+2023,4,Driver Fell Asleep,128,2.5
+2024,1,Insufficient Braking Distance,1420,30.5
+2024,2,Miscalculation,1372,29.4
+2024,3,Driver Error,1076,23.1
+2024,4,Driver Fell Asleep,162,3.5
+2025,1,Miscalculation,2284,45.4
+2025,2,Insufficient Braking Distance,1609,32.0
+2025,3,Driver Error,282,5.6
+2025,4,Driver Fell Asleep,161,3.2
+2026,1,Miscalculation,869,45.6
+2026,2,Insufficient Braking Distance,591,31.0
+2026,3,Detachable Parts,67,3.5
+2026,4,Driver Error,65,3.4

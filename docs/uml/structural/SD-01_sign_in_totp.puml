@@ -1,0 +1,72 @@
+@startuml SD-01_sign_in_totp
+' SD-01  Sequence diagram: dashboard sign-in with email/password and an authenticator code (TOTP), as built.
+' Sources: Front-End-Dashboard/app/page.tsx (handleSignInSubmit :285-345, verifyCode :510-560), lib/mfa.ts (beginSecondStep,
+'   submitCode = mfa.challengeAndVerify), lib/sign-in-attempts.ts (MAX_TRIES = 3), app/dashboard/layout.tsx (GET /api/auth/role);
+'   Back-End/src/routes/auth.routes.ts (/trusted-device, /trusted-device/check, /role), middleware/auth.middleware.ts
+'   (authenticateToken: aal2 check, 401 mfa_required, 403 role_pending), lib/device-trust.ts (DEVICE_TRUST_DAYS = 7),
+'   lib/user-roles.ts (public.app_user_roles), routes/audit-log.routes.ts + services/audit.ts (POST /api/audit-log/activity -> audit_logs).
+!include _style.iuml
+skinparam responseMessageBelowArrow true
+autonumber "0."
+hide footbox
+
+actor "Operator" as OP
+participant "Authenticator\napp (phone)" as TOTP
+participant "Sign-in page\n(Electron / Next.js)" as UI
+participant "Supabase Auth" as SB
+participant "SmartFlow API\n(Express)" as API
+database "PostgreSQL\n(RDS)" as DB
+
+OP -> UI : enter email and password
+UI -> SB : signInWithPassword(email, password)
+alt wrong email or password
+  SB --> UI : invalid_credentials
+  UI --> OP : "Incorrect email or password"\n(wait after 3 wrong tries)
+else password accepted
+  SB --> UI : session at aal1 (password only)
+end
+
+opt this browser holds a trusted-device pass
+  UI -> API : POST /api/auth/trusted-device/check\n(aal1 token, x-device-trust)
+  API -> SB : getUser(token)
+  API --> UI : 200: pass honoured, no code (go to 24)\n401 mfa_required: continue
+end
+
+UI -> SB : mfa.listFactors()
+alt no verified authenticator (first sign-in)
+  UI -> SB : mfa.enroll(totp)
+  SB --> UI : QR code and setup key
+  UI --> OP : show QR code
+  OP -> TOTP : scan QR code
+end
+OP -> TOTP : read current 6-digit code
+OP -> UI : enter code
+UI -> SB : mfa.challengeAndVerify(factorId, code)
+alt code wrong or expired
+  SB --> UI : mfa_verification_failed
+  UI --> OP : ask for the current code
+else code accepted
+  SB --> UI : session raised to aal2\n(new access token)
+end
+
+opt "Remember this device for 7 days"
+  UI -> API : POST /api/auth/trusted-device\n(aal2 token)
+  API -> API : requestPassedCode():\naal2 required
+  API -> DB : INSERT audit_logs\n(session.device_trusted)
+  API --> UI : signed device pass (7 days)
+end
+
+UI -> API : POST /api/audit-log/activity\n(session.authenticator_added once,\nsession.login)
+API -> SB : verifiedUser(token):\ngetUser, aal2 check
+API -> DB : INSERT audit_logs\n(user, role, action)
+
+UI -> API : GET /api/auth/role
+API -> DB : resolveRole():\napp_user_roles
+API --> UI : data-analyst | tcc-operator |\nincident-operator | pending
+UI --> OP : open dashboard; sidebar\nfiltered by role
+
+== every protected request afterwards ==
+UI -> API : GET / POST /api/... (Bearer token)
+API -> API : authenticateToken:\nvalid token, aal2 or device pass,\nrole assigned; authorizeRoles()
+API --> UI : 200 data\n401 token_expired / mfa_required\n403 role_denied / role_pending
+@enduml

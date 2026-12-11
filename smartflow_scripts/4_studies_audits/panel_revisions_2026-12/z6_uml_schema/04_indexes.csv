@@ -1,0 +1,31 @@
+table_schema,table_name,indexname,indexdef
+gold,fact_emissions_hourly,ix_feh_date_2,CREATE INDEX ix_feh_date_2 ON gold.fact_emissions_hourly USING btree (date)
+gold,fact_emissions_hourly,ix_feh_exit_2,CREATE INDEX ix_feh_exit_2 ON gold.fact_emissions_hourly USING btree (exit_canonical)
+gold,fact_traffic_hourly,ix_fth_date,CREATE INDEX ix_fth_date ON gold.fact_traffic_hourly USING btree (date)
+gold,fact_traffic_hourly,ix_fth_date_hour,"CREATE INDEX ix_fth_date_hour ON gold.fact_traffic_hourly USING btree (date, hour)"
+gold,fact_traffic_hourly,ix_fth_exit,CREATE INDEX ix_fth_exit ON gold.fact_traffic_hourly USING btree (exit_canonical)
+gold,fact_traffic_hourly_origin,ix_fto_date,CREATE INDEX ix_fto_date ON gold.fact_traffic_hourly_origin USING btree (date)
+gold,fact_traffic_hourly_origin,ix_fto_entry,CREATE INDEX ix_fto_entry ON gold.fact_traffic_hourly_origin USING btree (entry_canonical)
+gold,fact_vkm_hourly,ix_fvh_date,CREATE INDEX ix_fvh_date ON gold.fact_vkm_hourly USING btree (date)
+public,hourly_weather,hourly_weather_location_name_timestamp_utc_key,"CREATE UNIQUE INDEX hourly_weather_location_name_timestamp_utc_key ON public.hourly_weather USING btree (location_name, timestamp_utc)"
+public,hourly_weather,hourly_weather_pkey,CREATE UNIQUE INDEX hourly_weather_pkey ON public.hourly_weather USING btree (id)
+public,hourly_weather,idx_hourly_weather_local_date,CREATE INDEX idx_hourly_weather_local_date ON public.hourly_weather USING btree (((((timestamp_utc AT TIME ZONE 'UTC'::text) + '08:00:00'::interval))::date))
+public,hourly_weather,idx_hw_validation,CREATE INDEX idx_hw_validation ON public.hourly_weather USING btree (validation_status)
+silver,fact_incident_log,fact_incident_log_pkey,CREATE UNIQUE INDEX fact_incident_log_pkey ON silver.fact_incident_log USING btree (incident_log_id)
+silver,fact_incident_log,idx_incident_log_active,CREATE INDEX idx_incident_log_active ON silver.fact_incident_log USING btree (is_active) WHERE is_active
+silver,fact_incident_log,idx_incident_log_day_hour,"CREATE INDEX idx_incident_log_day_hour ON silver.fact_incident_log USING btree (date_day, hour_of_day)"
+silver,fact_incident_log,idx_incident_log_geom,CREATE INDEX idx_incident_log_geom ON silver.fact_incident_log USING gist (geom)
+silver,fact_incident_log,idx_incident_log_last_seen,CREATE INDEX idx_incident_log_last_seen ON silver.fact_incident_log USING btree (last_seen_at DESC)
+silver,fact_incident_log,idx_incident_log_match,CREATE INDEX idx_incident_log_match ON silver.fact_incident_log USING btree (corridor_match)
+silver,fact_waze_jams,fact_waze_jams_pkey,CREATE UNIQUE INDEX fact_waze_jams_pkey ON silver.fact_waze_jams USING btree (jam_id)
+silver,fact_waze_jams,idx_waze_jams_active,CREATE INDEX idx_waze_jams_active ON silver.fact_waze_jams USING btree (is_active) WHERE is_active
+silver,fact_waze_jams,idx_waze_jams_day_hour,"CREATE INDEX idx_waze_jams_day_hour ON silver.fact_waze_jams USING btree (date_day, hour_of_day)"
+silver,fact_waze_jams,idx_waze_jams_geom,CREATE INDEX idx_waze_jams_geom ON silver.fact_waze_jams USING gist (geom)
+silver,fact_waze_jams,idx_waze_jams_last_seen,CREATE INDEX idx_waze_jams_last_seen ON silver.fact_waze_jams USING btree (last_seen_at DESC)
+silver,nlex_accident_events_clean,ix_silver_accident_corridor_km,CREATE INDEX ix_silver_accident_corridor_km ON silver.nlex_accident_events_clean USING btree (corridor_km)
+silver,nlex_accident_events_clean,ix_silver_accident_start_date,CREATE INDEX ix_silver_accident_start_date ON silver.nlex_accident_events_clean USING btree (event_start_date)
+silver,nlex_breakdown_events_clean,ix_silver_breakdown_corridor_km,CREATE INDEX ix_silver_breakdown_corridor_km ON silver.nlex_breakdown_events_clean USING btree (corridor_km)
+silver,nlex_breakdown_events_clean,ix_silver_breakdown_encoded_date,CREATE INDEX ix_silver_breakdown_encoded_date ON silver.nlex_breakdown_events_clean USING btree (event_encoded_date)
+silver,nlex_breakdown_events_clean,ix_silver_breakdown_main_cause,CREATE INDEX ix_silver_breakdown_main_cause ON silver.nlex_breakdown_events_clean USING btree (main_cause)
+silver,waze_jam_hourly_exit,waze_jam_hourly_exit_day_idx,"CREATE INDEX waze_jam_hourly_exit_day_idx ON silver.waze_jam_hourly_exit USING btree (date_day, nlex_exit_id)"
+silver,waze_jam_hourly_exit,waze_jam_hourly_exit_pkey,"CREATE UNIQUE INDEX waze_jam_hourly_exit_pkey ON silver.waze_jam_hourly_exit USING btree (date_day, hour_of_day, nlex_exit_id, on_corridor, at_exit)"

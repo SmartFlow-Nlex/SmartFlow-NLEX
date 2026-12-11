@@ -10,6 +10,7 @@ import { limitsBeforeCache, readLimiterAfterCache } from "./middleware/rate-limi
 import apiRoutes from "./routes/index.js";
 import { env } from "./config/env.js";
 import { errorHandler, notFoundHandler } from "./middleware/error.middleware.js";
+import { requestMetrics } from "./services/availability-monitor.js";
 
 export const app = express();
 /* Security headers (security audit #12, 9 Nov 2026): no "X-Powered-By: Express" telling a scanner what to try, plus
@@ -54,7 +55,10 @@ app.use(morgan("dev"));
    The flood ceiling and the write limits run before the cache; the read limit runs after it, so a cache hit is
    never counted against it. The cache sits before the routes so handlers never see a request it can answer. */
 /* roleGate (30 Nov 2026): the role-limited records that stay cached are checked before the cache can answer them. */
-app.use("/api", ...limitsBeforeCache, roleGate, routeCache, readLimiterAfterCache, apiRoutes);
+/* requestMetrics (Dec 2026, panel revision M1) goes first so every API answer is timed and counted, a refusal or a
+   cache hit included, for the Audit Log's System Availability panel. It only counts in memory; /api/health and the
+   server's own warmer are left out (services/availability-monitor.ts). */
+app.use("/api", requestMetrics, ...limitsBeforeCache, roleGate, routeCache, readLimiterAfterCache, apiRoutes);
 
 app.use(notFoundHandler);
 app.use(errorHandler);

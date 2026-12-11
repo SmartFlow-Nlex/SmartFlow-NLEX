@@ -1,0 +1,43 @@
+@startuml AD-06a_sandbox_run
+' Figure 3.2.1.1.2.5 (a) Activity Diagram: Agent-Based Simulation Sandbox, Set-Up, Run and Decision
+' Source of truth: Front-End-Dashboard/app/dashboard/scenario-sandbox/page.tsx (corridor and segment up to 5 km,
+' MAX_SEG_M = 5000, carriageway NB / SB / Both; the "Lanes" what-if sliders and the "On this segment" list were
+' removed 29 Nov 2026, the lane count comes from the road; interventions; scenario events; baseline; confidence run;
+' Replay; Export CSV via exportRun.ts; Recommendations card with DecisionControl card "sandbox.recommendations"),
+' simulation.ts (IDM car-following, MOBIL lane changes), recommendation.ts,
+' Back-End/src/routes/ai-sandbox.routes.ts (demand-profile, plaza-flows, hotspots, event-day).
+' Connector (C) continues in AD-06b (AI command) and returns as (S).
+!include _style.iuml
+mainframe act Simulation Sandbox: Set-Up, Run and Decision
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Data Warehouse|
+|Operator|
+start
+:Open the Simulation Sandbox (all three roles): a live simulation is already running;
+:Set the road (origin and destination exits, a segment of up to 5 km, NB, SB or both) and the demand (inflow, a forecast day or a Philippine Arena event day);
+|SmartFlow API|
+:Serve demand, plaza flows, hotspots and event days (GET /api/ai-sandbox/demand-profile, /plaza-flows, /hotspots, /event-day);
+|Data Warehouse|
+:Read gold.fact_traffic_hourly, stored forecasts and incident records;
+|SmartFlow Dashboard|
+:Rebuild the simulation with the road's own lane count: every vehicle drives itself (IDM car-following, MOBIL lane changes);
+|Operator|
+if (How to change the scenario?) then ([by hand])
+  :Add interventions (close lanes, speed-limit zone, shut toll booths, lane reallocation) or events (breakdown, collision, overturned vehicle, flood, roadworks, rain), if any;
+else ([by command])
+  :Type a command (Figure 3.2.1.1.2.5 (b));
+  (C)
+  detach
+endif
+|SmartFlow Dashboard|
+(S)
+:Measure speed, flow, queues and unmet demand, and write the Recommendations card for each carriageway;
+|Operator|
+:Read the results. Optionally capture a baseline and compare, run 3 to 20 confidence runs (95% interval), replay the incident or export the run (CSV);
+:Accept, Modify or Reject the Recommendations, with a note (required to modify or reject);
+|SmartFlow API|
+:Record the decision in the audit log (Figure 3.2.1.1.2.2 (c));
+stop
+@enduml

@@ -1,0 +1,63 @@
+direction,measured_km_bin,n,sample_location,sample_location2
+EB,10,111,Carriageway,Toll Plaza
+EB,15,629,Carriageway,Toll Plaza
+EB,20,141,Carriageway,Toll Plaza
+EB,25,23,Interchange,Toll Plaza
+EB,30,9,Carriageway,Toll Plaza
+EB,35,2,Interchange,Interchange
+EB,65,6,Interchange,Toll Plaza
+EB,70,4,Interchange,Toll Plaza
+EB,80,3,Interchange,Toll Plaza
+EB,85,1,Carriageway,Carriageway
+EB,south_of_km12,230,Carriageway,Toll Plaza
+NB,10,599,Carriageway,Toll Plaza
+NB,15,1277,Carriageway,TSF
+NB,20,1159,Carriageway,TSF
+NB,25,607,Carriageway,Toll Plaza
+NB,30,605,Carriageway,TSF
+NB,35,253,Carriageway,TSF
+NB,40,287,Carriageway,TSF
+NB,45,824,Carriageway,Toll Plaza
+NB,50,558,Carriageway,TSF
+NB,55,363,Carriageway,TSF
+NB,60,291,Carriageway,Carriageway
+NB,65,953,Carriageway,Toll Plaza
+NB,70,318,Carriageway,TSF
+NB,75,442,Carriageway,TSF
+NB,80,536,Carriageway,Toll Plaza
+NB,85,92,Carriageway,Toll Plaza
+NB,south_of_km12,826,Carriageway,Toll Plaza
+SB,10,349,Carriageway,Toll Plaza
+SB,15,1017,Carriageway,TSF
+SB,20,980,Carriageway,TSF
+SB,25,2071,Carriageway,Toll Plaza
+SB,30,679,Carriageway,TSF
+SB,35,348,Carriageway,TSF
+SB,40,159,Carriageway,TSF
+SB,45,506,Carriageway,TSF
+SB,50,350,Carriageway,Carriageway
+SB,55,586,Carriageway,Toll Plaza
+SB,60,337,Carriageway,TSF
+SB,65,492,Carriageway,Toll Plaza
+SB,70,437,Carriageway,TSF
+SB,75,390,Carriageway,TSF
+SB,80,359,Carriageway,Toll Plaza
+SB,85,43,Carriageway,Toll Plaza
+SB,south_of_km12,227,Carriageway,Toll Plaza
+Tabang NB,30,11,Carriageway,Carriageway
+Tabang NB,35,24,Carriageway,Toll Plaza
+Tabang NB,40,1,TSF,TSF
+Tabang SB,30,6,Carriageway,Carriageway
+Tabang SB,35,17,Carriageway,Toll Plaza
+Tabang SB,55,1,Toll Plaza,Toll Plaza
+WB,10,98,Carriageway,Toll Plaza
+WB,15,158,Carriageway,Toll Plaza
+WB,20,269,Carriageway,Toll Plaza
+WB,25,12,Interchange,Toll Plaza
+WB,30,16,Interchange,Toll Plaza
+WB,35,11,Interchange,ODB
+WB,45,4,Interchange,Interchange
+WB,65,9,Interchange,Toll Plaza
+WB,70,5,Interchange,Toll Plaza
+WB,80,7,Interchange,Toll Plaza
+WB,south_of_km12,193,Carriageway,Toll Plaza

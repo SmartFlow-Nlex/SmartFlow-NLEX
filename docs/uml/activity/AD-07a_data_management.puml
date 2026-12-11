@@ -1,0 +1,41 @@
+@startuml AD-07a_data_management
+' Figure 3.2.1.1.2.6 (a) Activity Diagram: Data Management (file upload through the ETL gates)
+' Source of truth: Front-End-Dashboard/app/dashboard/data-management/page.tsx, Back-End/src/routes/upload.routes.ts
+' (GET open to all three roles, writes Data Analyst only), Back-End/src/controllers/upload.controller.ts
+' (POST /file[?mode=check], GET /history, /retraining, POST /:id/undo), Back-End/src/etl/index.ts (Gates 1-4, bronze to
+' silver, toll files to gold, one transaction, check = run and roll back), Back-End/src/etl/undo.ts (UNDO_KEEP = 10).
+!include _style.iuml
+skinparam wrapWidth 150
+mainframe act Data Management
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API (ETL)|
+|Data Warehouse|
+|Operator|
+start
+:Open Data Management (all three roles);
+|SmartFlow Dashboard|
+:Show the upload history and the weekly retraining record (GET /api/upload/history, /retraining). Uploads do not retrain the models;
+if (Data Analyst?) then ([no])
+  |Operator|
+  :View the history and retraining record (read-only);
+  stop
+else ([yes])
+endif
+|Operator|
+repeat :Choose a file (CSV, TSV, JSON, XLSX or XLS) and check it first;
+  |SmartFlow API (ETL)|
+  :Run the gates (POST /api/upload/file?mode=check): 1 source and schema, 2 dataset type (toll, accident or breakdown) and required columns, 3 NLEX corridor filter (rows set aside with a reason), 4 transformation and business rules;
+  |Data Warehouse|
+  :Load bronze, publish to silver (toll files to gold) in one transaction, then roll it back;
+  |SmartFlow Dashboard|
+  :Show the gate results, rows set aside, "Compared with what's loaded", "Days in this file" and "Compared with the same period last year";
+  |SmartFlow Dashboard|
+  backward :Write nothing (fix the file or pick another);
+repeat while (Load it?) is ([no]) not ([yes])
+|Data Warehouse|
+:Commit after the gates run again (POST /api/upload/file): bronze, then silver or gold, with an undo journal and an upload record;
+|Operator|
+:If needed, undo one of the latest 10 loads: preview, then confirm (POST /api/upload/:id/undo);
+stop
+@enduml

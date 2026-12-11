@@ -1,0 +1,66 @@
+@startuml SD-02_upload_publish_undo
+' SD-02  Sequence diagram: data upload through validation Gates 1-4, publish to silver/gold, and undo (Data Management page).
+' Sources: Front-End-Dashboard/app/dashboard/data-management/page.tsx (uploadFile :633-700, startUndo/confirmUndo :560-604);
+'   Back-End/src/routes/upload.routes.ts (authenticateToken; writes Data Analyst only), middleware/upload.middleware.ts (multer),
+'   controllers/upload.controller.ts (mode=check -> dryRun), etl/index.ts (runPipeline :136-204, Gates 1-4, recordEntry -> audit),
+'   etl/loader.ts (BEGIN ... COMMIT / ROLLBACK), etl/publish.ts (bronze -> silver), etl/toll-hourly.ts (toll files -> gold.fact_*),
+'   etl/undo.ts (etl_undo journal, UNDO_KEEP = 10, upload.undone / upload.undo_refused), services/upload.service.ts (data_uploads),
+'   middleware/route-cache.ts:247-253 (a published upload or undo refreshes every cached read).
+!include _style.iuml
+skinparam responseMessageBelowArrow true
+autonumber "0."
+hide footbox
+
+actor "Data Analyst" as DA
+participant "Data Management\npage" as UI
+participant "Upload API\n(/api/upload)" as API
+participant "ETL pipeline\n(etl/index.ts)" as ETL
+database "PostgreSQL (RDS)\nbronze, silver, gold,\netl_undo, public" as DB
+
+DA -> UI : choose file (and dates);\nCheck or Load
+UI -> API : POST /api/upload/file[?mode=check]\n(multipart, Bearer token)
+API -> API : authenticateToken;\nauthorizeRoles(data-analyst);\nmulter stores the file
+alt role is not Data Analyst
+  API --> UI : 403 role_denied
+end
+API -> ETL : runPipeline(file,\n{dryRun, window, actor})
+
+ETL -> ETL : Gate 1 Source availability and schema (parse)\nGate 2 Dataset identification, required columns\nGate 3 NLEX corridor filter, referential integrity\n(rows set aside with reasons)\nGate 4 Schema transformation, business rules
+alt a gate fails
+  ETL -> DB : INSERT public.data_uploads (failed, loads only);\nINSERT public.audit_logs (upload.failed / upload.checked)
+  ETL --> API : result: failed gate and reason
+else all gates passed
+  ETL -> DB : BEGIN; open undo journal (etl_undo.batches)
+  ETL -> DB : INSERT bronze rows
+  ETL -> DB : publish: silver.* (incidents, emissions) or\ngold.fact_traffic_hourly, fact_vkm_hourly,\nfact_emissions_hourly (toll files)
+  alt mode=check
+    ETL -> DB : ROLLBACK (nothing kept);\nINSERT audit_logs (upload.checked)
+  else load
+    ETL -> DB : COMMIT; INSERT data_uploads; attach undo\njournal (latest 10 kept); INSERT audit_logs\n(upload.loaded)
+  end
+  ETL --> API : result: gate log, row counts,\ndestination, can_undo
+end
+API --> UI : 200 {gates, stats, upload_id}
+opt load committed
+  API -> API : route cache refreshes\nevery module (after response)
+end
+UI --> DA : each gate passed / failed;\nrows written, set aside, published
+
+== undo a load (Upload history) ==
+DA -> UI : Undo upload #id
+UI -> API : POST /api/upload/:id/undo?mode=check
+API -> DB : BEGIN; delete rows under the journal's "new" keys;\nrestore "old" rows; ROLLBACK (preview only)
+API --> UI : preview: rows removed / restored
+UI --> DA : confirm dialog with preview
+DA -> UI : confirm
+UI -> API : POST /api/upload/:id/undo
+alt a later load still in place changed the same tables
+  API -> DB : INSERT audit_logs (upload.undo_refused)
+  API --> UI : not undone: undo the later load first
+else no conflict
+  API -> DB : BEGIN; delete "new" rows; put back "old" rows;\nbatch "undone"; COMMIT; INSERT audit_logs (upload.undone)
+  API --> UI : done: rows taken out, rows put back
+  API -> API : route cache refreshes\nevery module
+end
+UI --> DA : result note; history reloaded
+@enduml

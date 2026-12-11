@@ -1,0 +1,27 @@
+k,v1,v2,n
+days_in_span,,,1570
+exit,Angeles,17,14364
+exit,Balagtas,11,16169
+exit,Balintawak,1,19457
+exit,Bocaue Barrier,7,16048
+exit,Bocaue Interchange,8,17994
+exit,CDV/PH Arena,6,10827
+exit,Dau,18,34976
+exit,Marilao,5,14417
+exit,Mexico,16,258
+exit,Meycauayan,4,19156
+exit,NLEX Harbor Link,2,12907
+exit,Paso de Blas Valenzuela,3,24624
+exit,Pulilan,13,16596
+exit,San Fernando,15,20829
+exit,San Simon,14,15786
+exit,SCTEX,19,374
+exit,Sta. Ines,20,10766
+exit,Sta. Rita Guiguinto,12,17247
+exit,Tabang Guiguinto,10,2464
+exit,Tambubong,9,1601
+gap_days>1,2024-02-29,3,
+gap_days>1,2026-01-03,16,
+on_corridor,false,,773919
+on_corridor,true,,286860
+window,2022-01-01,2026-04-19,1553

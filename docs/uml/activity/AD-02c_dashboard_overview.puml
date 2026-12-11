@@ -1,0 +1,35 @@
+@startuml AD-02c_dashboard_overview
+' Figure 3.2.1.1.2.1 (c) Activity Diagram: Dashboard Overview
+' Source of truth: Front-End-Dashboard/components/overview/OverviewLive.tsx (hero, four tiles, counts,
+' three worst exit-directions + "See all", Live Corridor Status), Back-End/src/controllers/map-comparison.controller.ts
+' (GET /api/map-comparison/real-time from silver.fact_waze_jams / bronze.waze_raw_alerts, GET /live-rain via
+' services/live-rain.service.ts -> Open-Meteo), Back-End/src/routes/maintenance.routes.ts (GET /list).
+' The old "Key Features" block is gone from the page.
+!include _style.iuml
+mainframe act Dashboard Overview
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Data Sources|
+|Operator|
+start
+:Open the Overview tab (first page after sign-in);
+repeat
+  |SmartFlow API|
+  :Serve the live Waze feed and its age (GET /api/map-comparison/real-time), the maintenance list (GET /api/maintenance/list) and current rain (GET /api/map-comparison/live-rain);
+  |Data Sources|
+  :Read silver.fact_waze_jams, bronze.waze_raw_alerts and maintenance rows. Ask Open-Meteo for rain;
+  |SmartFlow Dashboard|
+  :Show the hero (corridor state, feed age) and four tiles: Traffic now, Waze reports, Maintenance, Weather now;
+  :Show exit-direction counts by state and the three slowest exit-directions, worst first;
+  |Operator|
+  if (See all?) then ([yes])
+    :Open every slow or congested exit-direction (queue, delay, speed);
+  else ([no])
+  endif
+  :Read Live Corridor Status for each exit and direction;
+  |SmartFlow Dashboard|
+  backward :Wait 60 s, then refresh;
+repeat while (Tab open?) is ([yes]) not ([no])
+stop
+@enduml

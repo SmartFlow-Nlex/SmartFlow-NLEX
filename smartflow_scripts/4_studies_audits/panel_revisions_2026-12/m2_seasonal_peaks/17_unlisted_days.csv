@@ -1,0 +1,7 @@
+date,dow,what,in_ph_holidays,entries,baseline_median,baseline_days,pct_vs_median
+2022-05-09,Mon,national election day,false,199321,301573,8,-33.9
+2023-01-02,Mon,Monday after New Year,false,269055,321832,8,-16.4
+2023-10-30,Mon,barangay election day,false,265290,333212,7,-20.4
+2024-07-24,Wed,Typhoon Carina (p. 283),false,105090,357380,8,-70.6
+2025-05-12,Mon,national election day,false,255048,377280,8,-32.4
+2025-11-10,Mon,Super Typhoon Uwan (p. 282),false,155388,381405,7,-59.3

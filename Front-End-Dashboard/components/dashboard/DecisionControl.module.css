@@ -1,0 +1,165 @@
+/* DecisionControl: Accept / Modify / Reject at the foot of a prescriptive card (panel revision Z4, Dec 2026).
+   Quiet by design: a hairline above, small outlined pills, colour only on the chosen one. Tokens only, so it
+   follows the light and dark themes and each page's accent. */
+
+.dc {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin-top: 4px;
+  padding-top: 12px;
+  border-top: 1px solid var(--border-default);
+  font-size: var(--fs-label, 12px);
+  color: var(--text-secondary);
+}
+
+.row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 14px;
+}
+
+.label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-weight: 600;
+  letter-spacing: 1px;
+  text-transform: uppercase;
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+
+.btns {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 30px;
+  padding: 0 12px;
+  border: 1px solid var(--border-strong, var(--border-default));
+  border-radius: var(--radius-full, 999px);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: var(--fs-label, 12px);
+  font-weight: 600;
+  letter-spacing: 0.4px;
+  cursor: pointer;
+  transition: background-color 150ms ease, border-color 150ms ease, color 150ms ease;
+}
+.btn:hover:not(:disabled) {
+  border-color: var(--hairline-hover, var(--border-strong));
+  color: var(--text-primary);
+  background: color-mix(in srgb, var(--text-primary) 5%, transparent);
+}
+.btn:focus-visible,
+.link:focus-visible,
+.submit:focus-visible,
+.cancel:focus-visible {
+  outline: 2px solid var(--page-accent, var(--action));
+  outline-offset: 2px;
+}
+.btn:disabled { opacity: 0.5; cursor: default; }
+
+.btn.on.accepted { border-color: var(--color-success); color: var(--text-primary); background: color-mix(in srgb, var(--color-success) 14%, transparent); }
+.btn.on.modified { border-color: var(--color-warning); color: var(--text-primary); background: color-mix(in srgb, var(--color-warning) 14%, transparent); }
+.btn.on.rejected { border-color: var(--color-danger); color: var(--text-primary); background: color-mix(in srgb, var(--color-danger) 12%, transparent); }
+
+.done {
+  display: inline-flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 6px 8px;
+  min-width: 0;
+  color: var(--text-primary);
+}
+.done b { font-weight: 600; }
+.done.accepted > svg { color: var(--color-success); }
+.done.modified > svg { color: var(--color-warning); }
+.done.rejected > svg { color: var(--color-danger); }
+.meta { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.doneNote {
+  max-width: 340px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--text-secondary);
+  font-style: italic;
+}
+
+.link {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-weight: 600;
+  color: var(--page-accent, var(--action));
+  cursor: pointer;
+}
+.link:hover { text-decoration: underline; }
+
+.form {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  max-width: 720px;
+}
+.noteLabel { font-weight: 600; color: var(--text-secondary); }
+.note {
+  width: 100%;
+  min-height: 52px;
+  padding: 8px 12px;
+  border: 1px solid var(--border-strong, var(--border-default));
+  border-radius: 10px;
+  background: var(--bg-input, transparent);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: var(--fs-body, 14px);
+  line-height: 1.45;
+  resize: vertical;
+}
+.note:focus {
+  outline: none;
+  border-color: var(--page-accent, var(--action));
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--page-accent, var(--action)) 16%, transparent);
+}
+
+.formFoot {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.count { color: var(--text-muted); font-variant-numeric: tabular-nums; }
+.error { color: var(--color-danger); }
+.gap { flex: 1 1 auto; }
+
+.cancel,
+.submit {
+  min-height: 30px;
+  padding: 0 14px;
+  border-radius: var(--radius-full, 999px);
+  font: inherit;
+  font-size: var(--fs-label, 12px);
+  font-weight: 600;
+  cursor: pointer;
+}
+.cancel {
+  border: 1px solid var(--border-default);
+  background: transparent;
+  color: var(--text-secondary);
+}
+.cancel:hover:not(:disabled) { color: var(--text-primary); border-color: var(--border-strong, var(--border-default)); }
+.submit {
+  border: 1px solid var(--page-accent, var(--action));
+  background: var(--page-accent, var(--action));
+  color: #fff;
+}
+.submit:disabled { opacity: 0.45; cursor: not-allowed; }

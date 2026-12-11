@@ -1,0 +1,19 @@
+field,value,n,blockage_null,blockage_equals_start,blockage_before_start,blockage_0_to_24h,blockage_over_24h
+accident.type_of_event,Rear End,8126,0,1503,323,6299,1
+accident.type_of_event,Side Swipe,4978,0,1709,147,3121,1
+accident.type_of_event,Self Accident,2551,0,1160,80,1306,5
+accident.type_of_event,Multiple Collision,2367,0,142,99,2126,0
+accident.type_of_event,Hit Toll Plaza Equipment,1182,0,576,37,569,0
+accident.type_of_event,Hit Objects On The Road,888,0,594,28,266,0
+accident.type_of_event,Hit and Run,452,0,335,5,112,0
+accident.type_of_event,Angle Collision,402,0,220,9,173,0
+accident.type_of_event,Others,213,0,131,7,75,0
+accident.type_of_event,Hit Pedestrian,63,0,42,3,18,0
+accident.type_of_event,Head-On Collision,45,0,23,0,22,0
+accident.type_of_event,Hit Animal,37,0,31,2,4,0
+accident.type_of_event,Pedestrian/Passenger Fell On Moving Vehicle,17,0,5,0,12,0
+breakdown.sloop,1,65938,,,,,
+breakdown.sloop,3,36773,,,,,
+breakdown.sloop,2,28455,,,,,
+breakdown.sloop,4,21352,,,,,
+breakdown.sloop,(null),38,,,,,

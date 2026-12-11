@@ -1,0 +1,9 @@
+table_schema,table_name,columns
+gold,ml_batch_runs,"id, started_at, finished_at, trigger, status, summary, groups, host, log_file"
+gold,ml_congestion_horizon_accuracy,"id, model_name, horizon, accuracy, n, persistence_accuracy, updated_at"
+gold,ml_horizon_accuracy,"id, target, model_name, h_lo, h_hi, n, wmape, mape, mase, mae, baseline_wmape, usable, note, updated_at"
+gold,ml_model_metrics,"id, model_name, target, rmse, mae, mse, wmape, r2, mase, mape, smape, rmsse, me, mpe, adjusted_r2, theils_u, train_r2, val_r2, gap, diagnosis, rank, accepted, rejected_reason, updated_at, uses_weather, aic, bic, split_label"
+gold,ml_model_metrics_split8020,"id, model_name, target, rmse, mae, mse, wmape, r2, mase, mape, smape, rmsse, me, mpe, adjusted_r2, theils_u, train_r2, val_r2, gap, diagnosis, rank, accepted, rejected_reason, updated_at, uses_weather, aic, bic"
+gold,ml_model_metrics_split9010,"id, model_name, target, rmse, mae, mse, wmape, r2, mase, mape, smape, rmsse, me, mpe, adjusted_r2, theils_u, train_r2, val_r2, gap, diagnosis, rank, accepted, rejected_reason, updated_at, uses_weather, aic, bic"
+gold,model_evaluation,"domain, target, model_name, role, rank, accepted, is_champion, primary_metric, primary_value, higher_is_better, best_baseline, best_baseline_value, beats_best_baseline, mae, rmse, wmape_pct, mase, r2, accuracy, auc, concordance, error_unit, n_scored, holdout_from, holdout_to, holdout_days, holdout, notes, source, evaluated_at"
+public,ml_incident_horizon_accuracy,"id, model_name, h_lo, h_hi, n, wmape, mape, mase, mae, baseline_wmape, usable, note, updated_at"

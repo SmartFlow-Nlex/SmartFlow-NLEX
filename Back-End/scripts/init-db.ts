@@ -11,7 +11,7 @@
  * Those are produced by the data pipeline, so this script does not attempt to
  * recreate them — it VERIFIES they are present and reports anything missing.
  *
- * What it does create are the four tables the *application* owns: rows the API
+ * What it does create are the tables the *application* owns: rows the API
  * writes at runtime rather than data the pipeline loads. Those are safe to
  * create on a fresh database.
  *
@@ -23,6 +23,7 @@
  * vehicle_classes). Those tables still exist in the database but are empty and
  * unused — no code reads or writes them. Do not reintroduce them.
  */
+import fs from "fs";
 import { Pool } from "pg";
 import { env } from "../src/config/env.js";
 
@@ -107,6 +108,14 @@ const APP_TABLES: { name: string; ddl: string; indexes: string[] }[] = [
         results       JSONB,
         created_at    TIMESTAMPTZ NOT NULL DEFAULT now()
       )`,
+    indexes: [],
+  },
+  {
+    /* SmartFlow's own uptime record (Dec 2026, panel revision M1), written by src/services/availability-monitor.ts.
+       The DDL lives in system-availability.sql, so the file and this script cannot drift apart; it creates its own
+       index and is safe to re-run. */
+    name: "system_availability",
+    ddl: fs.readFileSync(new URL("./system-availability.sql", import.meta.url), "utf8"),
     indexes: [],
   },
 ];

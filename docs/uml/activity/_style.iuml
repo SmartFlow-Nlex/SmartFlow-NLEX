@@ -1,0 +1,51 @@
+' Shared style for the Chapter 3 UML 2.5 activity diagrams (panel comment Z6, Dec 2026).
+' Monochrome for a printed thesis: Arial, black lines, white nodes, light grey notes.
+' Rendered at 200 dpi with 12 pt labels. Placed on a portrait Letter page (6.5 x 9 in text block) the
+' PNG is scaled to fit; labels then print at about 8-10 pt. Arrow lengths do not grow with the font,
+' so a larger source font prints larger after scaling than a smaller one would.
+skinparam dpi 200
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam shadowing false
+skinparam backgroundColor white
+skinparam roundCorner 14
+skinparam wrapWidth 150
+skinparam ConditionStyle InsideDiamond
+skinparam ConditionEndStyle diamond
+skinparam SwimlaneWidth 160
+
+skinparam ArrowColor #1A1A1A
+skinparam ArrowThickness 0.8
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #1A1A1A
+
+skinparam ActivityBackgroundColor white
+skinparam ActivityBorderColor #1A1A1A
+skinparam ActivityBorderThickness 0.8
+skinparam ActivityFontSize 12
+skinparam ActivityDiamondBackgroundColor white
+skinparam ActivityDiamondBorderColor #1A1A1A
+skinparam ActivityDiamondFontSize 11
+skinparam ActivityStartColor #1A1A1A
+skinparam ActivityEndColor #1A1A1A
+skinparam ActivityBarColor #1A1A1A
+
+skinparam SwimlaneBorderColor #6E6E6E
+skinparam SwimlaneBorderThickness 0.8
+skinparam SwimlaneTitleFontSize 12
+skinparam SwimlaneTitleFontStyle bold
+
+skinparam NoteBackgroundColor #F2F2F2
+skinparam NoteBorderColor #7A7A7A
+skinparam NoteFontSize 11
+
+skinparam FrameBorderColor #1A1A1A
+
+<style>
+activityDiagram {
+  activity {
+    Padding 5
+    Margin 4
+  }
+}
+</style>

@@ -1,0 +1,35 @@
+k,v1,v2,n
+corridor_km_null,false,,21321
+direction,NB,,9990
+direction,SB,,9330
+direction,WB,,782
+direction,Tabang NB,,36
+direction,Tabang SB,,24
+direction,EB,,1159
+km_range,-12.00000000000000000000,76.7000000000000000,21321
+main_cause,Others,,99
+main_cause,Road Error,,333
+main_cause,Human Error,,19396
+main_cause,Vehicle Error,,1493
+severity,Fatal,,64
+severity,Injury,,2440
+severity,PDO,,18817
+type_of_event,Hit Objects On The Road,,888
+type_of_event,Rear End,,8126
+type_of_event,Hit Pedestrian,,63
+type_of_event,Side Swipe,,4978
+type_of_event,Hit and Run,,452
+type_of_event,Head-On Collision,,45
+type_of_event,Angle Collision,,402
+type_of_event,Hit Animal,,37
+type_of_event,Self Accident,,2551
+type_of_event,Multiple Collision,,2367
+type_of_event,Others,,213
+type_of_event,Pedestrian/Passenger Fell On Moving Vehicle,,17
+type_of_event,Hit Toll Plaza Equipment,,1182
+window,2022-01-01 00:22:00,2026-05-24 23:46:00,21321
+year,2023,,5113
+year,2025,,5035
+year,2024,,4661
+year,2022,,4608
+year,2026,,1904

@@ -20,6 +20,7 @@ import InfoTooltip from "./InfoTooltip";
 import StateNote from "../stage/StateNote";
 import { SourceBadge, ForecastAge } from "./prescriptiveShell";
 import GroupMenu, { type GroupMenuGroup } from "./GroupMenu";
+import DecisionControl from "./DecisionControl";
 import {
   loadForecast, loadPrescriptive, rankByLowerBound, exitsFromEvents, exitsFromUpcoming, FORECAST_TTL_MS, PRESCRIPTIVE_TTL_MS,
   type ForecastPayload, type TrafficPrescriptive, type StaffingHour, type StaffingLevel,
@@ -394,6 +395,11 @@ export function BoothStaffingPanel() {
     ? { cls: lead.level === "above" ? "is-above" : "is-likely", text: lead.level === "above" ? "Near-certain to pass peak" : "Likely to pass peak" }
     : { cls: "is-normal", text: "Normal staffing" };
 
+  /* What the operator decides on (Z4, Dec 2026): the Recommendation line as shown, and the figures behind it. */
+  const decisionText = lead
+    ? `Staff ${lead.plaza} above normal on ${shortDay(lead.date)} at ${fmtHour(lead.hour)}: the forecast has a ${chanceText(lead.chance ?? 0)} chance of passing its usual peak.`
+    : `Normal staffing at every plaza, ${shortDay(days[0].date)} to ${shortDay(days[days.length - 1].date)}.`;
+
   return (
     <Shell
       title="Staffing Priority"
@@ -685,6 +691,28 @@ export function BoothStaffingPanel() {
             </Foot>
           </div>
         </details>
+
+        <DecisionControl
+          card="traffic.staffing_priority"
+          recommendation={decisionText}
+          values={{
+            plaza: lead?.plaza ?? null,
+            date: lead?.date ?? null,
+            hour: lead?.hour ?? null,
+            chance: lead?.chance ?? null,
+            forecast_vehicles: lead ? Math.round(lead.forecast) : null,
+            usual_peak_vehicles: lead?.usualPeak != null ? Math.round(lead.usualPeak) : null,
+            likely_hours_week: likely + above,
+            near_certain_hours_week: above,
+            plaza_windows: staffWins.length,
+          }}
+          context={{
+            exit: lead?.plaza,
+            window: lead ? `${lead.date} ${fmtHour(lead.hour)}` : `${days[0].date} to ${days[days.length - 1].date}`,
+            range: b.forecastFrom ? `${b.forecastFrom} to ${b.forecastTo ?? b.forecastFrom}` : undefined,
+            model: data.champion.model ?? undefined,
+          }}
+        />
       </div>
     </Shell>
   );
@@ -839,6 +867,16 @@ export function CongestionResponsePanel() {
     }).catch(() => setCopied(false));
   };
   const span = (a: string | null, z: string | null) => (a && z ? `${shortDay(a.slice(0, 10))} to ${shortDay(z.slice(0, 10))}` : "");
+  /* What the operator decides on (Z4, Dec 2026): the verdict while the Act line is calibrated for the serving model.
+     Paused or unrated advice recommends nothing, so there is nothing to accept or reject. */
+  const decisionText = !calibrated
+    ? ""
+    : act.length > 0
+      ? `Act on ${listOf(act.slice(0, 3).map((r) => r.segment))}${act.length > 3 ? ` and ${act.length - 3} more` : ""}: ` +
+        `the chance of High congestion reaches the ${pct(cut!)} line${lead != null && lead < 99 ? ` from +${lead}h` : ""}. ${act[0].action}`
+      : missing.length > 0
+        ? ""
+        : `Corridor clear: no segment reaches the ${pct(cut!)} line in the next 12 hours.`;
 
   return (
     <Shell
@@ -1084,6 +1122,28 @@ export function CongestionResponsePanel() {
             </Foot>
           </div>
         </details>
+
+        <DecisionControl
+          card="traffic.congestion_response"
+          recommendation={decisionText}
+          values={{
+            act_segments: act.length,
+            act_line: cut,
+            first_act_hours_ahead: lead != null && lead < 99 ? lead : null,
+            top_segment: act[0]?.segment ?? null,
+            top_chance_high: act[0]?.probability ?? null,
+            top_hit_rate: act[0]?.hitRate ?? null,
+            precision_held_out: cal?.precision ?? null,
+            recall_held_out: cal?.recall ?? null,
+            advisory: advisoryText || null,
+          }}
+          context={{
+            segment: act[0]?.segment,
+            window: baseHour ? `12 h from the ${baseHour} forecast` : undefined,
+            model: cal?.servedModel ?? undefined,
+            runAt: data.congestionBaseTs ?? undefined,
+          }}
+        />
       </div>
     </Shell>
   );
@@ -1196,6 +1256,13 @@ export function EventInterventionPanel() {
       />
     </div>
   );
+
+  /* What the operator decides on (Z4, Dec 2026): the Recommendation line as shown. No exit clearly above normal is
+     no recommendation. */
+  const decisionText = ranked.length
+    ? `Deploy patrol and advisory resources first at ${listOf(top.map((r) => r.exit))}${chosen ? ` on ${shortDay(chosen.date)}` : ""}` +
+      ` (${eventName}): at least ${fmtInt(atLeast)} extra vehicles, estimate ${fmtInt(estimate)}.`
+    : "";
 
   const insights: { icon: ReactNode; title: string; body: ReactNode }[] = ranked.length
     ? [
@@ -1355,6 +1422,27 @@ export function EventInterventionPanel() {
             </Foot>
           </div>
         </details>
+
+        <DecisionControl
+          card="traffic.event_intervention"
+          recommendation={decisionText}
+          values={{
+            event: eventName,
+            event_date: chosen?.date ?? null,
+            exit_1: top[0]?.exit ?? null,
+            exit_2: top[1]?.exit ?? null,
+            exit_3: top[2]?.exit ?? null,
+            extra_vehicles_at_least: atLeast,
+            extra_vehicles_estimate: estimate,
+            ranked_exits: ranked.length,
+            past_event_days: top[0]?.nEvents ?? null,
+          }}
+          context={{
+            exit: top[0]?.exit,
+            window: chosen ? chosen.date : "any Arena event day",
+            model: "Event-surge uplift (95% lower bound)",
+          }}
+        />
       </div>
     </Shell>
   );

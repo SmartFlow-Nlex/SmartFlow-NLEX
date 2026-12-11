@@ -1,0 +1,22 @@
+domain,target,model_name,role,is_champion,primary_metric,primary_value,best_baseline,best_baseline_value,beats_best_baseline,mae,wmape_pct,mase,accuracy,concordance,n_scored,holdout_from,holdout_to,evaluated_at,source
+Congestion,"Congestion state per exit-hour, 1 to 168 h ahead",XGBoost,model,true,accuracy,0.7642,Majority class,0.7589,true,,,,0.7642,,969360,2026-11-26,2026-12-11,2026-12-11 04:43:36.752043+00,gold.ml_model_metrics
+Congestion,Daily corridor speed under weather,SARIMAX,model,true,MAE,3.2511,Naive (no change),3.7741,true,3.251,,,,,1018,2025-04-05,2026-04-19,2026-11-15 03:04:06.420876+00,gold.ml_weather_speed_metadata
+Congestion,Delay at a jam,Exit x day-type x hour profile,model,true,MAE,116.0000,Per-exit average,115.0000,false,116.000,,,,,4736,2026-08-04,2026-10-02,2026-10-02 11:53:03.089124+00,gold.congestion_jam_profile_eval
+Congestion,Gridlock day under weather,Logistic regression,model,true,AUC,0.8247,,,,,,,,,364,2025-04-05,2026-04-19,2026-11-15 03:04:06.420876+00,gold.ml_weather_speed_metadata
+Congestion,Hourly speed per exit under weather,XGBoost (exit-hour),model,true,MAE,10.4388,,,,10.439,,,,,13397,2025-04-05,2026-04-19,2026-11-15 03:04:06.420876+00,gold.ml_weather_speed_metadata
+Congestion,Queue length at a jam,Exit x day-type x hour profile,model,true,MAE,106.0000,Per-exit average,104.0000,false,106.000,,,,,4736,2026-08-04,2026-10-02,2026-10-02 11:53:03.089124+00,gold.congestion_jam_profile_eval
+Emissions,Daily corridor CO2,Derived,model,true,WMAPE %,5.6311,Baseline: last year (scaled),7.3182,true,130.067,5.63,0.769,,,364,2025-05-26,2026-05-24,2026-11-15 02:40:30.361843+00,gold.ml_model_metrics
+Emissions,Daily fleet mix (class shares),Prophet + holidays,model,true,WMAPE %,3.9373,Baseline: last year (scaled),6.0969,true,0.618,3.94,0.584,,,364,2025-05-26,2026-05-24,2026-11-14 21:09:38.808045+00,gold.ml_model_metrics
+Event surge,Exit volume on Philippine Arena event days,Served uplift plus event-hours uplift at proven exits,model,true,WMAPE %,8.2620,,,,,8.26,,,,373,2023-03-26,2026-05-23,2026-11-15 02:47:34.466016+00,gold.ml_model_metrics
+Incidents,Average daily incidents per exit,Geographically weighted regression,model,true,MAE,2.8502,,,,2.850,,,,,20,,,2026-11-15 02:58:06.377713+00,gold.ml_incident_spatial_metadata
+Incidents,Breakdown response time,XGBoost,model,true,MAE,16.7760,,,,16.776,,,,,10311,2025-08-15,2026-05-24,2026-11-15 02:14:44.533445+00,gold.ml_breakdown_response_metadata
+Incidents,Breakdown response time,Cox proportional hazards,model,false,MAE,16.9261,,,,16.926,,,,0.5899,10311,2025-08-15,2026-05-24,2026-11-15 02:14:44.533445+00,gold.ml_breakdown_response_metadata
+Incidents,Daily accidents,"Poisson_GLM (no volume, no weather)",model,true,R2,0.2462,,,,4.285,31.22,0.738,,,363,2025-05-26,2026-05-24,2026-11-15 03:13:45.868629+00,public.ml_training_metadata_accident
+Incidents,Daily incidents (accidents and breakdowns),RandomForest,model,true,R2,0.2855,,,,14.640,12.00,0.752,,,363,2025-05-26,2026-05-24,2026-11-15 03:07:34.408935+00,public.ml_training_metadata
+Incidents,Daily incidents per exit,Spatial LSTM,model,true,MAE,2.2298,Per-exit mean,2.2290,false,2.230,,,,,14280,2026-04-21,2026-06-20,2026-11-15 02:58:06.377713+00,gold.ml_incident_spatial_metadata
+Incidents,Incident clearance time,Cox proportional hazards,model,true,MAE,18.5636,,,,18.564,,,,0.6132,4145,2025-07-22,2026-05-24,2026-11-15 02:51:48.099527+00,gold.ml_incident_severity_metadata
+Incidents,Incident day under weather,Logistic regression,model,true,AUC,0.6297,,,,,,,,,364,2025-04-05,2026-04-19,2026-11-15 03:04:06.420876+00,gold.ml_weather_speed_metadata
+Incidents,Incident severity class,XGBoost,model,true,accuracy,0.8696,Majority class (always the most common severity),0.9048,false,0.132,,,0.8696,,4265,2025-07-22,2026-05-24,2026-11-15 02:51:48.099527+00,gold.ml_incident_severity_metadata
+Incidents,Secondary incident within 2 km and 30 min,Logistic regression (ridge),model,true,AUC,0.6135,,,,,,,,,4265,2025-07-22,2026-05-24,2026-11-15 02:51:48.099527+00,gold.ml_incident_severity_metadata
+Volume,"Daily corridor volume, 80/20 split",Prophet,model,true,WMAPE %,5.2735,,,,19187.500,5.27,0.971,,,364,2025-05-26,2026-05-24,2026-11-14 18:23:48.790551+00,gold.ml_model_metrics
+Volume,"Daily corridor volume, 90/10 split",Prophet,model,true,WMAPE %,4.7853,,,,17556.801,4.79,0.831,,,140,2026-01-05,2026-05-24,2026-11-14 18:39:52.761974+00,gold.ml_model_metrics

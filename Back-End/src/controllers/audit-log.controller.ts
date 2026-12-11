@@ -1,16 +1,90 @@
+import { createHash } from "crypto";
 import type { Request, Response } from "express";
 import { getAuditLogsFromDb } from "../services/audit-log.service.js";
 import { getAuditInsights } from "../services/audit-insights.service.js";
-import { actorOf, audit, requestIdOf, writeAudit } from "../services/audit.js";
+import { getDecisionLog } from "../services/decision-log.service.js";
+import { getAvailability } from "../services/availability.service.js";
+import { actorOf, audit, requestIdOf, writeAudit, type Actor, type AuditEvent } from "../services/audit.js";
+import type { AuthenticatedRequest } from "../middleware/auth.middleware.js";
+import { DECISION_CARDS, recommendationSubject } from "../lib/decision-cards.js";
 import { db } from "../config/db.js";
-import { ActivitySchema, AuditQuerySchema, AuditSummarySchema } from "../validators/audit-log.validator.js";
+import {
+  ActivitySchema, AuditQuerySchema, AuditSummarySchema, AvailabilityQuerySchema, DecisionsQuerySchema,
+} from "../validators/audit-log.validator.js";
 
-// POST /api/audit-log/activity — what a page reports about itself: viewed, signed in, signed out, exported.
+/* A decision is written while the operator waits (Z4, Dec 2026), unlike the fire-and-forget page reports: the card
+   says "Recorded" only once the entry exists. The user and role are the ones middleware/decision-gate.ts verified. */
+async function recordDecision(req: Request, res: Response, e: AuditEvent) {
+  const r = req as AuthenticatedRequest;
+  const actor: Actor = { user: r.user?.email ?? r.user?.id ?? "unknown", role: r.userRole ?? null, verified: true };
+  try {
+    const row = await writeAudit(actor, e, requestIdOf(req));
+    if (!row) return res.status(503).json({ success: false, message: "Decision not recorded: the audit log is not reachable." });
+    return res.status(201).json({ success: true, data: { id: Number(row.id), at: row.timestamp, role: actor.role } });
+  } catch (err: any) {
+    console.error(`[audit] could not record ${e.action}:`, err?.message ?? err);
+    return res.status(503).json({ success: false, message: "Decision not recorded: the audit log could not be written. Try again." });
+  }
+}
+
+// POST /api/audit-log/activity — what a page reports about itself: viewed, signed in, signed out, exported, and
+// (Dec 2026) an operator's decision on a recommendation or an applied Sandbox Command.
 export const recordActivity = async (req: Request, res: Response) => {
   const parsed = ActivitySchema.safeParse(req.body);
-  if (!parsed.success) return res.status(400).json({ success: false, error: "Not an activity this endpoint records." });
+  if (!parsed.success) {
+    // Say which rule a decision broke (a missing note, an over-long field), never echo what was sent.
+    const decision = (req.body as { type?: unknown } | undefined)?.type === "recommendation.decided";
+    const why = decision ? parsed.error.issues.find((i) => i.path[0] === "note")?.message : undefined;
+    return res.status(400).json({ success: false, error: why ?? "Not an activity this endpoint records." });
+  }
   const a = parsed.data;
   switch (a.type) {
+    case "recommendation.decided": {
+      const card = DECISION_CARDS[a.card];
+      // One recommendation = this card's wording at this moment (the Sandbox's with its live figures masked, see
+      // recommendationSubject); K12 counts an operator's latest verdict on each.
+      const recKey = createHash("sha1").update(recommendationSubject(a.card, a.recommendation, a.context?.direction)).digest("hex").slice(0, 16);
+      return recordDecision(req, res, {
+        action: "recommendation.decided",
+        module: "decision",
+        entityType: "recommendation",
+        entityId: a.card,
+        target: `recommendation:${a.card}`,
+        toStatus: a.decision,
+        outcome: a.decision,
+        details: {
+          card_id: a.card,
+          card_title: card.title,
+          page: card.page,
+          tab: card.tab,
+          decision: a.decision,
+          note: a.note || null,
+          recommendation: a.recommendation,
+          values: a.values ?? {},
+          context: a.context ?? {},
+          rec_key: recKey,
+        },
+      });
+    }
+    case "sandbox.command_applied":
+      return recordDecision(req, res, {
+        action: "sandbox.command_applied",
+        module: "decision",
+        entityType: "sandbox_command",
+        target: "sandbox:command",
+        outcome: "applied",
+        details: {
+          card_title: "Sandbox Command",
+          page: "/dashboard/scenario-sandbox",
+          command: a.command || null,
+          reply: a.reply || null,
+          actions: a.actions,
+          action_types: a.actionTypes ?? [],
+          direction: a.direction ?? null,
+          view: a.view ?? null,
+          window: a.window ?? null,
+        },
+      });
     case "page.viewed":
       audit(req, { action: "page.viewed", module: "navigation", entityType: "page", entityId: a.path, target: a.path, outcome: "success" });
       break;
@@ -77,6 +151,33 @@ export const getAuditSummary = async (req: Request, res: Response) => {
   } catch (e: any) {
     console.error("[audit] summary failed:", e);
     res.status(500).json({ success: false, message: "Audit summary failed. The server log has the detail." });
+  }
+};
+
+// GET /api/audit-log/decisions?days=30&limit=200 — operator decisions and the K12 acceptance rate (Z4, Dec 2026).
+export const getDecisions = async (req: Request, res: Response) => {
+  const parsed = DecisionsQuerySchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ success: false, error: "Invalid range" });
+  try {
+    const data = await getDecisionLog(parsed.data.days, parsed.data.limit);
+    if (!data) return res.status(503).json({ success: false, message: "Audit log unavailable: database not reachable." });
+    res.json({ success: true, source: "database", data });
+  } catch (e: any) {
+    console.error("[audit] decisions failed:", e);
+    res.status(500).json({ success: false, message: "Decision summary failed. The server log has the detail." });
+  }
+};
+
+// GET /api/audit-log/availability?days=7|30&env=production|development — SmartFlow's own uptime (M1, Dec 2026).
+export const getAvailabilityReport = async (req: Request, res: Response) => {
+  const parsed = AvailabilityQuerySchema.safeParse(req.query);
+  if (!parsed.success) return res.status(400).json({ success: false, error: "Use days=7 or days=30, and env=production or env=development." });
+  try {
+    const data = await getAvailability(parsed.data.days, parsed.data.env);
+    res.json({ success: true, source: data.storage.state === "ready" ? "database" : "memory", data });
+  } catch (e: any) {
+    console.error("[audit] availability failed:", e);
+    res.status(500).json({ success: false, message: "Availability report failed. The server log has the detail." });
   }
 };
 

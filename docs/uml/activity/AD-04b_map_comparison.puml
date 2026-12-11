@@ -1,0 +1,29 @@
+@startuml AD-04b_map_comparison
+' Figure 3.2.1.1.2.3 (b) Activity Diagram: Map Comparison
+' Source of truth: Front-End-Dashboard/app/dashboard/map-comparison/page.tsx (live map beside the forecast map,
+' footer statistics, corridor strip), components/maps/ForecastHorizonPicker.tsx (next 12 h / 24 h / 7 days),
+' components/maps/useActiveClosures.ts (in-progress maintenance from GET /api/maintenance/list),
+' Back-End/src/controllers/map-comparison.controller.ts (real-time, forecast?hours=h, live-rain).
+!include _style.iuml
+mainframe act Map Comparison
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Data Sources|
+|Operator|
+start
+:Open Map Comparison (all three roles);
+:Pick a forecast range (next 12 h, 24 h or 7 days) and an hour (opens at 1 h ahead);
+repeat
+  |SmartFlow API|
+  :Serve the live Waze feed, the congestion forecast for that hour, maintenance and rain (GET /api/map-comparison/real-time, /forecast?hours=h, /live-rain, GET /api/maintenance/list);
+  |Data Sources|
+  :Read silver.fact_waze_jams, bronze.waze_raw_alerts, the stored congestion forecast and maintenance rows. Ask Open-Meteo for rain;
+  |SmartFlow Dashboard|
+  :Show the live Waze map beside the forecast map, each with its statistics, and the corridor strip with in-progress maintenance drawn as closures;
+  |Operator|
+  :Compare live and forecast traffic along the corridor;
+  backward :Pick another range or hour;
+repeat while (Another forecast hour?) is ([yes]) not ([no])
+stop
+@enduml

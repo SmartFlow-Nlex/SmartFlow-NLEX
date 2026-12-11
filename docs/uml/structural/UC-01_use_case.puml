@@ -1,0 +1,94 @@
+@startuml UC-01_use_case
+' UC-01  Use case diagram, SmartFlow NLEX operator dashboard, as built (Dec 2026).
+' Roles and access: Front-End-Dashboard/lib/auth-access.ts (DENIED, *_WRITE_ROLES), Back-End/src/middleware/auth.middleware.ts,
+'   routes/*.routes.ts authorizeRoles(...), manuscript Table 4.3.1 (p. 477).
+' Sign-in: Front-End-Dashboard/app/page.tsx, lib/mfa.ts; Back-End/src/routes/auth.routes.ts.
+' Pages: lib/nav.ts. LLM: Back-End/src/lib/glm.client.ts (ai-insight, ai-sandbox/command).
+' Decision capture (UC "Record decision"): Back-End/src/lib/decision-cards.ts, middleware/decision-gate.ts (Dec 2026).
+!pragma layout smetana
+!include _style.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam ranksep 30
+skinparam nodesep 12
+
+actor "Data Analyst" as DA
+actor "TCC Operator" as TCC
+actor "Incident Operator" as IO
+actor "Dashboard User\n(any role)" as User
+
+DA --|> User
+TCC --|> User
+IO --|> User
+
+rectangle "SmartFlow NLEX Dashboard (Electron desktop application)" {
+  usecase "Sign in" as UC1
+  usecase "Monitor live corridor\n(Overview, Map)" as UC5
+  usecase "Analyse traffic and\nincidents" as UC6
+  usecase "Review prescriptive\nrecommendation" as UC9
+  usecase "Simulate a response in the\nAgent-Based Simulation\nSandbox" as UC11
+  usecase "Manage own account\n(Settings)" as UC20
+  usecase "Analyse emissions" as UC7
+  usecase "Schedule maintenance" as UC14
+  usecase "Configure mobile app,\npublish advisories" as UC15
+  usecase "Load data file\n(check or load)" as UC16
+  usecase "Undo a data load" as UC18
+  usecase "Review audit log and\nK12 acceptance rate" as UC19
+
+  usecase "Verify authenticator\ncode (TOTP)" as UC2
+  usecase "Set up authenticator\n(first sign-in)" as UC3
+  usecase "Reset password" as UC4
+  usecase "Read AI narrative\n(any analytics tab)" as UC8
+  usecase "Record decision\n(Accept / Modify / Reject)" as UC10
+  usecase "Baseline Comparison /\nConfidence Run" as UC12
+  usecase "Apply typed\nsandbox command" as UC13
+  usecase "Validate through\nGates 1-4" as UC17
+}
+
+actor "Supabase Auth" as SUPA <<system>>
+actor "LLM provider\n(GLM: Z.ai / OpenRouter)" as LLM <<system>>
+actor "NLEX data exports\n(toll, incident logs)" as NLEX <<system>>
+actor "OpenWeather\nair-quality export" as OW <<system>>
+
+' common to every role (through the generalization)
+User --> UC1
+User --> UC5
+User --> UC6
+User --> UC9
+User --> UC11
+User --> UC20
+
+' role-specific
+DA ---> UC7
+TCC ---> UC7
+TCC ---> UC14
+TCC ---> UC15
+DA ---> UC16
+DA ---> UC18
+DA ---> UC19
+
+' include / extend
+UC1 ..> UC2 : <<include>>
+UC1 <.. UC3 : <<extend>>
+UC1 <.. UC4 : <<extend>>
+UC6 <.. UC8 : <<extend>>
+UC9 <.. UC10 : <<extend>>
+UC11 <.. UC10 : <<extend>>
+UC11 <.. UC12 : <<extend>>
+UC11 <.. UC13 : <<extend>>
+UC16 ..> UC17 : <<include>>
+
+' secondary actors
+UC2 --> SUPA
+UC3 --> SUPA
+UC8 --> LLM
+UC13 --> LLM
+UC17 --> NLEX
+UC17 --> OW
+
+legend bottom right
+  Read-only access is not drawn as a use case: the Data Analyst and Incident Operator
+  view Maintenance and the Mobile Control Centre; the TCC and Incident Operators view
+  Data Management (Table 4.3.1).
+endlegend
+@enduml

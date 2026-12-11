@@ -1,0 +1,6 @@
+year,months,busiest_crash_month,busiest_crash_month_per_day,december_crash_rank,busiest_breakdown_month,busiest_breakdown_month_per_day,top3_breakdown_months,mar_may_breakdowns_vs_rest_pct
+2022,12,Dec,17.8,1,May,102.3,"May,Jun,Apr",6.0
+2023,12,Apr,17.8,3,Aug,100.5,"Aug,Jul,Sep",-6.9
+2024,12,Nov,16.2,2,Nov,104.8,"Nov,Dec,Oct",-0.7
+2025,12,Dec,19.2,1,Oct,112.3,"Oct,Dec,Aug",-8.2
+2026,5,Feb,14.4,,Mar,120.8,"Mar,Apr,May",14.0

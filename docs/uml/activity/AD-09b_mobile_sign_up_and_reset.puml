@@ -1,0 +1,56 @@
+@startuml AD-09b_mobile_sign_up_and_reset
+' Figure 3.2.1.1.2.8 (b) Activity Diagram: Mobile Sign-Up and Password Reset
+' Source of truth (branch origin/Main-Mobile, read only): app/sign-up.tsx, app/forgot-password.tsx (at most one
+' reset email a minute), app/reset-password.tsx, frontend/auth/AuthProvider.tsx (signUp always enrols an
+' authenticator; beginRecovery asks for the code when one exists; finishRecovery saves the password, clears the
+' wrong-password lock, signs out everywhere), frontend/auth/authApi.ts (8 to 16 characters, no leading or trailing
+' space), frontend/auth/welcomeEmail.ts (welcome email from the Navie mailbox, not Supabase).
+' Connectors (U) and (F) come from AD-09a.
+!include _style.iuml
+skinparam wrapWidth 210
+mainframe act Mobile Sign-Up and Password Reset
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|Supabase Auth|
+
+|Commuter or Driver|
+(U)
+:Enter full name, email and a password typed twice (Sign up stays blocked until it is 8 to 16 characters, has no space at either end and both match);
+|Supabase Auth|
+:Create the account;
+|SmartFlow Mobile App|
+:Send a welcome email from the Navie mailbox, add an authenticator and verify its first code (as in Figure 3.2.1.1.2.8 (a)), then open the Dashboard (Figure 3.2.1.1.2.8 (c));
+stop
+
+|Commuter or Driver|
+(F)
+:Enter the email on Forgot Password;
+|Supabase Auth|
+:Email a reset link if an account matches (at most one a minute);
+|Commuter or Driver|
+:Open the link on this phone;
+|SmartFlow Mobile App|
+:Sign out any account on this phone and open a reset-only session;
+|Supabase Auth|
+if (Authenticator added?) then ([yes])
+  repeat
+    |Commuter or Driver|
+    :Enter the six-digit code;
+    |Supabase Auth|
+    :Verify the code;
+    backward :Reject it;
+  repeat while (Code valid?) is ([no]) not ([yes])
+else ([no])
+endif
+|Commuter or Driver|
+repeat
+  :Enter the new password twice (8 to 16 characters);
+  |SmartFlow Mobile App|
+  backward :Show what is wrong;
+repeat while (Valid?) is ([no]) not ([yes])
+|Supabase Auth|
+:Save the password, lift the wrong-password lock and sign the account out everywhere;
+|SmartFlow Mobile App|
+:Return to sign-in, where both steps are asked again (Figure 3.2.1.1.2.8 (a));
+stop
+@enduml

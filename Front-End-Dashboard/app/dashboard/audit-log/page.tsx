@@ -16,6 +16,8 @@ import { SortableTh, useTableSort } from "../../../lib/table-sort";
 import { logActivity } from "../../../lib/backend-auth";
 import { fmtKmRange } from "../../../lib/km-post";
 import { SERVER_UNREACHABLE } from "../../../lib/server-status";
+import DecisionsSection from "./components/DecisionsSection";
+import AvailabilitySection from "./components/AvailabilitySection";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
 
@@ -93,6 +95,8 @@ const MODULE_LABEL: Record<string, string> = {
   audit_log: "Audit Log",
   upload: "Data Management",
   mobile_config: "Mobile App",
+  // Operator decisions on prescriptive cards and applied Sandbox Commands (Z4, Dec 2026): the table's "Decisions" filter.
+  decision: "Decisions",
 };
 
 const PAGE_LABEL: Record<string, string> = {
@@ -130,6 +134,26 @@ const status = (s: string) => s.replace(/_/g, " ");
 // One readable row per entry: the module, what was done, the record's move from one status to
 // the next, the outcome and how long it took. Older entries kept these in `details` only.
 function mapLog(r: RawLog): LogRow {
+  /* An operator decision (Z4, Dec 2026): the verdict as the action, the card and the note as the details. */
+  if (r.module === "decision") {
+    const d = r.details ?? {};
+    const str = (v: unknown) => (typeof v === "string" && v ? v : null);
+    const applied = r.action === "sandbox.command_applied";
+    const verdict = str(d.decision) ?? r.outcome ?? "";
+    const acts = Array.isArray(d.actions) ? d.actions.filter((x): x is string => typeof x === "string") : [];
+    return {
+      id: r.id,
+      timestamp: r.timestamp,
+      user: r.user_id,
+      role: r.actor_role ?? null,
+      category: "Decisions",
+      action: applied ? "Command Applied" : cap(verdict),
+      details: applied
+        ? ["Sandbox Command", str(d.command) && `“${d.command}”`, acts.join("; ")].filter(Boolean).join(" · ")
+        : [str(d.card_title) ?? r.entity_id, str(d.note) && `note: ${d.note}`, str(d.recommendation)].filter(Boolean).join(" · "),
+      severity: "Info",
+    };
+  }
   const [domain, ...rest] = String(r.action).split(".");
   const category = MODULE_LABEL[r.module ?? domain] ?? cap(domain);
   const action = rest.length ? rest.join(".").split("_").map(cap).join(" ") : r.action;
@@ -603,6 +627,11 @@ export default function AuditLogPage() {
         </div>
       )}
       {insights && <InsightsSection data={insights} hourly={hourly} />}
+
+      {/* Panel revisions Z4 and M1 (Dec 2026): operator decisions with KPI K12 for the Insights window, and SmartFlow's
+          own availability over its own 7- or 30-day window. */}
+      <DecisionsSection days={days} />
+      <AvailabilitySection />
 
       <section className="table-card audit-log-table" style={{ marginTop: 16 }}>
         <div className="table-toolbar">

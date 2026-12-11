@@ -1,0 +1,142 @@
+view_schema,view_name,definition
+public,dim_holiday," WITH days AS (
+         SELECT nlex_traffic_volume.date_day,
+            bool_or(nlex_traffic_volume.is_holiday) AS is_holiday
+           FROM bronze.nlex_traffic_volume
+          GROUP BY nlex_traffic_volume.date_day
+         HAVING sum(nlex_traffic_volume.total_volume) > 0
+        ), named(md, nm, kind) AS (
+         VALUES ('01-01'::text,'New Year''s Day'::text,'Regular'::text), ('02-25'::text,'EDSA People Power'::text,'Special'::text), ('04-09'::text,'Araw ng Kagitingan'::text,'Regular'::text), ('05-01'::text,'Labor Day'::text,'Regular'::text), ('06-12'::text,'Independence Day'::text,'Regular'::text), ('08-21'::text,'Ninoy Aquino Day'::text,'Special'::text), ('11-01'::text,'All Saints'' Day'::text,'Special'::text), ('11-02'::text,'All Souls'' Day'::text,'Special'::text), ('11-30'::text,'Bonifacio Day'::text,'Regular'::text), ('12-08'::text,'Immaculate Conception'::text,'Special'::text), ('12-24'::text,'Christmas Eve'::text,'Special'::text), ('12-25'::text,'Christmas Day'::text,'Regular'::text), ('12-30'::text,'Rizal Day'::text,'Regular'::text), ('12-31'::text,'New Year''s Eve'::text,'Special'::text)
+        )
+ SELECT d.date_day,
+        CASE
+            WHEN d.is_holiday THEN COALESCE(n.nm,
+            CASE
+                WHEN EXTRACT(month FROM d.date_day) = 8::numeric AND EXTRACT(dow FROM d.date_day) = 1::numeric AND EXTRACT(day FROM d.date_day) > 24::numeric THEN 'National Heroes Day'::text
+                ELSE NULL::text
+            END, 'Other holiday'::text)
+            ELSE NULL::text
+        END AS holiday_name,
+        CASE
+            WHEN d.is_holiday THEN COALESCE(n.kind, 'Special'::text)
+            ELSE NULL::text
+        END AS holiday_type,
+    d.is_holiday
+   FROM days d
+     LEFT JOIN named n ON n.md = to_char(d.date_day::timestamp with time zone, 'MM-DD'::text);"
+public,dim_location," SELECT location_id,
+    segment_name,
+    start_node,
+    end_node,
+    start_exit_id,
+    end_exit_id,
+    segment_order,
+    street,
+    city,
+    length_meters,
+    geom
+   FROM silver.dim_location;"
+public,fact_waze_jams," SELECT jam_id,
+    location_id,
+    nlex_exit_id,
+    corridor_match,
+    distance_m,
+    street,
+    city,
+    level,
+    speed_kmh,
+    length_meters,
+    delay_seconds,
+    is_active,
+    published_at,
+    first_seen_at,
+    last_seen_at,
+    cleared_at,
+    duration_minutes,
+    date_day,
+    hour_of_day,
+    geom,
+    road_type
+   FROM silver.fact_waze_jams;"
+public,nlex_exits," SELECT id,
+    exit_id,
+    exit_name,
+    latitude,
+    longitude,
+    sb_entry,
+    sb_exit,
+    nb_entry,
+    nb_exit,
+    recorded_at
+   FROM nlex_exits_clean
+  ORDER BY exit_id;"
+public,v_nlex_galaxy_hourly," WITH weather_agg AS (
+         SELECT fact_hourly_weather.location_id,
+            fact_hourly_weather.time_id,
+            fact_hourly_weather.temperature,
+            fact_hourly_weather.rainfall,
+            fact_hourly_weather.wind_speed,
+            fact_hourly_weather.humidity,
+            fact_hourly_weather.weather_description,
+            fact_hourly_weather.quality_score
+           FROM fact_hourly_weather
+        ), jams_agg AS (
+         SELECT fact_waze_jams.location_id,
+            to_char(fact_waze_jams.published_at, 'YYYYMMDDHH24'::text)::bigint AS time_id,
+            count(*) AS waze_jam_count,
+            avg(fact_waze_jams.level) AS avg_jam_level,
+            sum(fact_waze_jams.delay_seconds) AS total_jam_delay_seconds,
+            avg(fact_waze_jams.speed_kmh) AS avg_jam_speed_kmh
+           FROM fact_waze_jams
+          GROUP BY fact_waze_jams.location_id, (to_char(fact_waze_jams.published_at, 'YYYYMMDDHH24'::text)::bigint)
+        ), incidents_agg AS (
+         SELECT fact_incident_log.location_id,
+            to_char(fact_incident_log.published_at, 'YYYYMMDDHH24'::text)::bigint AS time_id,
+            count(*) AS incident_count,
+            max(fact_incident_log.reliability) AS max_incident_reliability
+           FROM fact_incident_log
+          GROUP BY fact_incident_log.location_id, (to_char(fact_incident_log.published_at, 'YYYYMMDDHH24'::text)::bigint)
+        ), events_agg AS (
+         SELECT philippine_arena_events.start_date AS event_date,
+            count(*) AS arena_event_count,
+            max(philippine_arena_events.title) AS primary_event_title
+           FROM philippine_arena_events
+          WHERE philippine_arena_events.start_date IS NOT NULL
+          GROUP BY philippine_arena_events.start_date
+        )
+ SELECT t.time_id,
+    t.timestamp_utc,
+    t.timestamp_pht,
+    t.hour_of_day,
+    t.day_of_week,
+    t.day_name,
+    t.month,
+    t.year,
+    t.is_weekend,
+    l.location_id,
+    l.segment_name,
+    l.start_node,
+    l.end_node,
+    w.temperature,
+    w.rainfall,
+    w.wind_speed,
+    w.humidity,
+    w.weather_description,
+    w.quality_score AS weather_qc_score,
+    COALESCE(j.waze_jam_count, 0::bigint) AS waze_jam_count,
+    COALESCE(j.avg_jam_level, 0::numeric) AS avg_jam_level,
+    COALESCE(j.total_jam_delay_seconds, 0::bigint) AS total_jam_delay_seconds,
+    j.avg_jam_speed_kmh,
+    COALESCE(i.incident_count, 0::bigint) AS incident_count,
+    COALESCE(i.max_incident_reliability, 0) AS max_incident_reliability,
+        CASE
+            WHEN e.arena_event_count > 0 THEN true
+            ELSE false
+        END AS has_arena_event,
+    e.primary_event_title
+   FROM dim_time t
+     CROSS JOIN dim_location l
+     LEFT JOIN weather_agg w ON l.location_id = w.location_id AND t.time_id = w.time_id
+     LEFT JOIN jams_agg j ON l.location_id = j.location_id AND t.time_id = j.time_id
+     LEFT JOIN incidents_agg i ON l.location_id = i.location_id AND t.time_id = i.time_id
+     LEFT JOIN events_agg e ON t.timestamp_pht::date = e.event_date;"

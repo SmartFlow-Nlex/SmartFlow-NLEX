@@ -1,0 +1,7 @@
+period,period_from,period_to,incidents,accidents,breakdowns,breakdown_share_pct,incidents_per_day,injuries,fatalities,weekday_peak_hour,weekday_peak_rate,weekend_peak_hour,weekend_peak_rate,weekday_quietest_hour,darkest_cell,busiest_dow,busiest_dow_per_day,second_dow,quietest_dow,crash_peak_hour,crashes_noon_to_6pm_pct
+2022,2022-01-01,2022-12-31,37333,4608,32725,87.7,102.3,1059,22,15,6.5,15,6.7,4,Sat 15:00,Sat,116.6,Fri,Sun,15,37.5
+2023,2023-01-01,2023-12-31,37175,5113,32062,86.2,101.8,1157,16,15,6.5,15,6.8,3,Sat 15:00,Sat,116.0,Fri,Sun,16,36.4
+2024,2024-01-01,2024-12-31,38577,4661,33916,87.9,105.4,974,14,15,6.8,15,6.6,4,Sat 15:00,Sat,118.7,Fri,Sun,15,37.6
+2025,2025-01-01,2025-12-31,42491,5035,37456,88.2,116.4,769,11,15,7.2,15,7.2,4,Fri 15:00,Sat,127.5,Fri,Sun,15,39.3
+L12,2025-05-25,2026-05-24,44376,4989,39387,88.8,121.6,777,15,15,7.7,15,7.7,4,Sat 15:00,Sat,133.0,Fri,Sun,15,37.8
+2026p,2026-01-01,2026-05-24,18301,1904,16397,89.6,127.1,309,7,15,8.3,15,7.9,4,Fri 15:00,Sat,138.5,Fri,Sun,15,37.4

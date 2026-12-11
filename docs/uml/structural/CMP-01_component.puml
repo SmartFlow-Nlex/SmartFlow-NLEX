@@ -1,0 +1,102 @@
+@startuml CMP-01_component
+' CMP-01  Component diagram of SmartFlow NLEX as built (Dec 2026).
+' Sources: Front-End-Dashboard/electron/{main.js, csp.js}, app/dashboard/*, app/dashboard/scenario-sandbox/simulation.ts, lib/{supabase,mfa}.ts;
+'   Back-End/src/app.ts (helmet, rate limits, roleGate, routeCache -> /api), routes/index.ts and routes/*.routes.ts, services/*, etl/*,
+'   lib/glm.client.ts, lib/mailer.ts, services/live-rain.service.ts (Open-Meteo);
+'   .github/workflows/{weekly-retrain,congestion-hourly}.yml; smartflow_scripts/3_training_testing/weekly_retrain/weekly_retrain.py;
+'   All_Scripts/Predictive_Modeling/train_congestion_horizon.py; smartflow_scripts/1_data_loading/weather/{fetch_weather_open_meteo.py,
+'   register_weather_task.ps1}; Waze Lambda: Back-End/src/etl/index.ts:25-29 (function code is not in this repository);
+'   mobile: origin/Main-Mobile:{frontend/config/api.ts, frontend/lib/*Api.ts, backend/src/index.ts, backend/src/routes/*, render.yaml}.
+' Not drawn: routes/rag.routes.ts (uncommitted stub that returns a fixed reply); Upstash Redis in map-comparison.controller.ts
+'   (opt-in with MAP_USE_REDIS=true, off by default); routes/data-management.routes.ts (not mounted in routes/index.ts).
+!pragma layout smetana
+!include _style.iuml
+skinparam ranksep 30
+skinparam nodesep 18
+skinparam componentStyle uml2
+
+package "Operator dashboard (Electron desktop app)" as DASHP {
+  component "Electron shell\n(main.js: app://smartflow,\nCSP)" as ELEC
+  component "Next.js static UI\n(11 pages; ECharts,\nMapbox GL)" as UI
+  component "Sandbox engine\n(simulation.ts, IDM / MOBIL,\nin the browser)" as SIM
+  component "Auth client\n(supabase-js,\nlib/mfa.ts)" as AUTHC
+}
+
+package "Commuter mobile (Main-Mobile)" as MOBP {
+  component "Mobile app\n(Expo / React Native)" as MAPP
+  component "Mobile backend\n(Express: /api/assistant,\ncorridor status)" as MBE
+}
+
+component "Supabase Auth\n(dashboard project)" as SUPD <<external>>
+component "Mapbox / CARTO\nmap tiles" as MAPS <<external>>
+component "Supabase (mobile project):\nAuth, tables, Storage" as SUPM <<external>>
+
+interface "REST /api\n(HTTPS, JSON,\nBearer token)" as REST
+
+package "SmartFlow API (Node.js, Express, TypeScript)" as APIP {
+  component "Request pipeline\n(helmet, rate limits, role gate,\nroute cache, authenticateToken,\nauthorizeRoles)" as PIPE
+  component "Auth and session\n(/auth; Navie mailer)" as CAUTH
+  component "Descriptive and\npredictive analytics\n(/dashboard, /traffic, /incident,\n/emissions, /map-comparison)" as CANA
+  component "Prescriptive services\n(staffing, congestion response,\nevent ranking, patrol,\nclearance, emissions)" as CPRE
+  component "Sandbox demand data\n(/ai-sandbox: demand,\nplaza flows, event day,\nhotspots)" as CSBX
+  component "AI language services\n(/ai-insight narratives,\n/ai-sandbox/command;\nglm.client)" as CAI
+  component "Operations\n(/maintenance,\n/mobile-config)" as COPS
+  component "Data management\nand ETL (/upload:\nGates 1-4, publish, undo)" as CETL
+  component "Audit log (/audit-log;\ndecisions and K12)" as CAUD
+
+  PIPE -[hidden]down-> CANA
+  CANA -[hidden]down-> CAI
+  CAUTH -[hidden]down-> CSBX
+  CSBX -[hidden]down-> CETL
+  CPRE -[hidden]down-> COPS
+  COPS -[hidden]down-> CAUD
+}
+
+database "PostgreSQL 18 + PostGIS 3.6\n(AWS RDS)\nbronze, silver, gold, public,\netl_undo, ml_backup" as DB
+
+component "LLM APIs\n(GLM: Z.ai / OpenRouter;\nQwen: OpenRouter)" as LLM <<external>>
+component "SMTP mailbox" as SMTP <<external>>
+
+package "Scheduled data and model jobs" as JOBS {
+  component "Weekly retrain and test\n(weekly_retrain.py, Gate 5)\n<<GitHub Actions>>" as WR
+  component "Hourly congestion refresh\n(train_congestion_horizon.py)\n<<GitHub Actions>>" as CR
+  component "Hourly weather fetch\n(fetch_weather_open_meteo.py)\n<<Windows scheduled task>>" as WF
+  component "Waze live ingest\n(every 2 min)\n<<AWS Lambda>>" as WL
+  WR -[hidden]right-> CR
+  WF -[hidden]right-> WL
+  WR -[hidden]down-> WF
+}
+
+component "Open-Meteo" as OM <<external>>
+component "Waze for Cities feed" as WAZE <<external>>
+
+' dashboard
+ELEC --> UI : hosts
+UI --> SIM : runs
+UI --> AUTHC
+AUTHC ..> SUPD : password, TOTP
+UI ..> MAPS : tiles
+UI ..> REST : uses
+
+' mobile
+MAPP --> MBE : chat, corridor
+MAPP ..> SUPM : auth, community
+MBE ..> SUPM : verify sign-in,\nread posts
+MAPP ..> REST : forecasts,\nmobile config
+MBE ..> REST : HTTP
+MBE ..> LLM : Qwen
+
+' API (every route module sits behind the request pipeline)
+REST -- PIPE
+CAUTH ..> SUPD : verify token
+CAUTH ..> SMTP : reset email
+CAI ..> LLM : chat completions
+CANA ..> OM : live rain
+APIP ..> DB : SQL (pg pool)
+CETL -[hidden]down-> DB
+
+' jobs
+DB <.. JOBS : forecasts, weather,\nWaze jams
+WL ..> WAZE : poll
+WF ..> OM : fetch
+@enduml

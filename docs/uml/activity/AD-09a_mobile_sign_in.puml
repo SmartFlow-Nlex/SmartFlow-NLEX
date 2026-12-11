@@ -1,0 +1,55 @@
+@startuml AD-09a_mobile_sign_in
+' Figure 3.2.1.1.2.8 (a) Activity Diagram: Mobile Sign-In
+' Source of truth (branch origin/Main-Mobile, read only): app/sign-in.tsx, app/sign-up.tsx,
+' frontend/auth/AuthProvider.tsx ("Remember me for 7 days", sign-up always enrols an authenticator),
+' frontend/auth/signInLimit.ts (5 wrong passwords in a row lock that address on this phone for 5 minutes),
+' frontend/components/auth/SecondStepForm.tsx (verify, or enroll a new authenticator), frontend/auth/mfa.ts,
+' frontend/auth/welcomeEmail.ts. Connectors (U) and (F) continue in AD-09b (sign-up, password reset).
+!include _style.iuml
+skinparam wrapWidth 200
+mainframe act Mobile Sign-In
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|Supabase Auth|
+
+|Commuter or Driver|
+start
+:Open the app;
+if (Has an account?) then ([no])
+  :Tap "Sign up";
+  (U)
+  detach
+else ([yes])
+endif
+if (Forgot the password?) then ([yes])
+  :Tap "Forgot password?";
+  (F)
+  detach
+else ([no])
+endif
+repeat
+  |Commuter or Driver|
+  :Enter email and password, and tick "Remember me for 7 days" if wanted;
+  |SmartFlow Mobile App|
+  :Refuse if the address is locked on this phone (5 wrong passwords in a row: 5 minutes);
+  |Supabase Auth|
+  :Check the password;
+  backward :Reject it and count the wrong try;
+repeat while (Password correct?) is ([no]) not ([yes])
+|Supabase Auth|
+if (Authenticator already added?) then ([no])
+  |SmartFlow Mobile App|
+  :Add SmartFlow to an authenticator app (setup key);
+else ([yes])
+endif
+repeat
+  |Commuter or Driver|
+  :Enter the six-digit code;
+  |Supabase Auth|
+  :Verify the code;
+  backward :Reject it;
+repeat while (Code valid?) is ([no]) not ([yes])
+|SmartFlow Mobile App|
+:Open the Dashboard (Figure 3.2.1.1.2.8 (c)). With "Remember me", later launches skip sign-in for 7 days;
+stop
+@enduml

@@ -1,0 +1,25 @@
+tbl,main_cause,sub_cause,n
+accident,Human Error,Miscalculation,2334
+accident,Human Error,Insufficient Braking Distance,1526
+accident,Human Error,Driver Error,234
+accident,Human Error,Driver Fell Asleep,145
+accident,Vehicle Error,Detachable Parts,137
+accident,Road Error,Road/Equipment Conditions,134
+accident,Human Error,Sudden Lost Of Control,104
+accident,Vehicle Error,Mechanical,103
+accident,Vehicle Error,Blown Tire,91
+accident,Vehicle Error,Others,69
+accident,Human Error,Failure To Give Way,37
+accident,Others,Environment,29
+accident,Human Error,Unsafe Load,11
+accident,Human Error,Drunk Driving,10
+accident,Others,Weather,7
+accident,Human Error,Overtaking,7
+accident,Human Error,Pedestrian Along NLE,6
+accident,Vehicle Error,Flat Tire,2
+accident,Human Error,Overspeeding,2
+accident,Vehicle Error,Electrical,1
+breakdown,Tire,Flat Tire,12396
+breakdown,Tire,Blown Tire,4276
+breakdown,Tire,Detached Tire,258
+breakdown,Tire,Peeled-Off Tire,1

@@ -2,6 +2,7 @@ import { app } from "./app.js";
 import { env } from "./config/env.js";
 import { verifyDbConnection } from "./config/db.js";
 import { lastReadAt, setSelfBase, WARMER_KEY } from "./middleware/route-cache.js";
+import { startAvailabilityMonitor, stopAvailabilityMonitor } from "./services/availability-monitor.js";
 
 /* A rejected promise that escapes a handler must not take the API down.
  *
@@ -28,7 +29,25 @@ app.listen(env.PORT, listenHost, async () => {
   console.log(`smartflow-backend running on http://${listenHost === "0.0.0.0" ? "localhost" : listenHost}:${env.PORT}`);
   await verifyDbConnection();
   startCacheWarmer();
+  startAvailabilityTracking();
 });
+
+/* SmartFlow's own uptime record (Dec 2026, panel revision M1; services/availability-monitor.ts): a database check a
+   minute and one row per clock hour. On a graceful stop (a deploy, Ctrl+C, the dev watcher restarting) the current
+   hour is written first, given up after three seconds so a stopped database never holds the exit. Only registered
+   when the monitor runs, so with AVAILABILITY_MONITOR=off the process stops exactly as before. */
+function startAvailabilityTracking(): void {
+  if (!startAvailabilityMonitor()) return;
+  let stopping = false;
+  const stop = (signal: NodeJS.Signals) => {
+    if (stopping) return;
+    stopping = true;
+    console.log(`[availability] ${signal}: writing the current hour before exit`);
+    void stopAvailabilityMonitor(3_000).finally(() => process.exit(0));
+  };
+  process.once("SIGTERM", stop);
+  process.once("SIGINT", stop);
+}
 
 /* Keep the slow endpoints warm so no user request lands on a cold cache.
  *

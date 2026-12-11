@@ -1,0 +1,100 @@
+Z3 worked example — 2026-12-11T12:41:37.534Z
+Node v22.15.0, AMD Ryzen 7 4800H with Radeon Graphics (16 logical CPUs), win32 10.0.26300
+Engine: C:\Users\Bela\SmartFlow-NLEX\Front-End-Dashboard\app\dashboard\scenario-sandbox\simulation.ts (sha256 acbf221650824d96…)
+compareVerdict evaluated from page.tsx:5143-5161 (sha256 70bc0dd12e8d7e45…)
+Seeds (replicate(): 12345 + 7919 r): 12345, 20264, 28183, 36102, 44021, 51940, 59859, 67778, 75697, 83616
+t(0.975, 9) by this script's quantile function: 2.2622 (engine table: 2.262)
+
+Stage A — manuscript set-up (22 Oct 2026 script, verbatim) on the current engine
+  No closure                 speed 90.1 ± 1.0 (ms 90.9 ± 0.6)  flow 59.2 ± 1.7 (ms 59.1 ± 1.5)  queue 0 ± 0 (ms 0 ± 0)  CO2 33.44 ± 1.31 (ms 33.17 ± 0.85)  TT 86 (ms 86)  unmet 13 (ms 14)  4.9 s (ms 5.5 s)
+  Outer lane closed (300 m)  speed 85.5 ± 1.2 (ms 86.2 ± 1.3)  flow 57.9 ± 0.8 (ms 58.4 ± 1.2)  queue 2 ± 2 (ms 2 ± 2)  CO2 33.24 ± 1.09 (ms 32.73 ± 1.45)  TT 90 (ms 90)  unmet 13 (ms 13)  6.9 s (ms 5.6 s)
+  Two lanes closed (300 m)   speed 55.6 ± 1.1 (ms 53.2 ± 1.7)  flow 44.4 ± 1.6 (ms 43.8 ± 1.8)  queue 215 ± 31 (ms 380 ± 21)  CO2 26.63 ± 0.34 (ms 30.34 ± 0.5)  TT 105 (ms 93)  unmet 14 (ms 13)  8.9 s (ms 7.3 s)
+
+Stage B — manual responses to the incident, through the Confidence run's own call
+  C0 Clear road (reference)                   10 runs 5.59 s; speed 90.1 ± 1.0, flow 59.2 ± 1.7, queue 0 ± 0, CO2 33.44 ± 1.31, TT 86 ± 1, unmet 13
+  I0 Incident, no response                    10 runs 8.37 s; speed 55.6 ± 1.1, flow 44.4 ± 1.6, queue 215 ± 31, CO2 26.63 ± 0.34, TT 105 ± 2, unmet 14
+  R1 60 km/h zone, 1 km upstream              10 runs 13.06 s; speed 46.0 ± 0.8, flow 38.1 ± 1.2, queue 174 ± 16, CO2 25.95 ± 0.66, TT 129 ± 2, unmet 14
+  R2 80 km/h zone, 1 km upstream              10 runs 11.98 s; speed 51.3 ± 0.9, flow 41.8 ± 1.4, queue 208 ± 23, CO2 26.00 ± 0.74, TT 113 ± 2, unmet 13
+  R3 Diversion advisory, demand -8.8%         10 runs 7.84 s; speed 61.6 ± 2.7, flow 43.1 ± 1.5, queue 156 ± 32, CO2 25.13 ± 0.59, TT 102 ± 2, unmet 35
+  R4 Diversion advisory, demand -19.9%        10 runs 7.00 s; speed 73.5 ± 2.8, flow 41.6 ± 1.4, queue 51 ± 17, CO2 23.53 ± 0.88, TT 97 ± 2, unmet 14
+  R5 Faster partial clearance: 150 m blocked  10 runs 9.25 s; speed 57.4 ± 2.2, flow 45.4 ± 1.8, queue 192 ± 25, CO2 26.57 ± 0.61, TT 105 ± 3, unmet 14
+  R6 Reopen one lane (L3)                     10 runs 7.08 s; speed 85.5 ± 1.2, flow 57.9 ± 0.8, queue 2 ± 2, CO2 33.24 ± 1.09, TT 90 ± 1, unmet 13
+  R7 80 km/h zone + demand -8.8%              10 runs 9.06 s; speed 56.6 ± 1.2, flow 41.2 ± 1.3, queue 162 ± 21, CO2 24.92 ± 0.80, TT 111 ± 1, unmet 35
+  Page config vs 22 Oct config on the shared rows: C0=identical, R6=identical, I0=identical
+
+  C0 verdict vs I0: good — Compared with the baseline: speed up 62%, throughput up 33%, queue 215 m shorter, CO₂ up 26%.
+     rec (means, base=clear): good — Flow is stable at 90 km/h and 59 vehicles/min clearing the segment. Maintain the current configuration.
+     rec (means, base=I0):    good — Flow is stable at 90 km/h and 59 vehicles/min clearing the segment. Maintain the current configuration.
+  I0 verdict vs I0: flat — No real change from the baseline: every figure is within its normal second-to-second movement.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 56 km/h (38% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 17 vehicles stopped, queue 215 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+  R1 verdict vs I0: bad — Compared with the baseline: speed down 17%, throughput down 14%, queue 41 m shorter.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 46 km/h (49% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 20 vehicles stopped, queue 174 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+  R2 verdict vs I0: bad — Compared with the baseline: speed down 8%, throughput down 6%.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 51 km/h (43% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 22 vehicles stopped, queue 208 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+  R3 verdict vs I0: good — Compared with the baseline: speed up 11%, throughput down 3%, queue 59 m shorter, CO₂ down 6%.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 62 km/h (32% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 11 vehicles stopped, queue 156 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+  R4 verdict vs I0: good — Compared with the baseline: speed up 32%, throughput down 6%, queue 164 m shorter, CO₂ down 12%.
+     rec (means, base=clear): warn — 2 of 4 lanes closed. The 2 still open carry 2,900 veh/h, about 94% of the ~3,100 they can take, at 74 km/h, 18% below the baseline. The closure is absorbed at this demand; past about 3,100 veh/h it will not be, so keep it out of the peak.
+     rec (means, base=I0):    warn — 2 of 4 lanes closed. The 2 still open carry 2,900 veh/h, about 94% of the ~3,100 they can take, at 74 km/h, level with the baseline. The closure is absorbed at this demand; past about 3,100 veh/h it will not be, so keep it out of the peak.
+  R5 verdict vs I0: good — Compared with the baseline: speed up 3%, queue 23 m shorter.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 57 km/h (36% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 16 vehicles stopped, queue 192 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+  R6 verdict vs I0: good — Compared with the baseline: speed up 54%, throughput up 30%, queue 213 m shorter, CO₂ up 25%.
+     rec (means, base=clear): good — 1 of 4 lanes closed. The 3 still open carry 3,620 veh/h, about 78% of the ~4,650 they can take, at 85 km/h, 5% below the baseline. The closure is absorbed at this demand; past about 4,650 veh/h it will not be, so keep it out of the peak.
+     rec (means, base=I0):    good — 1 of 4 lanes closed. The 3 still open carry 3,620 veh/h, about 78% of the ~4,650 they can take, at 85 km/h, level with the baseline. The closure is absorbed at this demand; past about 4,650 veh/h it will not be, so keep it out of the peak.
+  R7 verdict vs I0: good — Compared with the baseline: throughput down 7%, queue 53 m shorter, CO₂ down 6%.
+     rec (means, base=clear): bad — With 2 of 4 lanes closed, flow has collapsed to 57 km/h (37% below baseline). Reopen a lane or schedule this closure during off-peak demand.
+     rec (means, base=I0):    warn — Congestion is building: 13 vehicles stopped, queue 162 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream.
+
+<!-- generated by z3_worked_example.ts on 2026-12-11T12:41:37.534Z; do not edit by hand -->
+
+### Worked example: manual responses to two lanes blocked over 300 m (10 runs × 300 s each, 95% CI)
+
+Each KPI cell: mean ± Student-t 95% half-width (the Confidence run's own interval); Δ = strategy − I0 with Welch 95% half-width; (n.s.) = the interval on Δ includes 0.
+
+| ID | Strategy | Set in the UI | Avg speed (km/h) | Throughput (veh/min) | Longest queue (m) | CO₂ (kg/min) | Travel time (s) | Unmet demand (veh/h) | Verdict votes S/F/Q/C → tone (vs I0) | Recommendation (rule, runs) |
+|---|---|---|---|---|---|---|---|---|---|---|
+| C0 | Clear road (reference) | No lane closed | 90.1 ± 1.0<br>Δ +34.5 ± 1.4 | 59.2 ± 1.7<br>Δ +14.7 ± 2.2 | 0 ± 0<br>Δ −215 ± 31 | 33.44 ± 1.31<br>Δ +6.82 ± 1.33 | 86 ± 1<br>Δ −19 ± 2 | 13 ± 0<br>Δ −1 ± 1 (n.s.) | +1 / +1 / +1 / −1 → **good**<br>per seed: 10 good, 0 bad, 0 flat | stable (:180) [good]; end-of-run 10/10 stable |
+| I0 | Incident, no response | L3+L4 closed, Km +1.00 to +1.30 (300 m) | **55.6 ± 1.1** | **44.4 ± 1.6** | **215 ± 31** | **26.63 ± 0.34** | **105 ± 2** | **14 ± 1** | — (this is Before) | closure-collapse (:144) [bad]; end-of-run 6/10 congestion-building |
+| R1 | 60 km/h zone, 1 km upstream | I0 + Speed limit zone 60, zone Km +0.00 to +1.00 | 46.0 ± 0.8<br>Δ −9.6 ± 1.3 | 38.1 ± 1.2<br>Δ −6.4 ± 1.8 | 174 ± 16<br>Δ −41 ± 34 | 25.95 ± 0.66<br>Δ −0.68 ± 0.70 (n.s.) | 129 ± 2<br>Δ +24 ± 2 | 14 ± 0<br>Δ −0 ± 1 (n.s.) | −1 / −1 / +1 / 0 → **bad**<br>per seed: 0 good, 7 bad, 3 flat | congestion-building (:150) [warn]; end-of-run 10/10 closure-collapse |
+| R2 | 80 km/h zone, 1 km upstream | I0 + Speed limit zone 80, zone Km +0.00 to +1.00 | 51.3 ± 0.9<br>Δ −4.3 ± 1.3 | 41.8 ± 1.4<br>Δ −2.7 ± 2.0 | 208 ± 23<br>Δ −7 ± 36 (n.s.) | 26.00 ± 0.74<br>Δ −0.63 ± 0.78 (n.s.) | 113 ± 2<br>Δ +8 ± 3 | 13 ± 0<br>Δ −1 ± 1 (n.s.) | −1 / −1 / 0 / 0 → **bad**<br>per seed: 2 good, 7 bad, 1 flat | congestion-building (:150) [warn]; end-of-run 8/10 closure-collapse |
+| R3 | Diversion advisory, demand -8.8% | I0 + Inflow 3,300 veh/h | 61.6 ± 2.7<br>Δ +6.0 ± 2.9 | 43.1 ± 1.5<br>Δ −1.3 ± 2.0 (n.s.) | 156 ± 32<br>Δ −59 ± 42 | 25.13 ± 0.59<br>Δ −1.49 ± 0.65 | 102 ± 2<br>Δ −3 ± 3 (n.s.) | 35 ± 1<br>Δ +21 ± 1 | +1 / −1 / +1 / +1 → **good**<br>per seed: 10 good, 0 bad, 0 flat | congestion-building (:150) [warn]; end-of-run 10/10 congestion-building |
+| R4 | Diversion advisory, demand -19.9% | I0 + Inflow 2,900 veh/h | 73.5 ± 2.8<br>Δ +17.9 ± 2.9 | 41.6 ± 1.4<br>Δ −2.9 ± 2.0 | 51 ± 17<br>Δ −164 ± 34 | 23.53 ± 0.88<br>Δ −3.10 ± 0.91 | 97 ± 2<br>Δ −8 ± 3 | 14 ± 3<br>Δ +0 ± 3 (n.s.) | +1 / −1 / +1 / +1 → **good**<br>per seed: 10 good, 0 bad, 0 flat | closure-absorbed (:158) [warn]; end-of-run 5/10 congestion-building |
+| R5 | Faster partial clearance: 150 m blocked | L3+L4 closed, Km +1.00 to +1.15 (150 m) | 57.4 ± 2.2<br>Δ +1.8 ± 2.4 (n.s.) | 45.4 ± 1.8<br>Δ +1.0 ± 2.2 (n.s.) | 192 ± 25<br>Δ −23 ± 37 (n.s.) | 26.57 ± 0.61<br>Δ −0.06 ± 0.66 (n.s.) | 105 ± 3<br>Δ +0 ± 3 (n.s.) | 14 ± 0<br>Δ −0 ± 1 (n.s.) | +1 / 0 / +1 / 0 → **good**<br>per seed: 5 good, 3 bad, 2 flat | congestion-building (:150) [warn]; end-of-run 9/10 congestion-building |
+| R6 | Reopen one lane (L3) | L4 only closed, Km +1.00 to +1.30 | 85.5 ± 1.2<br>Δ +29.9 ± 1.5 | 57.9 ± 0.8<br>Δ +13.4 ± 1.7 | 2 ± 2<br>Δ −213 ± 31 | 33.24 ± 1.09<br>Δ +6.61 ± 1.11 | 90 ± 1<br>Δ −14 ± 2 | 13 ± 0<br>Δ −1 ± 1 (n.s.) | +1 / +1 / +1 / −1 → **good**<br>per seed: 10 good, 0 bad, 0 flat | closure-absorbed (:158) [good]; end-of-run 10/10 closure-absorbed |
+| R7 | 80 km/h zone + demand -8.8% | I0 + zone 80 (Km +0.00 to +1.00) + Inflow 3,300 | 56.6 ± 1.2<br>Δ +1.0 ± 1.5 (n.s.) | 41.2 ± 1.3<br>Δ −3.3 ± 1.9 | 162 ± 21<br>Δ −53 ± 35 | 24.92 ± 0.80<br>Δ −1.71 ± 0.84 | 111 ± 1<br>Δ +6 ± 2 | 35 ± 1<br>Δ +21 ± 1 | 0 / −1 / +1 / +1 → **good**<br>per seed: 5 good, 0 bad, 5 flat | congestion-building (:150) [warn]; end-of-run 10/10 congestion-building |
+
+### Recommendation (getRecommendation) per strategy
+
+| ID | Rule on the replicated means, baseline = clear road | Rule on the replicated means, baseline = incident | Per-run end-of-run rule tally, baseline = incident (10 runs) | Text (replicated means, baseline = incident for R*, clear road for C0/I0) |
+|---|---|---|---|---|
+| C0 | stable (:180) [good] | stable (:180) [good] | 10× stable (:180) [good] | Flow is stable at 90 km/h and 59 vehicles/min clearing the segment. Maintain the current configuration. |
+| I0 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 6× congestion-building (:150) [warn]; 4× closure-collapse (:144) [bad] | With 2 of 4 lanes closed, flow has collapsed to 56 km/h (38% below baseline). Reopen a lane or schedule this closure during off-peak demand. |
+| R1 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 10× closure-collapse (:144) [bad] | Congestion is building: 20 vehicles stopped, queue 174 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream. |
+| R2 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 8× closure-collapse (:144) [bad]; 2× congestion-building (:150) [warn] | Congestion is building: 22 vehicles stopped, queue 208 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream. |
+| R3 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 10× congestion-building (:150) [warn] | Congestion is building: 11 vehicles stopped, queue 156 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream. |
+| R4 | closure-absorbed (:158) [warn] | closure-absorbed (:158) [warn] | 5× congestion-building (:150) [warn]; 5× closure-absorbed (:158) [warn] | 2 of 4 lanes closed. The 2 still open carry 2,900 veh/h, about 94% of the ~3,100 they can take, at 74 km/h, level with the baseline. The closure is absorbed at this demand; past about 3,100 veh/h it will not be, so keep it out of the peak. |
+| R5 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 9× congestion-building (:150) [warn]; 1× closure-collapse (:144) [bad] | Congestion is building: 16 vehicles stopped, queue 192 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream. |
+| R6 | closure-absorbed (:158) [good] | closure-absorbed (:158) [good] | 10× closure-absorbed (:158) [good] | 1 of 4 lanes closed. The 3 still open carry 3,620 veh/h, about 78% of the ~4,650 they can take, at 85 km/h, level with the baseline. The closure is absorbed at this demand; past about 4,650 veh/h it will not be, so keep it out of the peak. |
+| R7 | closure-collapse (:144) [bad] | congestion-building (:150) [warn] | 10× congestion-building (:150) [warn] | Congestion is building: 13 vehicles stopped, queue 162 m, with 2 of 4 lanes closed. Reopen a lane first, or consider opening an additional travel lane or metering inflow upstream. |
+
+### Run time (K11)
+
+| ID | 10 runs, replicate() wall time (s) | Mean single run (s) | Max single run (s) |
+|---|---|---|---|
+| C0 | 5.59 | 0.57 | 0.62 |
+| I0 | 8.37 | 0.88 | 1.05 |
+| R1 | 13.06 | 1.47 | 1.90 |
+| R2 | 11.98 | 1.22 | 1.29 |
+| R3 | 7.84 | 0.78 | 0.84 |
+| R4 | 7.00 | 0.71 | 0.78 |
+| R5 | 9.25 | 0.88 | 1.00 |
+| R6 | 7.08 | 0.68 | 0.85 |
+| R7 | 9.06 | 0.92 | 0.99 |
+
+compareVerdict evaluated from page.tsx:5143-5161, sha256 70bc0dd12e8d7e45c9a5432bcf68f2983ea2328526ee112d6b5d5d231ffc210a. Seeds: 12345, 20264, 28183, 36102, 44021, 51940, 59859, 67778, 75697, 83616. C0=identical, R6=identical, I0=identical (page config vs 22 Oct config).
+

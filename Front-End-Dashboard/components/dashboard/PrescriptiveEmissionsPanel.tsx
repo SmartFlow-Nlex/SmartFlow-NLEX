@@ -6,6 +6,7 @@ import StateNote from "../stage/StateNote";
 import { Empty, ForecastAge, SourceBadge } from "./prescriptiveShell";
 import { fetchJsonWithRetry } from "./prescriptiveTraffic.shared";
 import { Term } from "./emissionsTerms";
+import DecisionControl from "./DecisionControl";
 import { CalendarRange, ChevronRight, Clock, Flag, History, MapPin, PieChart, Receipt, Timer, Truck } from "lucide-react";
 
 const BACKEND = process.env.NEXT_PUBLIC_BACKEND_URL ?? "http://localhost:4000";
@@ -326,6 +327,12 @@ export default function PrescriptiveEmissionsPanel({
     const [whenHours = "", whenShare] = (s.when ?? "").split(" — ");
     const windows = whenHours ? whenHours.split(", ") : [];
     const longHit = /^(\d+)% of this saving comes from ([\d,]+) incident/.exec(s.focus ?? "");
+    /* What the operator decides on (Z4, Dec 2026): the action and the CO2 it avoids, as the card shows them. */
+    const decisionText =
+      `${ACTION_HEAD[s.key] ?? s.label}: avoids ${fmtT(s.reductionTonnes)} t CO₂ ${period}` +
+      (s.range ? ` (likely ${fmtT(s.range.lowTonnes)}–${fmtT(s.range.highTonnes)} t)` : "") +
+      (s.projection ? `, and about ${fmtT(s.projection.tonnes)} t over ${s.projection.days} forecast days` : "") +
+      (places[0] ? `. Start with ${places[0].name}` : "") + ".";
     return (
       <section className="chart-card nc-em-span nc-em-hero nc-em-rx-busy" aria-label="Emission Reduction Strategy" {...busy}>
         {/* The card's title (5 Dec 2026, user: the panel had none, unlike every other card on the tab). Named as
@@ -509,6 +516,28 @@ export default function PrescriptiveEmissionsPanel({
             </div>
           </dl>
         </details>
+        <DecisionControl
+          card="emissions.reduction_strategy"
+          recommendation={decisionText}
+          values={{
+            reduction_tonnes: Math.round(s.reductionTonnes),
+            reduction_pct_of_corridor: s.reductionPct,
+            likely_low_tonnes: s.range ? Math.round(s.range.lowTonnes) : null,
+            likely_high_tonnes: s.range ? Math.round(s.range.highTonnes) : null,
+            projection_tonnes: s.projection ? Math.round(s.projection.tonnes) : null,
+            projection_days: s.projection?.days ?? null,
+            top_place: places[0]?.full ?? null,
+            top_place_share_pct: places[0]?.pct ?? null,
+            hours: whenHours || null,
+            incidents_counted: data.basis.incidentsCounted,
+          }}
+          context={{
+            segment: places[0]?.name,
+            window: whenHours || undefined,
+            range: shownRange,
+            model: "Blockage floors from comparable NLEX blockages",
+          }}
+        />
       </section>
     );
   };
@@ -674,6 +703,27 @@ export default function PrescriptiveEmissionsPanel({
                     </div>
                   )}
                 </dl>
+                {/* The decision is on the service's own wording of the advisory (Z4, Dec 2026). */}
+                <DecisionControl
+                  card="emissions.class3_advisory"
+                  recommendation={w.action}
+                  values={{
+                    peak_hours: w.peakHours,
+                    class3_share_window_pct: Number(w.peakClass3SharePct.toFixed(1)),
+                    class3_share_all_day_pct: w.allDayClass3SharePct != null ? Number(w.allDayClass3SharePct.toFixed(1)) : null,
+                    class3_in_window_pct: Number(w.class3InPeakPct.toFixed(1)),
+                    share_reduction_pp: Number(w.shareReductionPp.toFixed(1)),
+                    receiving_hours: w.receivingHours,
+                    fits_off_peak: w.fitsOffPeak,
+                    window_source: w.source ?? null,
+                  }}
+                  context={{
+                    window: w.peakHours,
+                    range: shownRange,
+                    model: fromForecast ? "Congestion forecast High hours" : "Range's busiest hours",
+                    runAt: stamp?.at,
+                  }}
+                />
               </article>
             )}
             {tl?.action && (
@@ -721,6 +771,27 @@ export default function PrescriptiveEmissionsPanel({
                 <p className="px-note" title={`${fmtT(tl.atStakeTonnes)} tonnes of Class 3 CO2 in the window over the Range, at all exits`}>
                   Together these exits carry <b>{(tl.coveredPct ?? 0).toFixed(0)}%</b> of Class 3&apos;s CO₂ in those hours.
                 </p>
+                <DecisionControl
+                  card="emissions.tolling"
+                  recommendation={tl.action}
+                  values={{
+                    hours: tl.hours,
+                    exits_count: tl.exits.length,
+                    exit_1: tl.exits[0]?.name ?? null,
+                    exit_2: tl.exits[1]?.name ?? null,
+                    exit_3: tl.exits[2]?.name ?? null,
+                    exit_1_share_pct: tl.exits[0] ? Number(tl.exits[0].sharePct.toFixed(1)) : null,
+                    covered_pct: tl.coveredPct != null ? Number(tl.coveredPct.toFixed(1)) : null,
+                    at_stake_tonnes: Math.round(tl.atStakeTonnes),
+                  }}
+                  context={{
+                    exit: tl.exits[0]?.name,
+                    window: tl.hours,
+                    range: shownRange,
+                    model: fromForecast ? "Class 3 window from the congestion forecast" : "Range's busiest hours",
+                    runAt: stamp?.at,
+                  }}
+                />
               </article>
             )}
           </section>

@@ -15,6 +15,7 @@ import { getTrafficPrescriptive } from "../services/traffic-prescriptive.service
 import { cached } from "../utils/ttl-cache.js";
 import { getForecast48h } from "../services/forecast-48h.service.js";
 import { getRainEffect } from "../services/rain-effect.service.js";
+import { getSeasonalPeaks } from "../services/seasonal-peaks.service.js";
 
 // GET /api/traffic/analytics — descriptive dashboard aggregates
 export const getTrafficAnalytics = async (req: Request, res: Response) => {
@@ -264,6 +265,19 @@ export const getRainEffectHandler = async (_req: Request, res: Response) => {
   const data = await getRainEffect();
   if (!data) {
     return res.status(503).json({ success: false, message: "Rain effect unavailable: database not reachable" });
+  }
+  res.json({ success: true, source: "database", data });
+};
+
+// GET /api/traffic/seasonal-peaks
+// Seasonal peak periods (panel comment M2): average entries per day by month and year, the peak hour by year, and the
+// holiday windows (Holy Week, Undas, Christmas / New Year, long weekends) with the 3 days before and after each, against
+// normal days of the same weekday nearby (services/seasonal-peaks.service.ts). Always the whole record, so it takes no
+// Range: a seasonal pattern needs every year. Public like /rain-effect: aggregates only. Unknown query keys are ignored.
+export const getSeasonalPeaksHandler = async (_req: Request, res: Response) => {
+  const data = await getSeasonalPeaks();
+  if (!data) {
+    return res.status(503).json({ success: false, message: "Seasonal peaks unavailable: database not reachable" });
   }
   res.json({ success: true, source: "database", data });
 };

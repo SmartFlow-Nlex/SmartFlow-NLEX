@@ -20,6 +20,7 @@ import InfoTooltip from "../../../components/dashboard/InfoTooltip";
 import PredictiveVolumeChart from "../../../components/dashboard/PredictiveVolumeChart";
 import PredictiveCongestionChart from "../../../components/dashboard/PredictiveCongestionChart";
 import PredictiveEventChart from "../../../components/dashboard/PredictiveEventChart";
+import SeasonalPeaksCard from "../../../components/dashboard/SeasonalPeaksCard";
 import styles from "./traffic.module.css";
 import DateRangePicker from "./components/DateRangePicker";
 import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, weekOfLabel, wholeBucketRange, yearBucket } from "../../../lib/granularity";
@@ -1483,6 +1484,11 @@ export default function TrafficPage() {
                 </CardInsight>
               )}
             </article>
+
+            {/* Seasonal peak periods (panel comment M2, Dec 2026): month x year, peak hour by year and the holiday windows
+                with their exodus and return days. Fetches its own data and always covers the whole record, whatever the
+                Range, for the same reason as the holiday card above; its (i) says so. */}
+            <SeasonalPeaksCard />
 
             {/* By hour: the hour × day heatmap, then jam speed by hour. */}
             <article className={`${styles.chartCard} nct-span-heat`}>

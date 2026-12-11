@@ -1,0 +1,11 @@
+# Test-account settings (SF_TOKEN or SF_EMAIL/SF_PASSWORD/SF_TOTP_SECRET...). Never commit.
+.env.local
+
+# The test database: a dump of real data, its local password and restore logs. Never commit.
+db/
+
+# Large or machine-specific run output: kept on disk, not committed.
+results/*_raw.csv.gz
+results/server_*.log
+results/.server.json
+results/.stop_*

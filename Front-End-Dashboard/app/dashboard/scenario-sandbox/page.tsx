@@ -3,6 +3,8 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { displayExitName, useNlexExits, type NlexExit } from "../../../lib/nlex-exits";
 import { apiFetch } from "../../../lib/api";
+import { logActivity } from "../../../lib/backend-auth";
+import DecisionControl from "../../../components/dashboard/DecisionControl";
 import { lanesForSegment, laneSources } from "../../../lib/nlex-lanes";
 import { NLEX_BRIDGES } from "../../../lib/nlex-bridges";
 import { fmtKm, fmtKmRange, kmMeasured, kmPost } from "../../../lib/km-post";
@@ -2897,6 +2899,23 @@ export default function AiSandboxPage() {
     const stages = [0, 1, 2, 3, 4, 5].map((n) => actions.filter((a) => commandStage(a) === n)).filter((g) => g.length > 0);
     const now = Date.now();
     const q: CommandQueue = { stages, dir: planDirection ?? focusDirection, applied: [], notApplied: [], waitDay: null, explicitTime: actions.some((a) => a.type === "set_time"), pending: 0, sig: "", since: now, started: now };
+    // The audit trail of an applied command (Z4, Dec 2026): what was typed, what was proposed and applied, where.
+    // Fire-and-forget: the log must never hold the simulation up.
+    const clip = (t: string, n: number) => (t.length > n ? `${t.slice(0, n - 1)}…` : t);
+    const listed = plan.actions.slice(0, 20).map((a) => clip(describeAction(a, commandLookup), 200)).filter(Boolean);
+    if (listed.length > 0) {
+      void logActivity({
+        type: "sandbox.command_applied",
+        command: command.trim() ? clip(command.trim(), 300) : undefined,
+        reply: plan.reply ? clip(plan.reply, 300) : undefined,
+        actions: listed,
+        actionTypes: [...new Set(plan.actions.map((a) => a.type))].slice(0, 20),
+        direction: planDirection ?? focusDirection,
+        view,
+        // The stretch and hour on screen when Apply was pressed (the plan may then move them).
+        window: clip(`${fmtKmRange(fromKm, toKm, 2)}${hourOfDay != null ? `, ${String(hourOfDay).padStart(2, "0")}:00` : ""}${forecast.date ? ` on ${forecast.date}` : ""}`, 120),
+      });
+    }
     for (const a of q.stages.shift() ?? []) applyCommandAction(a, q);
     if (q.stages.length > 0 || q.pending > 0) {
       cmdQueueRef.current = q;
@@ -2975,6 +2994,45 @@ export default function AiSandboxPage() {
     SB: getRecommendation(sb.metrics, sb.baseline, [...sb.eff.closedLanes], sb.effIncidentCount, sb.eff.speedLimitKmh, { inflow: sb.inflow, inflowFrom: sb.inflowFrom, anchor: sb.dataAnchor }, roadInView(sb)),
   };
   const recommendation = recommendations[focusDirection];
+
+  /* The operator's decision on a carriageway's recommendation (panel revision Z4, Dec 2026), recorded with what the
+     card and the run showed at that moment. Nothing to decide while the road is still filling. The advice is
+     remembered by its wording with the live figures masked, so a speed that moves each second does not ask again;
+     the backend groups decisions for K12 the same way. */
+  const sandboxDecision = (dn: Direction, rec: { text: string; tone: string }) => {
+    const d = byDirection[dn];
+    const m = d.metrics;
+    const waiting = !m || !m.warm || /^(Warming up the simulation|Advice follows once the road has filled)/.test(rec.text);
+    const closed = d.eff.closedLanes.filter(Boolean).length;
+    return (
+      <DecisionControl
+        card="sandbox.recommendations"
+        recommendation={waiting ? "" : rec.text}
+        subject={`${dn}|${rec.text.replace(/\d[\d,.]*/g, "#")}`}
+        values={{
+          tone: rec.tone,
+          avg_speed_kmh: m ? Math.round(m.avgSpeedKmh) : null,
+          baseline_speed_kmh: d.baseline ? Math.round(d.baseline.avgSpeedKmh) : null,
+          unmet_veh_h: m ? Math.round(m.unmetVehPerHour) : null,
+          longest_queue_m: m ? Math.round(m.longestQueueM) : null,
+          throughput_per_min: m ? Math.round(m.throughputPerMin) : null,
+          lanes: d.laneCount,
+          closed_lanes: closed,
+          incidents: d.effIncidentCount,
+          speed_limit_kmh: d.eff.speedLimitKmh ?? null,
+          inflow_veh_h: Math.round(d.inflow),
+          inflow_from: d.inflowFrom,
+          simulated_s: m ? Math.round(m.elapsedS) : null,
+        }}
+        context={{
+          direction: dn,
+          segment: `${fmtKmRange(fromKm, toKm, 2)}${nearestExit ? ` near ${displayExitName(nearestExit.exit_name)}` : ""}`,
+          window: `${hourOfDay != null ? `${String(hourOfDay).padStart(2, "0")}:00` : "Live"}${forecast.date ? ` on ${forecast.date}` : ""}`,
+          model: "Agent-based simulation (Sandbox)",
+        }}
+      />
+    );
+  };
 
   // Corridor readouts (Both mode only): built from the two directions' own metrics/baselines by the
   // rules in bothMetrics.ts, so the totals and the per-direction rows can never disagree.
@@ -3817,6 +3875,7 @@ export default function AiSandboxPage() {
               return (
                 <section key={dn} className="sandbox-dir-card" data-dir={dn}>
                   <RecoCard rec={recommendations[dn]} dataReco={dn} />
+                  {sandboxDecision(dn, recommendations[dn])}
                   <DirectionNotes d={d} direction={dn} />
                   {/* With events the comparison needs no capture: it is the same run without them (eventCompare). */}
                   {d.metrics && (d.eventCompare || (d.baseline && d.anyChange)) ? (
@@ -3833,6 +3892,7 @@ export default function AiSandboxPage() {
           ) : (
             <>
               <RecoCard rec={recommendation} />
+              {sandboxDecision(focusDirection, recommendation)}
               {focused.metrics && !focused.metrics.warm && (
                 <p className="sandbox-live-note" title="The road is still filling, so these figures are not yet the scenario.">
                   Warming up · {Math.max(0, Math.ceil(WARMUP_S - focused.metrics.elapsedS))}s remaining

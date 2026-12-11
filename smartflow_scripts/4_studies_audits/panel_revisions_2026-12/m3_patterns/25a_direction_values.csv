@@ -1,0 +1,13 @@
+tbl,direction,n
+accident,NB,9990
+accident,SB,9330
+accident,EB,1159
+accident,WB,782
+accident,Tabang NB,36
+accident,Tabang SB,24
+breakdown,NB,71584
+breakdown,SB,66739
+breakdown,EB,7801
+breakdown,WB,5861
+breakdown,Tabang NB,301
+breakdown,Tabang SB,270

@@ -1,0 +1,49 @@
+@startuml AD-11a_mobile_assistant
+' Figure 3.2.1.1.2.10 (a) Activity Diagram: Mobile AI Assistant (Navie)
+' Source of truth (branch origin/Main-Mobile, read only): frontend/app/(tabs)/assistant/index.tsx,
+' frontend/lib/assistantApi.ts (POST /api/assistant/chat on the mobile backend), backend/src/routes/assistant.ts
+' (requireSignIn + rateLimit('chat', 12); last 10 turns, 2,000 characters each; redactPersonalData; topic check
+' by word rules or classifyTopic, decline written by the model; 10 tools: get_corridor_status, get_corridor_overview,
+' list_exits, get_road_reports, get_maintenance, get_community_posts, get_event_forecasts, get_incident_hotspots,
+' get_traffic_forecast, get_road_rules; at most 4 tool rounds; system prompt rules 3b-3d: no travel times,
+' departure advice or past statistics, forecasts called predictions, community posts called unverified; zero data
+' retention requested when served through OpenRouter), backend/src/middleware/assistantGuard.ts (Supabase sign-in
+' with the six-digit code, per-user and per-address limits), backend/src/services/privacy.ts.
+!include _style.iuml
+skinparam wrapWidth 115
+mainframe act Mobile AI Assistant
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|Mobile Backend (Navie)|
+|AI Model (Qwen)|
+
+|Commuter or Driver|
+start
+:Open the Assistant tab and type, or pick, a question in English, Tagalog or a mix;
+|SmartFlow Mobile App|
+:Send it with the last turns of the chat (POST /api/assistant/chat);
+|Mobile Backend (Navie)|
+:Check the sign-in (password and code) and the limit (12 questions a minute);
+if (Allowed?) then ([no])
+  |SmartFlow Mobile App|
+  :Ask to sign in again, or to wait;
+  end
+else ([yes])
+endif
+|Mobile Backend (Navie)|
+:Mask personal details, then check the topic (word rules, else a short model check);
+if (About NLEX?) then ([yes])
+  |AI Model (Qwen)|
+  :Choose the tools the question needs;
+  |Mobile Backend (Navie)|
+  :Run them on the SmartFlow API and Supabase (10 tools) and return the results. The model may ask again, up to 4 rounds;
+  |AI Model (Qwen)|
+  :Write the reply: forecasts said to be predictions, community posts unverified, no travel times, departure advice or past figures;
+else ([no])
+  |AI Model (Qwen)|
+  :Write a polite decline that offers an NLEX check;
+endif
+|SmartFlow Mobile App|
+:Show the reply and keep the chat on the phone;
+stop
+@enduml

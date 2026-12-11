@@ -1,0 +1,36 @@
+@startuml AD-05b_mobile_control_centre
+' Figure 3.2.1.1.2.4 (b) Activity Diagram: Mobile Control Centre
+' Source of truth: Front-End-Dashboard/app/dashboard/mobile/page.tsx (app tabs and sections on/off, advisories:
+' at most 6, 280 characters, tone info / warning / critical, published needs 8+ characters, phone preview,
+' blockedReason, "View only" for other roles), Back-End/src/routes/mobile-config.routes.ts (GET open,
+' PUT authorizeRoles(["tcc-operator"])), Back-End/src/controllers/mobile-config.controller.ts (mobile_config.updated).
+!include _style.iuml
+mainframe act Mobile Control Centre
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Database|
+|Operator|
+start
+:Open the Mobile Control Centre (all three roles);
+|SmartFlow Dashboard|
+:Load the app settings (GET /api/mobile-config) and show them with a phone preview;
+if (TCC Operator?) then ([no])
+  |Operator|
+  :Preview each app tab and read the published advisories ("View only for your role");
+  stop
+else ([yes])
+endif
+|Operator|
+repeat :Turn app tabs and sections on or off, and add, edit, publish or delete advisories (up to 6, 280 characters, tone info, warning or critical);
+  |SmartFlow Dashboard|
+  backward :Keep Save disabled and say why (a published advisory under 8 characters, or everything switched off);
+repeat while (Ready to save?) is ([no]) not ([yes])
+|SmartFlow API|
+:Check the role and the settings again (PUT /api/mobile-config);
+|Database|
+:Store the settings and write mobile_config.updated to the audit log;
+|SmartFlow Dashboard|
+:Say "Saved": phones running the app show the change within about a minute (Figure 3.2.1.1.2.11);
+stop
+@enduml

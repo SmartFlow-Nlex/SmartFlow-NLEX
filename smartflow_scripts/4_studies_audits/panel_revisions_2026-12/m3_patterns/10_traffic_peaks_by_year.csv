@@ -1,0 +1,7 @@
+period,period_from,period_to,weekday_peak_hour,weekday_peak_vph,weekday_2nd_hour,weekend_peak_hour,weekend_peak_vph,top_cell,top_cell_vph,fri_16_vph,fri_16_rank_of_168,quietest_cell,busiest_dow,second_dow,quietest_dow,fri_vs_mon_thu_pct,sun_vs_sat_pct
+2022,2022-01-01,2022-12-31,17,19220,16,16,17720,Fri 17:00,20533,20442,2,Mon 2:00,Fri,Sat,Sun,9.6,-20.4
+2023,2023-01-01,2023-12-31,17,20798,16,15,19869,Fri 16:00,21950,21950,1,Mon 2:00,Fri,Sat,Sun,8.8,-22.0
+2024,2024-01-01,2024-12-31,16,21459,17,16,20712,Sat 15:00,22840,22737,2,Mon 2:00,Sat,Fri,Sun,8.4,-20.6
+2025,2025-01-01,2025-12-31,16,22171,17,15,20961,Fri 16:00,23545,23545,1,Mon 2:00,Fri,Sat,Sun,8.4,-21.0
+L12,2025-05-25,2026-05-24,16,22259,17,15,20950,Fri 16:00,23210,23210,1,Mon 2:00,Fri,Sat,Sun,6.4,-20.2
+2026p,2026-01-01,2026-05-24,16,22186,17,15,20977,Sat 15:00,22825,22713,2,Sun 3:00,Sat,Fri,Sun,3.6,-18.3

@@ -1,0 +1,8 @@
+table_schema,table_name,cols
+gold,daily_traffic_volume_corrected,"date:date, total_volume:bigint"
+gold,fact_traffic_hourly,"date:date, hour:smallint, exit_canonical:text, direction:text, role:text, toll_system:text, status:text, class_1:numeric, class_2:numeric, class_3:numeric, total:numeric"
+public,fact_hourly_jams,"date_day:date, hour_of_day:integer, avg_speed_kmh:double precision, avg_jam_level:double precision, total_jam_reports:integer"
+public,nlex_traffic_volume [m],"date:date, toll_plaza:text, direction:text, type:text, toll_role:text, vehicle_class:text, h00:numeric, h01:numeric, h02:numeric, h03:numeric, h04:numeric, h05:numeric, h06:numeric, h07:numeric, h08:numeric, h09:numeric, h10:numeric, h11:numeric, h12:numeric, h13:numeric, h14:numeric, h15:numeric, h16:numeric, h17:numeric, h18:numeric, h19:numeric, h20:numeric, h21:numeric, h22:numeric, h23:numeric"
+public,ph_holidays,"date_day:date, holiday_name:text, holiday_type:text, source:text, note:text, generated_at:timestamp with time zone"
+silver,arena_events_verified,"id:integer, act:text, event_title:text, show_date:date, venue:text, status:text, act_origin:text, format:text, reported_attendance:integer, attendance_scope:text, attendance_source_url:text, date_source_url:text, date_source_type:text, evidence:text, notes:text, loaded_at:timestamp with time zone"
+silver,waze_jam_hourly_exit,"date_day:date, hour_of_day:smallint, nlex_exit_id:integer, on_corridor:boolean, at_exit:boolean, jam_snapshots:integer, jams_distinct:integer, speed_kmh_wavg:numeric, speed_kmh_avg:numeric, jam_level_avg:numeric, jam_level_max:smallint, delay_s_avg:numeric, delay_s_max:integer, length_m_avg:numeric, length_m_max:integer, distance_m_avg:numeric"

@@ -5,6 +5,7 @@ import type { EChartsOption } from "echarts";
 import { ChevronRight, Siren } from "lucide-react";
 import DashboardChart from "./DashboardChart";
 import { Shell, Empty, SourceBadge } from "./prescriptiveShell";
+import DecisionControl from "./DecisionControl";
 import { useThemeTokens } from "./useThemeTokens";
 import { incidentHeatRamp } from "./IncidentHeatmaps";
 
@@ -409,6 +410,33 @@ export default function ClearanceResponsePanel({ months = "12", from, to }: Prop
           {WEATHER_LABEL[at.weather]} · n = {data.sampleSize} ({data.censoredCount} still open at 24 h) · {data.scoringWindow.from} to {data.scoringWindow.to} · {data.kpi.metricLabel}
         </p>
       </div>
+
+      {/* What the operator decides on (Z4, Dec 2026): the escalation rule as shown, for the filters it was computed for. */}
+      <DecisionControl
+        card="incident.clearance_protocol"
+        recommendation={`${rule.text} (${typeLabel}, ${WEATHER_LABEL[at.weather]})`}
+        values={{
+          incident_type: at.type,
+          severity: at.type === "accident" ? at.severity : null,
+          weather: at.weather,
+          check_at_minute: rule.checkAtMinute,
+          past_minute: rule.pastMinute,
+          chance_past: rule.chance.p,
+          chance_low_95: rule.chance.lo,
+          chance_high_95: rule.chance.hi,
+          p50_min: q.p50,
+          p80_min: q.p80,
+          p95_min: q.p95,
+          mean_clearance_min: data.kpi.baselineMttr,
+          rating_vs_target: data.kpi.rag,
+          sample_size: data.sampleSize,
+        }}
+        context={{
+          window: `${data.scoringWindow.from} to ${data.scoringWindow.to}`,
+          range: `${typeLabel}, ${WEATHER_LABEL[at.weather]}`,
+          model: "Kaplan-Meier clearance curve",
+        }}
+      />
     </Shell>
   );
 }

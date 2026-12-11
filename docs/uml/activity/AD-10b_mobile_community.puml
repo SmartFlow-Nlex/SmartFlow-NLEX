@@ -1,0 +1,40 @@
+@startuml AD-10b_mobile_community
+' Figure 3.2.1.1.2.9 (b) Activity Diagram: Mobile Community
+' Source of truth (branch origin/Main-Mobile, read only): frontend/app/(tabs)/community/index.tsx ("Community Updates" /
+' "Recent Incidents"; Share, Report and the list tabs switched by mobileConfig.sections.community),
+' frontend/hooks/useCommunityFeed.ts (loads on tab change or refresh, new post put at the top, optimistic likes),
+' frontend/lib/communityApi.ts (Supabase tables community_posts and community_post_likes, bucket community-media),
+' frontend/components/community/ShareUpdateModal.tsx, ReportIncidentModal.tsx (location required),
+' MediaPicker.tsx (up to 4 photos or videos), frontend/alerts/AlertsProvider.tsx (incident reports become alerts).
+' The old figure's "Real-Time Streaming Extraction" step does not exist: the feed is read on demand.
+!include _style.iuml
+skinparam wrapWidth 125
+mainframe act Mobile Community
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|Supabase|
+
+|Commuter or Driver|
+start
+:Open the Community tab;
+repeat
+  |Supabase|
+  :Serve the newest posts of the chosen list with their likes (community_posts, community_post_likes);
+  |SmartFlow Mobile App|
+  :Show Community Updates or Recent Incidents, with the Share and Report buttons the Control Centre left on;
+  |Commuter or Driver|
+  if (Post something?) then ([yes])
+    :Share an update (traffic status and text) or report an incident (what happened), with a location (required) and up to 4 photos or videos;
+    |Supabase|
+    :Upload the media to community-media and save the post in community_posts;
+    |SmartFlow Mobile App|
+    :Put the new post at the top. An incident report also appears in Alerts (Figure 3.2.1.1.2.10 (b));
+  else ([no])
+    |Commuter or Driver|
+    :Read the posts, and like or unlike any (saved in community_post_likes, the count changes at once);
+  endif
+  |Commuter or Driver|
+  backward :Switch list or pull to refresh;
+repeat while (Stay on the tab?) is ([yes]) not ([no])
+stop
+@enduml

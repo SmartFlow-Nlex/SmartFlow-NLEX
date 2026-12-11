@@ -1,0 +1,39 @@
+@startuml AD-04a_emissions_analytics
+' Figure 3.2.1.1.2.3 (a) Activity Diagram: Emissions Analytics with the Operator Decision
+' Source of truth: Front-End-Dashboard/app/dashboard/sustainability/page.tsx (tabs, KPI strip, Descriptive cards),
+' components/dashboard/PredictiveEmissionChart.tsx, FleetMixForecastChart.tsx (Predictive),
+' components/dashboard/PrescriptiveEmissionsPanel.tsx (Emission Reduction Strategy, Class 3 window advisory,
+' Tolling recommendation, each with DecisionControl), Front-End-Dashboard/lib/auth-access.ts (TCC Operator and
+' Data Analyst only), Back-End/src/routes/emissions.routes.ts (same roles on the server).
+!include _style.iuml
+mainframe act Emissions Analytics
+|TCC Operator or Data Analyst|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Data Warehouse|
+|TCC Operator or Data Analyst|
+start
+:Open Emissions (hidden from the Incident Operator);
+:Pick a tab and, where shown, a range (3 or 12 months, all, custom);
+repeat
+  |SmartFlow API|
+  :Check the role, then serve the tab (GET /api/emissions/analytics, /forecast, /fleet-mix, /prescriptive) and its AI narratives (POST /api/ai-insight/*);
+  |Data Warehouse|
+  :Read gold.fact_emissions_hourly, gold.fact_vkm_hourly, accident records and the stored forecasts (gold.ml_*);
+  |SmartFlow Dashboard|
+  :Show the tab's cards:
+<b>Descriptive</b>: KPI strip (with Delay-Induced CO2), CO2 Emissions Trend by Vehicle Class, When Emissions Happen, Fleet Mix vs Pollution Load, Heavy-Vehicle Share of CO2, Estimated Air Quality by Month
+<b>Predictive</b>: Corridor CO2 Walk-Forward Forecast, Forecasted Fleet Composition
+<b>Prescriptive</b>: Emission Reduction Strategy (faster blockage clearance) with Projected Emission Reduction, Class 3 Window Advisory, Tolling Recommendation;
+  if (Prescriptive tab?) then ([yes])
+    |TCC Operator or Data Analyst|
+    :Accept, Modify or Reject a card, with a note (required to modify or reject);
+    |SmartFlow API|
+    :Record the decision in the audit log (Figure 3.2.1.1.2.2 (c));
+  else ([no])
+  endif
+  |TCC Operator or Data Analyst|
+  backward :Pick another tab or range;
+repeat while (Another tab?) is ([yes]) not ([no])
+stop
+@enduml

@@ -1,0 +1,48 @@
+@startuml AD-12_mobile_high_level
+' Figure 3.2.1.1.2.11 Activity Diagram: Mobile High Level
+' Source of truth (branch origin/Main-Mobile, read only): app/(tabs)/_layout.tsx (five tabs, hidden by
+' mobileConfig.features), frontend/lib/mobileConfig.ts (GET /api/mobile-config every 30 s, fails open),
+' frontend/auth/AuthProvider.tsx and signInLimit.ts (password, then authenticator code; 5 wrong passwords lock the
+' address on that phone for 5 minutes; "Remember me" for 7 days), frontend/config/api.ts (SmartFlow API for data,
+' the mobile backend for Navie, Supabase for sign-in and the community feed).
+' Detail: sign-in AD-09a, sign-up and reset AD-09b, dashboard AD-09c, corridor AD-10a, community AD-10b,
+' assistant AD-11a, alerts AD-11b. The arcade screens on the branch (app/arcade/*) are not in the manuscript and
+' are not drawn.
+!include _style.iuml
+skinparam wrapWidth 170
+mainframe act Mobile High Level
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|SmartFlow API and Mobile Backend|
+|Supabase|
+
+|Commuter or Driver|
+start
+:Open the app, and sign up first if new (Figure 3.2.1.1.2.8 (b));
+repeat
+  :Enter email and password, then the six-digit authenticator code;
+  |Supabase|
+  :Check both (Figure 3.2.1.1.2.8 (a));
+  backward :Reject. Five wrong passwords in a row lock the address on this phone for 5 minutes;
+repeat while (Both valid?) is ([no]) not ([yes])
+|SmartFlow Mobile App|
+:Read which tabs and sections the Control Centre left on (GET /api/mobile-config) and open the Dashboard;
+|Commuter or Driver|
+repeat
+:Use a tab:
+<b>Dashboard</b>: status, forecast, events, hotspots (Figure 3.2.1.1.2.8 (c))
+<b>Corridor</b>: live and forecast map (Figure 3.2.1.1.2.9 (a))
+<b>Community</b>: updates and reports (Figure 3.2.1.1.2.9 (b))
+<b>Assistant</b>: ask Navie (Figure 3.2.1.1.2.10 (a))
+<b>Alerts</b>: advisories, reports, maintenance (Figure 3.2.1.1.2.10 (b));
+  |SmartFlow API and Mobile Backend|
+  :Serve live status, model forecasts, hotspots, maintenance and advisories from the SmartFlow warehouse, and Navie's replies;
+  |Supabase|
+  :Keep community posts, likes and photos;
+  |SmartFlow Mobile App|
+  backward :Open the next tab chosen;
+repeat while (Keep using the app?) is ([yes]) not ([no])
+|SmartFlow Mobile App|
+:Log out, or stay signed in for 7 days if "Remember me" was ticked;
+stop
+@enduml

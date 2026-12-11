@@ -1,0 +1,42 @@
+@startuml AD-03c_record_decision
+' Figure 3.2.1.1.2.2 (c) Activity Diagram: Recording an Operator Decision on a Recommendation
+' (new step, panel revision Z4, Dec 2026; being built now). Used by AD-03a, AD-03b, AD-04a, AD-06 and AD-08.
+' Source of truth: Front-End-Dashboard/components/dashboard/DecisionControl.tsx, lib/decisions.ts (card ids,
+' POST /api/audit-log/activity, type recommendation.decided), Back-End/src/middleware/decision-gate.ts (token,
+' authenticator step, server role, the card page's roles), Back-End/src/lib/decision-cards.ts (10 cards),
+' Back-End/src/validators/audit-log.validator.ts (note required to modify or reject, max 500 characters),
+' Back-End/src/controllers/audit-log.controller.ts (module "decision"), services/decision-log.service.ts (K12).
+!include _style.iuml
+mainframe act Record a Decision
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Database|
+|Operator|
+start
+:Read a prescriptive card (Traffic, Incidents or Emissions, Prescriptive tab) or the Sandbox Recommendations card;
+|SmartFlow Dashboard|
+:Show "Your decision": Accept, Modify, Reject (hidden while the account has no role);
+|Operator|
+repeat :Choose Accept, Modify or Reject and type a note (up to 500 characters);
+  |SmartFlow Dashboard|
+  backward :Keep "Record" disabled (a note is required to modify or reject);
+repeat while (Accept, or note given?) is ([no]) not ([yes])
+|SmartFlow Dashboard|
+:Snapshot the card as shown (recommendation, values, context) and send POST /api/audit-log/activity (recommendation.decided);
+|SmartFlow API|
+:Check the token, the authenticator step, the server-assigned role against the card page's roles, and the record;
+if (Allowed and valid?) then ([no])
+  |SmartFlow Dashboard|
+  :Show why (sign in again, role not allowed, note missing). Nothing is recorded;
+  end
+else ([yes])
+endif
+|Database|
+:Insert into audit_logs: user, role, card, decision, note, snapshot (module "decision");
+|SmartFlow Dashboard|
+:Show the decision, time and role, with "Change" (a newer decision replaces the earlier one in K12, the log keeps both);
+|SmartFlow API|
+:Count each operator's latest decision per recommendation. K12 acceptance rate = accepted / (accepted + modified + rejected), shown on the Audit Log page (Figure 3.2.1.1.2.6 (b));
+stop
+@enduml

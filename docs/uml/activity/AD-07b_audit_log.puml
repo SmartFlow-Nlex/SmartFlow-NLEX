@@ -1,0 +1,40 @@
+@startuml AD-07b_audit_log
+' Figure 3.2.1.1.2.6 (b) Activity Diagram: Audit Log with Operator Decisions and the Acceptance Rate
+' Source of truth: Front-End-Dashboard/app/dashboard/audit-log/page.tsx (insight cards, totals, search, category /
+' severity / date filters, Export JSON of what is on screen), app/dashboard/audit-log/components/DecisionsSection.tsx
+' (K12, by card, decision log; being built now), Front-End-Dashboard/lib/auth-access.ts (Data Analyst only),
+' Back-End/src/routes/audit-log.routes.ts (POST /activity rate-limited 30/min, GET /list, /summary, /decisions),
+' Back-End/src/services/audit.ts, services/decision-log.service.ts. System availability (panel M1):
+' app/dashboard/audit-log/components/AvailabilitySection.tsx (7 or 30 days, production or development),
+' GET /api/audit-log/availability (controllers/audit-log.controller.ts accepts days=7|30), services/availability.service.ts,
+' services/availability-monitor.ts (DB check every 60 s, per-request status and time, hourly rows and outages in
+' public.system_availability).
+' Two initial nodes: recording runs all the time; reviewing starts when the Data Analyst opens the page.
+!include _style.iuml
+mainframe act Audit Log
+|Data Analyst|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Database|
+|SmartFlow API|
+start
+:Record sign-ins, page views, every write and every decision as they happen (routes write directly, pages report through POST /api/audit-log/activity, 30 a minute per caller). Check the database every 60 s and time every request;
+|Database|
+:Store each entry in audit_logs, and each hour and outage in public.system_availability;
+end
+|Data Analyst|
+start
+:Open the Audit Log (Data Analyst only);
+|SmartFlow API|
+:Serve the log, the summaries, the decisions and the availability report (GET /api/audit-log/list, /summary, /decisions, /availability);
+|Database|
+:Read audit_logs and public.system_availability;
+|SmartFlow Dashboard|
+:Show the insight cards (Most-used pages, Where maintenance waits, Uploads and retraining, Activity by module, Most active users) and the totals;
+:Show Decisions: K12 acceptance rate = accepted / (accepted + modified + rejected), each card's rate, and the decision log with notes. Sandbox commands applied are listed but not counted;
+:Show System availability for the last 7 or 30 days: availability, outages, MTBF, MTTR, API error rate, response time, database status, coverage and pipeline freshness;
+|Data Analyst|
+:Search, or filter by category (Decisions is one), severity and date. The table narrows at once;
+:Export what is on screen as JSON, if needed;
+stop
+@enduml

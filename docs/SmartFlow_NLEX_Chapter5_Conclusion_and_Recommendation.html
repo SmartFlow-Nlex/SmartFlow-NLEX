@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Chapter 5: Conclusion and Recommendation</title>
+<style>
+  @page { size: 8.5in 11in; margin: 1in 1in 1in 1.5in; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: Arial, "Liberation Sans", Helvetica, sans-serif;
+    font-size: 11pt;
+    line-height: 25.3pt;
+    color: #000;
+    text-align: justify;
+    hyphens: manual;
+    orphans: 2;
+    widows: 2;
+  }
+  h1 {
+    font-size: 11pt; font-weight: 700; text-align: center;
+    margin: 0 0 10pt 0; line-height: 25.3pt;
+  }
+  h2, h3, h4 {
+    font-size: 11pt; font-weight: 700; text-align: left;
+    margin: 12pt 0 4pt 0; line-height: 25.3pt;
+    break-after: avoid; page-break-after: avoid;
+  }
+  p { margin: 0 0 10pt 0; text-indent: 0.5in; orphans: 2; widows: 2; }
+  div.l2, div.l3, div.l4 { display: contents; }
+  h2.l2, div.l2 > p { margin-left: 0; }
+  h3.l3, div.l3 > p { margin-left: 0.5in; }
+  h4.l4, div.l4 > p { margin-left: 1.0in; }
+  sub { font-size: 8pt; line-height: 0; vertical-align: -0.2em; }
+</style>
+</head>
+<body>
+
+<h1>Chapter 5: Conclusion and Recommendation</h1>
+
+<div class="l2">
+<p>This chapter presents the conclusions drawn from the development and evaluation of SmartFlow NLEX and the recommendations that follow from them. The conclusions are organized according to the specific objectives stated in Chapter 1 and close with a conclusion on the general objective. The recommendations are grouped into three areas, namely strategic planning, competitive advantage and tactical decisions, and each is based on the results presented in Chapters 3 and 4.</p>
+</div>
+
+<h2 class="l2">5.1 Conclusions</h2>
+<div class="l2">
+<p>Based on the results of the project, the proponents draw the following conclusions. Each conclusion states what was achieved under the objective, what the results show about the NLEX corridor, and the limits that apply to the result.</p>
+</div>
+
+<h3 class="l3">5.1.1 Achievement of the Specific Objectives</h3>
+
+<h4 class="l4">5.1.1.1 Agent-Based Simulation Sandbox (Specific Objective 1)</h4>
+<div class="l4">
+<p>The first specific objective was to evaluate response strategies within an Agent-Based Simulation Sandbox, built on a custom HTML5 Canvas interface, so that NLEX management could test operational decisions in a risk-free environment before live deployment. The proponents conclude that this objective was achieved. The sandbox simulates a chosen kilometre stretch of the NLEX main line in which every vehicle is an agent that follows the Intelligent Driver Model for car-following and the MOBIL model for lane changing. Traffic demand is taken either from the recorded hourly entries in the warehouse or from the champion forecasts for a future date, including Philippine Arena event days, so that each test starts from conditions that NLEX has actually experienced or is expected to experience.</p>
+<p>Operators can test the strategies that matter most in NLEX operations: lane closures, speed limits, counterflow, toll-booth closures and nine incident templates, such as breakdowns, collisions, overturned vehicles, floods and road works, whose durations are drawn from NLEX&rsquo;s recorded clearance times. Each strategy is compared with a no-intervention baseline on average speed, throughput, longest queue, travel time, unmet demand and CO<sub>2</sub> rate, and the comparison is reported as the mean of 3 to 20 seeded runs with a 95% confidence interval. Changes can also be typed as commands in English, Tagalog or Taglish. The language model only proposes the changes, the system checks each one against the corridor limits, and nothing is applied until the operator confirms it. The simulation engine passed 1,532 automated verification checks, the command safety checks passed 65 of 65 cases, and the live command evaluation passed 80 of 80 cases.</p>
+<p>The sandbox therefore gives NLEX a practical way to compare response options before committing personnel or closing lanes. Its results, however, are estimates rather than observations. The two carriageways are simulated independently, lane counts come from OpenStreetMap, the sandbox computes its CO<sub>2</sub> rate differently from the emission inventory, and the simulated queues have not yet been compared with queues observed during real incidents. Until that comparison is made, the sandbox is best used to rank response strategies against one another rather than to predict exact queue lengths or delays.</p>
+</div>
+
+<h4 class="l4">5.1.1.2 SmartFlow NLEX Dashboard and Mobile Application (Specific Objective 2)</h4>
+<div class="l4">
+<p>The second specific objective was to develop the SmartFlow NLEX decision-intelligence system as a Next.js and TypeScript web dashboard that merges and visualizes real-time, multi-source data across web and conversational channels. The proponents conclude that this objective was achieved. The dashboard, delivered to operators as a Windows desktop application, brings together hourly toll records, NLEX crash and stalled-vehicle records, the live Waze feed refreshed about every two minutes, weather data, the Philippine holiday calendar and event schedules in a single warehouse organized in bronze, silver and gold layers. Its Traffic, Incident and Emissions modules follow the same descriptive, predictive and prescriptive structure, and Map Comparison places the live Waze map beside the forecast map for any hour the user selects.</p>
+<p>The system is organized around the way NLEX personnel divide their work. Sign-in requires a password and a six-digit authenticator code, and role-based access control gives TCC Operators, Incident Operators and Data Analysts only the functions their roles require. Only TCC Operators edit maintenance schedules and the Mobile Control Centre, only Data Analysts load data and open the Audit Log, and all three roles can use the Agent-Based Simulation Sandbox. Data loading is protected by validation gates, a check-only mode and an undo option, and every forecast is shown with its evaluation window and held-out accuracy so that users can judge how far to rely on it. The conversational channel is provided by the sandbox command box and by the assistant in the mobile application, while the mobile application gives commuters live corridor status, congestion forecasts by exit up to seven days ahead, operator advisories, maintenance notices and community reports.</p>
+<p>The technical correctness of the system is checked by a suite of 24 unit and 23 integration test cases, including integration tests that compare the values returned by the API with independent database queries. Whether the platform is as usable as intended for NLEX personnel and commuters, however, can be confirmed only through the user-acceptance test described in Chapter 3, which involves 10 NLEX operators, 5 data analysts and 15 commuters, compares the System Usability Scale score with the benchmark of 68, and sets a design target of at least 90% of recommendations accepted. The aim of widespread user adoption is therefore supported by the design of the system but remains to be demonstrated with its intended users.</p>
+</div>
+
+<h4 class="l4">5.1.1.3 Recurring Traffic and Incident Patterns (Specific Objective 3)</h4>
+<div class="l4">
+<p>The third specific objective was to analyze the four-year historical NLEX dataset to identify recurring systemic inefficiencies and traffic congestion patterns for strategic capacity planning. The proponents conclude that this objective was achieved and that traffic on the corridor is highly regular. Daily volume follows a strong weekly cycle and stayed within &plusmn;10% of its trend on 89% of days. On weekdays, traffic rises to a morning peak and an evening peak, and the busiest hour of the week is Friday at 6 PM, with an average of 24,447 vehicles per hour. Demand is also concentrated in a few places: Bocaue Barrier, Balintawak and NLEX Harbor Link together carry 51.6% of the volume in the plaza analysis.</p>
+<p>The departures from this pattern are also predictable. Volume fell roughly 40% to 55% below trend during Holy Week and the year-end holidays, with Good Friday the furthest from normal at 49.0% below comparable days. Most concerts at the Philippine Arena, on the other hand, raised entries at the venue exit, by as much as 100.1% on the night of the BLACKPINK Born Pink World Tour. Because these calendar effects are known in advance, they support NLEX&rsquo;s current practice of calendar-based preparation, and they show that event nights call for the same advance planning as holidays.</p>
+<p>Incidents follow patterns of their own. Breakdowns far outnumber crashes, and the busiest month in the most recent year was March 2026, with 4,173 incidents. Incidents peak at around 3 PM, are fewest at around 4 AM and are most frequent on Saturdays, so incident risk is highest in the mid-afternoon rather than at the Friday evening traffic peak. Incidents also cluster at the southern end of the corridor, nearest Metro Manila, where the busiest five-kilometre segment alone accounts for 14.1% of incidents with a recorded location. The leading recorded crash causes are miscalculation and insufficient braking distance, both of which relate to driver behaviour, and the crash rate in wet hours is 1.19 times that in dry hours, while breakdowns do not rise in wet weather.</p>
+<p>These findings identify the main inefficiencies on the corridor: a small number of plazas and segments carry a large share of both traffic and incidents, and most incidents are breakdowns, which call for towing and roadside assistance rather than enforcement. The analysis describes associations in recorded data rather than causes. In addition, because Waze reports speeds only inside jams, the jam-speed results describe how severe congestion is when it occurs, not the general speed of traffic.</p>
+</div>
+
+<h4 class="l4">5.1.1.4 Multi-Source Predictive Models (Specific Objective 4)</h4>
+<div class="l4">
+<p>The fourth specific objective was to deploy multi-source predictive models within the SmartFlow NLEX dashboard that forecast expressway conditions from historical toll records, crowdsourced data, weather inputs and event schedules. The proponents conclude that this objective was achieved. For every forecasting task, several candidate models were trained and compared with naive baselines on chronologically held-out data, and a model is served only if it beats the best baseline; otherwise the baseline itself is served and labelled as such. A weekly retraining batch refreshes the models and restores the previous version whenever a retrained model fails the accuracy gate. This approach makes the forecasts on the dashboard defensible, because each is shown with its accuracy and none is used simply because it is more complex.</p>
+<p>The results show that the forecasts are accurate enough to plan with. Prophet forecasts daily corridor volume with a held-out weighted error (WMAPE) of about 6.5% and is flagged as usable for planning up to 14 days ahead. A stacked LSTM forecasts hourly volume by plaza, direction and vehicle class for the next 48 hours, and on 139 test origins its 80% band covered 83% of the plaza series values and 92% of the corridor totals. The congestion-state classifier, chosen again from seven candidates at every hourly refresh, forecasts low, medium or high congestion at each exit up to 168 hours ahead, and the event-uplift model predicted traffic on 47 event nights with a WMAPE of 8.3%. At the time reported in Chapter 3, the incident champions were a random forest for all incidents and a Poisson regression for accidents, the CO<sub>2</sub> champion was a forecast derived from the volume forecast, and the fleet-mix champion was Prophet with holiday effects; because champions are re-selected at each retraining, these may change as new data arrive.</p>
+<p>The results also show where simpler models remain the better choice. The LSTM and SARIMAX models did not beat Prophet for daily volume, and the deep-learning models did not beat the simpler incident champions. Weather added little to the daily volume forecast once future weather had to be replaced by climatology. Accuracy also falls when the corridor forecast is divided into individual plazas and hours, to a held-out WMAPE of about 17% per plaza-hour, and because most champions were selected on the same test periods that are reported, their reported accuracy may be slightly optimistic. These limits do not undo the objective, but they mean that each forecast should be read together with the accuracy and band shown beside it.</p>
+</div>
+
+<h3 class="l3">5.1.2 Conclusions on the General Objective</h3>
+<div class="l3">
+<p>The general objective was to develop and evaluate SmartFlow NLEX, a centralized decision-intelligence platform that uses a four-year historical NLEX dataset together with real-time crowdsourced and external data to optimize proactive traffic management and incident response, in support of SDG 9 through lower vehicular carbon emissions. The proponents conclude that the platform was developed as intended and that it extends NLEX&rsquo;s proactive management beyond calendar-based planning. Data that were previously kept separately now pass through one validated pipeline. The descriptive tier shows where and when problems recur, the predictive tier forecasts conditions from the next few hours to several weeks ahead, and the prescriptive tier turns these forecasts into specific actions: staffing priorities by plaza and hour, the exits that need a congestion response within the next 12 hours, a ranking of exits for event resources, a patrol placement order, patrol alert hours and a clearance escalation protocol. Each recommendation states the data window it was computed from, and every decision remains with the operator.</p>
+<p>On the environmental side, the system estimates the corridor&rsquo;s 2025 emissions at 834,674 tonnes of CO<sub>2</sub>, within a range of 610,173 to 1,150,245 tonnes, or 318.8 grams per vehicle-kilometre. Of this total, only 1,338 tonnes, or 0.16%, is attributed to vehicles idling behind lane-blocking incidents. Because the emission factors are fixed for each vehicle class, the inventory changes with the number of trips, their length and the fleet mix, not with driving speed. Under this method, moving trips to other hours saves no CO<sub>2</sub>, while every vehicle-kilometre shifted from Class 3 to Class 2 vehicles saves 108.8 grams. The proponents therefore conclude that SmartFlow NLEX supports SDG 9 mainly by helping NLEX make better use of its existing expressway capacity, and that the emission reductions it can directly demonstrate are small under the current method. Faster clearance of lane blockages reduces idling emissions, but the larger levers are the fleet mix and the vehicle-kilometres travelled. Because the method has no speed term, it also cannot show any additional fuel burned in stop-and-go traffic outside incident queues, so the real effect of congestion on emissions may be larger than the inventory shows. All emission figures are calculated estimates that have not been validated against roadside measurements.</p>
+<p>Finally, SmartFlow NLEX was evaluated as a capstone demonstration and is not deployed in live NLEX operations. The reductions in congestion, clearance time and emissions that it is designed to support are therefore estimated from historical data and simulation, not observed in operation. Its value to NLEX will be confirmed only when operators use it during live shifts and its recommendations are compared with what then happens on the road. The recommendations that follow are written with this next step in mind.</p>
+</div>
+
+<h2 class="l2">5.2 Recommendations</h2>
+<div class="l2">
+<p>Based on the conclusions, the proponents offer the following recommendations to NLEX Corporation. They are grouped into recommendations for strategic planning, for competitive advantage and for tactical decisions, and each draws on a specific finding or feature of SmartFlow NLEX.</p>
+</div>
+
+<h3 class="l3">5.2.1 For Strategic Planning</h3>
+<div class="l3">
+<p>The following recommendations are directed at NLEX management and concern long-term investment, policy and capability decisions.</p>
+</div>
+
+<h4 class="l4">5.2.1.1 Southern Corridor Safety and Capacity Strategy</h4>
+<div class="l4">
+<p>NLEX management should make the southern end of the corridor, nearest Metro Manila, the first priority of its long-term safety and capacity investment, because this is where demand and risk overlap. Bocaue Barrier, Balintawak and NLEX Harbor Link carry 51.6% of plaza volume, and the two southernmost five-kilometre segments recorded more incidents than any other segments on the corridor. Plaza capacity, the allocation of Easytrip lanes and future expansion plans should be reviewed against the hourly demand profiles of these plazas, particularly the Friday evening peak.</p>
+<p>Because breakdowns far outnumber crashes, this strategy should include roadside assistance and towing capacity staged along these segments, and not only enforcement. Because the leading crash causes are miscalculation and insufficient braking distance, NLEX should also apply measures that target driver behaviour at the hotspots, such as following-distance markings, warning signs and enforcement campaigns, and should measure their effect by comparing incident rates at each hotspot before and after each measure. The hotspot ranking should be reviewed every year as new incident records are loaded, so that investment continues to follow where incidents actually occur.</p>
+</div>
+
+<h4 class="l4">5.2.1.2 Heavy-Vehicle and Toll Strategy</h4>
+<div class="l4">
+<p>Heavy vehicles have the largest emission factors in the inventory, at 798.2 grams of CO<sub>2</sub> per kilometre for Class 3 and 689.4 grams for Class 2, compared with 196.1 grams for Class 1. NLEX management should nonetheless base any time window or toll surcharge for Class 3 vehicles on capacity and safety grounds rather than on emission savings, because under the current inventory method moving a truck trip to another hour saves no CO<sub>2</sub>, and the system claims no saving for the Class 3 window or the tolling exits it identifies. Before a surcharge is proposed, NLEX should study how freight operators would respond to a price change, which the current record does not allow, and any change in toll rates would remain subject to the approval of the Toll Regulatory Board.</p>
+<p>Where NLEX aims to reduce corridor emissions, the evidence points to the fleet mix and the vehicle-kilometres travelled. Every vehicle-kilometre shifted from Class 3 to Class 2 vehicles saves 108.8 grams of CO<sub>2</sub> in the inventory, so management could work with freight operators on load consolidation and on the use of smaller vehicles where loads allow. The corridor intensity of 318.8 grams of CO<sub>2</sub> per vehicle-kilometre in 2025 should be adopted as the baseline against which progress is tracked each year. Cleaner engines within the same vehicle class would reduce real emissions but would not appear in the current inventory, which is a further reason to adopt the improved emission method recommended in Section 5.2.1.4.</p>
+</div>
+
+<h4 class="l4">5.2.1.3 Event and Seasonal Planning Strategy</h4>
+<div class="l4">
+<p>NLEX should build its annual operations plan around the calendar effects that the analysis has measured. Philippine Arena event nights should be planned in the same way as holidays. The verified event calendar and the event-uplift forecasts, which predicted 47 past event nights with a WMAPE of 8.3%, should be used to set staffing and patrol plans for the venue exit and for the nearby exits whose rise in traffic is statistically established, with the event resource ranking deciding which exits receive resources first.</p>
+<p>Holy Week and the year-end holidays, when volume falls roughly 40% to 55% below trend, should be treated as windows for long lane closures and major maintenance, while the days immediately before declared holidays, when volume rises, should be kept free of planned closures. Annual staffing and maintenance budgets can be drafted from these seasonal baselines and then refined two weeks ahead using the daily volume forecast, which is flagged as usable for planning up to 14 days ahead.</p>
+</div>
+
+<h4 class="l4">5.2.1.4 Data and Technology Roadmap</h4>
+<div class="l4">
+<p>To move SmartFlow NLEX from a capstone demonstration to daily use, NLEX management should adopt a data and technology roadmap with four parts. First, it should strengthen the data that currently limit the models. Waze reports speeds only inside jams, so measured speeds or travel times, for example from the entry and exit times of Easytrip transactions or from roadside sensors, would allow the system to forecast speed and capacity directly. Recording the patrol fleet size, the response radius and the effect of additional units on clearance time would allow the patrol and clearance recommendations to be fitted to NLEX&rsquo;s actual fleet. The automated event scraper now being developed should also be completed so that the event calendar stays current without manual updates.</p>
+<p>Second, NLEX should carry out the production measures proposed in Chapter 3: a dedicated managed database with automated backups and point-in-time recovery, an API on a managed service behind HTTPS, failure alerts on the scheduled jobs, a staging environment with automated tests on every change, a code-signed desktop installer with automatic updates, and publication of the mobile application in the app stores with server push notifications. Third, it should assign a data owner within NLEX who loads new exports, monitors the weekly retraining and its accuracy gate, and reviews the audit log.</p>
+<p>Fourth, NLEX should improve the analytical methods as the data allow. Speed-dependent emission factors, validated against roadside measurements, would let the inventory reflect congestion and cleaner engines. The sandbox should be calibrated against queues observed during real incidents. Methods reviewed for future work, such as quantile regression forests for prediction intervals, forecast combinations, capacity-based alerts once segment capacities are known, and rerouting of emergency vehicles, should be adopted only if they beat the current models against the same baselines. During the first live use, NLEX should also record operators&rsquo; decisions on each recommendation and the warning time each forecast provided, so that the value of the system can be measured rather than assumed.</p>
+</div>
+
+<h3 class="l3">5.2.2 For Competitive Advantage</h3>
+<div class="l3">
+<p>The following recommendations concern how SmartFlow NLEX can strengthen NLEX&rsquo;s position with motorists, partners and the wider MPTC network.</p>
+</div>
+
+<h4 class="l4">5.2.2.1 Motorist Experience Strategy</h4>
+<div class="l4">
+<p>NLEX should offer motorists a service built on its own toll and incident records, which outside navigation applications do not have. The SmartFlow NLEX mobile application already shows the expected condition at each exit for any hour up to seven days ahead, together with live corridor status, operator advisories, maintenance notices and community reports. Rather than maintain a separate application, NLEX could integrate these features into MPT DriveHub, the existing MPTC mobile application, so that motorists find them where they already plan their trips.</p>
+<p>The service should then be extended in stages, each only after it has been validated: push notifications for advisories and closures, so that motorists are warned without opening the application; forecasts and, later, travel-time estimates in the assistant, which currently answers questions about current conditions, exits and planned maintenance in English or Tagalog but gives neither forecasts nor travel times; and verification of community reports, building on the confirmation counts already recorded, so that motorists can rely on them. Advisories published from the Mobile Control Centre should follow a consistent style for the info, warning and critical tones, so that motorists learn what each tone means and trust it.</p>
+</div>
+
+<h4 class="l4">5.2.2.2 Sustainability Positioning</h4>
+<div class="l4">
+<p>NLEX and MPTC can use the emission inventory to support their sustainability reporting and their commitment to SDG 9, provided that it is presented accurately. The 2025 estimate of 834,674 tonnes of CO<sub>2</sub> should always be reported with its range of 610,173 to 1,150,245 tonnes and described as a calculated estimate rather than a measurement until it has been validated against roadside measurements. The corridor intensity, in grams of CO<sub>2</sub> per vehicle-kilometre, is a better indicator to track and publish than the total, because it does not rise simply because traffic grows.</p>
+<p>NLEX can also report the CO<sub>2</sub> avoided by clearing lane blockages faster, which the system computes against clearance times that NLEX has already achieved. Although this saving is small relative to the corridor total, it is directly linked to an operational action that NLEX controls, and it shows that faster incident response benefits both motorists and the environment.</p>
+</div>
+
+<h4 class="l4">5.2.2.3 Service Reliability Strategy</h4>
+<div class="l4">
+<p>NLEX should turn the clearance-time analysis into published service standards. The system already reports the mean, median and 90th-percentile time to clear by incident type, and its Kaplan&ndash;Meier curves show how likely an incident is to remain open after a given time. Once these baselines have been confirmed with operators, NLEX can set a target for each incident type, such as a maximum median clearance time for breakdowns, and report progress against it, presenting the expressway as one whose reliability is measured and improving.</p>
+<p>Reliability should also be visible on peak and event days. Using the forecasts to prepare staff, patrols and advisories ahead of Friday evening peaks, holiday travel and Philippine Arena event nights would show motorists that NLEX anticipates heavy traffic rather than reacting to it. The practice of displaying the accuracy beside each forecast, which the dashboard already follows, should be kept as a principle so that operators and management continue to trust the system.</p>
+</div>
+
+<h4 class="l4">5.2.2.4 Network Expansion</h4>
+<div class="l4">
+<p>SmartFlow NLEX currently covers only the NLEX main line from Balintawak to Sta. Ines; SCTEX, the NLEX Connector and connecting local roads are not analysed. NLEX should extend the system first to SCTEX and the NLEX Connector, which connect directly to the main line, so that incidents and congestion that spill across these roads can be seen in one place. Because the warehouse, validation gates, model evaluation and dashboard are built around toll, incident and Waze data that other expressways also hold, the same design could later be applied to the other expressways in the MPTC network, such as CAVITEX and CALAX, giving MPTC a common decision-intelligence platform across its roads.</p>
+</div>
+
+<h3 class="l3">5.2.3 For Tactical Decisions</h3>
+<div class="l3">
+<p>The following recommendations are directed at TCC Operators, Incident Operators and Data Analysts and concern the daily use of the dashboard.</p>
+</div>
+
+<h4 class="l4">5.2.3.1 Incident Response Operations</h4>
+<div class="l4">
+<p>At the start of each shift, Incident Operators should position the available patrol units using the patrol placement order, which places units at the sites with the most forecast incidents first, and should note the share of forecast incidents covered by the units on duty. Patrol presence should be strengthened during the hours flagged by the patrol alert window, whose incident rates are significantly above normal. The descriptive results also show that incidents peak at around 3 PM and are most frequent on Saturdays, so afternoon and weekend shifts deserve particular attention.</p>
+<p>For incidents already in progress, operators should use the clearance escalation protocol, shown on the dashboard as the Clearance Response Protocol. An incident that is still open at the median clearance time of comparable incidents should be reviewed for escalation, using the checkpoints that show how often such incidents run much longer. During rain, attention should shift toward crash response, since the crash rate in wet hours is 1.19 times that in dry hours while breakdowns do not increase. Because breakdowns remain the most common incident overall, tow units should stay staged along the southern segments where incidents cluster.</p>
+</div>
+
+<h4 class="l4">5.2.3.2 Toll Plaza and Traffic Operations</h4>
+<div class="l4">
+<p>TCC Operators should review the staffing priority for the coming week and add booth staff to the plaza-hours flagged as needing more staff than usual, giving particular attention to Bocaue Barrier, Balintawak and NLEX Harbor Link and to Friday evenings. The 48-hour hourly forecast by plaza, direction and vehicle class should be used to finalize shift rosters, because it reflects the latest uploaded data and shows an 80% band for each hour. Each staffing rating should be read with its stated certainty, since forecasts for individual plaza-hours are less accurate than the corridor forecast.</p>
+<p>For congestion, TCC Operators should check the exits marked Act in the congestion response for the next 12 hours, confirm conditions on the Live Map and Map Comparison, and prepare a response before the jam forms, for example by publishing an advance advisory through the Mobile Control Centre or placing a patrol near the exit. On event nights, resources should go first to the exits ranked highest by the event resource ranking.</p>
+</div>
+
+<h4 class="l4">5.2.3.3 Maintenance and Lane Closure Operations</h4>
+<div class="l4">
+<p>TCC Operators should schedule planned road works in the hours when traffic is lightest, which the hour-by-day volume profile shows to be the early morning hours, and should avoid Friday evenings, the days immediately before declared holidays and Philippine Arena event nights. Every schedule should be saved through the Maintenance module so that the conflict check can warn of overlapping work on the same stretch, carriageway and time.</p>
+<p>Once the work begins, the schedule should be marked In Progress so that the closure appears on the Map Comparison maps, and it should reach motorists through the maintenance notices in the mobile application, with an additional advisory from the Mobile Control Centre for long or high-impact closures. Before any closure that removes a lane for several hours, the operator should first test it in the sandbox with the forecast demand for that date.</p>
+</div>
+
+<h4 class="l4">5.2.3.4 Scenario Testing Before Action</h4>
+<div class="l4">
+<p>Before committing to a lane closure, counterflow, booth closure or event-night plan, operators should test it in the Agent-Based Simulation Sandbox under the demand expected for that date, using the champion forecasts or the matching Philippine Arena event day. Each option should be compared with the no-intervention baseline through a confidence run of seeded replications, and an option should be preferred only when its improvement holds across the 95% confidence interval rather than in a single run. Typed commands can speed up the setup, but every proposed change should be reviewed before it is applied.</p>
+<p>Because the sandbox has not yet been calibrated against observed queues, its results should be used to compare options rather than to promise specific delays. Each tested plan should be exported as a CSV file and kept with the records of the operation, and after the actual event or closure, the observed outcome should be recorded beside the simulated one. Over time, these records would allow Data Analysts to calibrate the sandbox against what actually happened on NLEX and make each later test more reliable.</p>
+</div>
+
+</body>
+</html>

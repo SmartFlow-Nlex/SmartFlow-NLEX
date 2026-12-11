@@ -1,0 +1,40 @@
+@startuml AD-01_existing_process
+' Figure 3.2.1.1.1.1 Activity Diagram (Existing Business Process)
+' Redraws the flowchart on manuscript p. 111 in UML 2.5 activity notation, with partitions for the
+' units named in the text on pp. 111-112. Content is unchanged: SmartFlow does not connect to this
+' process (p. 112); the description comes from consultation with NLEX personnel.
+!include _style.iuml
+skinparam wrapWidth 200
+mainframe act Existing NLEX Data-to-Insight Process
+
+|NLEX Central IT|
+|Central Operations:\nBig Data Analytics Team|
+|Executive\nLeadership|
+
+|NLEX Central IT|
+start
+:Collect data from toll systems, lane alarms and other sources;
+if (Source?) then ([database])
+  :Pull through database connections;
+else ([file])
+  :Receive file-based transfers;
+endif
+repeat :Ingest with Apache NiFi on Kubernetes into MinIO / Amazon S3;
+repeat while (Valid?) is ([no: correct]) not ([yes])
+:Store raw data in the Bronze layer (Databricks);
+repeat :Cleanse and standardize the records;
+repeat while (Clean?) is ([no]) not ([yes])
+:Store cleansed data in the Silver layer;
+
+|Central Operations:\nBig Data Analytics Team|
+repeat :Apply business logic (traffic demand, road quality);
+repeat while (Curated?) is ([no]) not ([yes])
+:Publish curated datasets in the Gold layer;
+repeat :Generate Power BI reports and spreadsheet models;
+repeat while (Valid?) is ([no: revise]) not ([yes])
+:Disseminate validated insights to stakeholders;
+
+|Executive\nLeadership|
+:Use the insights for data-driven decisions;
+stop
+@enduml

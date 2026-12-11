@@ -1,0 +1,73 @@
+@startuml UC-02_use_case_mobile_jobs
+' UC-02  Use case diagram, SmartFlow NLEX commuter mobile app and scheduled background jobs, as built (Dec 2026).
+' Mobile (branch origin/Main-Mobile): app/_layout.tsx:115-141, app/(tabs)/_layout.tsx:229-280, frontend/components/AppHeader.tsx:74-82,
+'   app/arcade/index.tsx, frontend/auth/authApi.ts, frontend/auth/mfa.ts, frontend/lib/communityApi.ts, backend/src/routes/assistant.ts.
+' Jobs: .github/workflows/weekly-retrain.yml, congestion-hourly.yml; smartflow_scripts/1_data_loading/weather/register_weather_task.ps1;
+'   Waze Lambda: Back-End/src/etl/index.ts:25-29 and manuscript Table 3.14.1.1 (function code is not in this repository).
+!pragma layout smetana
+!include _style.iuml
+left to right direction
+skinparam packageStyle rectangle
+skinparam ranksep 30
+skinparam nodesep 12
+
+actor "Commuter" as COM
+actor "Scheduler\n(EventBridge, GitHub Actions,\nWindows scheduled task)" as SCH <<system>>
+
+rectangle "SmartFlow NLEX Mobile App (Expo / React Native)" {
+  usecase "Sign up / sign in" as M1
+  usecase "View corridor status\nand forecasts" as M2
+  usecase "Receive alerts\nand advisories" as M3
+  usecase "Ask Navie assistant" as M5
+  usecase "Share update /\nreport incident" as M4
+  usecase "Play Navie's Arcade\nmini-games" as M6
+  usecase "Manage profile" as M7
+  usecase "Verify authenticator\ncode (TOTP)" as M8
+  usecase "View interchange\ndetail" as M9
+}
+
+rectangle "Scheduled data and model jobs" {
+  usecase "Ingest live Waze feed\n(every 2 min)" as B1
+  usecase "Fetch hourly weather" as B2
+  usecase "Refresh congestion\nforecast (hourly)" as B3
+  usecase "Retrain and test\nmodels (weekly, Gate 5)" as B4
+  usecase "Score published\nforecasts" as B5
+}
+
+actor "Supabase Auth\nand Storage" as SUPA <<system>>
+actor "LLM provider\n(Qwen via OpenRouter)" as LLM <<system>>
+actor "SmartFlow API\n(dashboard backend)" as API <<system>>
+actor "Open-Meteo" as OM <<system>>
+actor "Waze for Cities feed" as WAZE <<system>>
+
+COM --> M1
+COM --> M2
+COM --> M3
+COM --> M5
+COM --> M4
+COM --> M6
+COM --> M7
+
+M1 ..> M8 : <<include>>
+M2 <.. M9 : <<extend>>
+
+SCH --> B1
+SCH --> B2
+SCH --> B3
+SCH --> B4
+B4 ..> B5 : <<include>>
+
+M2 --> API
+M3 --> API
+M5 --> LLM
+M4 --> SUPA
+M8 --> SUPA
+B1 --> WAZE
+B2 --> OM
+
+legend bottom right
+  Arcade: four games (Rush Hour, Tollbound Heroes, Navie Grand Prix, Wildway Guardians),
+  reached from the game-controller button in every tab header; only Tollbound Heroes reads
+  SmartFlow forecasts. Alerts and advisories come from the Mobile Control Centre (TCC Operator).
+endlegend
+@enduml

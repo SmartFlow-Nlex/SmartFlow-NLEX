@@ -1,0 +1,55 @@
+scenario,scenario_name,kpi,unit,mean,sd,ci95_student_t,n,diff_vs_I0,diff_ci95_welch,welch_df,diff_lo,diff_hi,ci_excludes_zero,wall_s_10_runs
+C0,Clear road (reference),avgSpeedKmh,km/h,90.0779,1.3338,0.9540,10,34.4866,1.3657,17.58,33.1209,35.8524,true,5.59
+C0,Clear road (reference),throughputPerMin,veh/min,59.1696,2.3725,1.6971,10,14.7202,2.1529,17.90,12.5673,16.8730,true,5.59
+C0,Clear road (reference),longestQueueM,m,0.0000,0.0000,0.0000,10,-215.2388,31.3230,9.00,-246.5618,-183.9158,true,5.59
+C0,Clear road (reference),co2RatePerMin,kg/min,33.4449,1.8285,1.3079,10,6.8183,1.3276,10.22,5.4907,8.1458,true,5.59
+C0,Clear road (reference),avgTravelTimeS,s,86.3053,1.4445,1.0333,10,-18.5119,2.2674,12.99,-20.7793,-16.2445,true,5.59
+C0,Clear road (reference),unmetVehPerHour,veh/h,13.3459,0.0000,0.0000,10,-0.6157,0.8929,9.00,-1.5086,0.2772,false,5.59
+I0,"Incident, no response",avgSpeedKmh,km/h,55.5912,1.5596,1.1156,10,0.0000,1.4654,18.00,-1.4654,1.4654,,8.37
+I0,"Incident, no response",throughputPerMin,veh/min,44.4495,2.2054,1.5775,10,0.0000,2.0721,18.00,-2.0721,2.0721,,8.37
+I0,"Incident, no response",longestQueueM,m,215.2388,43.7866,31.3208,10,0.0000,41.1401,18.00,-41.1401,41.1401,,8.37
+I0,"Incident, no response",co2RatePerMin,kg/min,26.6267,0.4762,0.3407,10,0.0000,0.4475,18.00,-0.4475,0.4475,,8.37
+I0,"Incident, no response",avgTravelTimeS,s,104.8172,2.9878,2.1372,10,0.0000,2.8072,18.00,-2.8072,2.8072,,8.37
+I0,"Incident, no response",unmetVehPerHour,veh/h,13.9617,1.2482,0.8928,10,0.0000,1.1727,18.00,-1.1727,1.1727,,8.37
+R1,"60 km/h zone, 1 km upstream",avgSpeedKmh,km/h,46.0016,1.1537,0.8253,10,-9.5896,1.2968,16.58,-10.8865,-8.2928,true,13.06
+R1,"60 km/h zone, 1 km upstream",throughputPerMin,veh/min,38.0744,1.6462,1.1775,10,-6.3751,1.8390,16.65,-8.2141,-4.5360,true,13.06
+R1,"60 km/h zone, 1 km upstream",longestQueueM,m,174.4996,22.6946,16.2336,10,-40.7392,33.5640,13.51,-74.3032,-7.1753,true,13.06
+R1,"60 km/h zone, 1 km upstream",co2RatePerMin,kg/min,25.9464,0.9159,0.6552,10,-0.6803,0.7024,13.53,-1.3827,0.0222,false,13.06
+R1,"60 km/h zone, 1 km upstream",avgTravelTimeS,s,128.5378,2.1770,1.5572,10,23.7206,2.4727,16.45,21.2479,26.1933,true,13.06
+R1,"60 km/h zone, 1 km upstream",unmetVehPerHour,veh/h,13.5126,0.2913,0.2084,10,-0.4491,0.9034,9.98,-1.3524,0.4543,false,13.06
+R2,"80 km/h zone, 1 km upstream",avgSpeedKmh,km/h,51.2681,1.2733,0.9108,10,-4.3231,1.3415,17.31,-5.6646,-2.9816,true,11.98
+R2,"80 km/h zone, 1 km upstream",throughputPerMin,veh/min,41.7664,1.9637,1.4046,10,-2.6831,1.9637,17.76,-4.6468,-0.7194,true,11.98
+R2,"80 km/h zone, 1 km upstream",longestQueueM,m,208.0314,31.9650,22.8648,10,-7.2074,36.2585,16.47,-43.4660,29.0511,false,11.98
+R2,"80 km/h zone, 1 km upstream",co2RatePerMin,kg/min,25.9966,1.0392,0.7434,10,-0.6301,0.7834,12.62,-1.4135,0.1533,false,11.98
+R2,"80 km/h zone, 1 km upstream",avgTravelTimeS,s,112.7654,2.9878,2.1372,10,7.9482,2.8072,18.00,5.1410,10.7555,true,11.98
+R2,"80 km/h zone, 1 km upstream",unmetVehPerHour,veh/h,13.4293,0.1757,0.1257,10,-0.5324,0.8965,9.36,-1.4289,0.3641,false,11.98
+R3,"Diversion advisory, demand -8.8%",avgSpeedKmh,km/h,61.5687,3.8420,2.7482,10,5.9775,2.8599,11.89,3.1176,8.8374,true,7.84
+R3,"Diversion advisory, demand -8.8%",throughputPerMin,veh/min,43.1139,2.1507,1.5384,10,-1.3356,2.0466,17.99,-3.3823,0.7110,false,7.84
+R3,"Diversion advisory, demand -8.8%",longestQueueM,m,155.8641,44.9487,32.1522,10,-59.3747,41.6917,17.99,-101.0665,-17.6830,true,7.84
+R3,"Diversion advisory, demand -8.8%",co2RatePerMin,kg/min,25.1320,0.8307,0.5942,10,-1.4947,0.6480,14.34,-2.1427,-0.8467,true,7.84
+R3,"Diversion advisory, demand -8.8%",avgTravelTimeS,s,101.9565,3.1416,2.2472,10,-2.8607,2.8809,17.95,-5.7416,0.0203,false,7.84
+R3,"Diversion advisory, demand -8.8%",unmetVehPerHour,veh/h,35.0001,0.8147,0.5828,10,21.0385,1.0019,15.49,20.0366,22.0403,true,7.84
+R4,"Diversion advisory, demand -19.9%",avgSpeedKmh,km/h,73.5029,3.8533,2.7563,10,17.9116,2.8676,11.87,15.0441,20.7792,true,7.00
+R4,"Diversion advisory, demand -19.9%",throughputPerMin,veh/min,41.5914,1.9758,1.4133,10,-2.8580,1.9689,17.79,-4.8269,-0.8891,true,7.00
+R4,"Diversion advisory, demand -19.9%",longestQueueM,m,51.1773,23.9485,17.1306,10,-164.0615,33.8627,13.94,-197.9243,-130.1988,true,7.00
+R4,"Diversion advisory, demand -19.9%",co2RatePerMin,kg/min,23.5255,1.2336,0.8824,10,-3.1011,0.9144,11.62,-4.0155,-2.1867,true,7.00
+R4,"Diversion advisory, demand -19.9%",avgTravelTimeS,s,96.6186,2.5078,1.7938,10,-8.1985,2.5971,17.47,-10.7957,-5.6014,true,7.00
+R4,"Diversion advisory, demand -19.9%",unmetVehPerHour,veh/h,14.3092,4.6965,3.3594,10,0.3475,3.4120,10.27,-3.0645,3.7596,false,7.00
+R5,Faster partial clearance: 150 m blocked,avgSpeedKmh,km/h,57.4339,3.1424,2.2478,10,1.8427,2.3933,13.18,-0.5507,4.2360,false,9.25
+R5,Faster partial clearance: 150 m blocked,throughputPerMin,veh/min,45.4016,2.5254,1.8064,10,0.9521,2.2304,17.68,-1.2783,3.1825,false,9.25
+R5,Faster partial clearance: 150 m blocked,longestQueueM,m,191.7801,34.9936,25.0312,10,-23.4587,37.3694,17.17,-60.8281,13.9107,false,9.25
+R5,Faster partial clearance: 150 m blocked,co2RatePerMin,kg/min,26.5700,0.8523,0.6097,10,-0.0567,0.6617,14.12,-0.7183,0.6050,false,9.25
+R5,Faster partial clearance: 150 m blocked,avgTravelTimeS,s,104.9358,3.9275,2.8093,10,0.1187,3.2953,16.80,-3.1767,3.4140,false,9.25
+R5,Faster partial clearance: 150 m blocked,unmetVehPerHour,veh/h,13.7071,0.4372,0.3127,10,-0.2546,0.9187,11.18,-1.1733,0.6641,false,9.25
+R6,Reopen one lane (L3),avgSpeedKmh,km/h,85.4513,1.6549,1.1838,10,29.8601,1.5112,17.94,28.3489,31.3712,true,7.08
+R6,Reopen one lane (L3),throughputPerMin,veh/min,57.8984,1.1463,0.8200,10,13.4489,1.6913,13.53,11.7577,15.1402,true,7.08
+R6,Reopen one lane (L3),longestQueueM,m,1.9446,2.1343,1.5267,10,-213.2942,31.3376,9.04,-244.6319,-181.9566,true,7.08
+R6,Reopen one lane (L3),co2RatePerMin,kg/min,33.2395,1.5241,1.0902,10,6.6128,1.1147,10.74,5.4981,7.7275,true,7.08
+R6,Reopen one lane (L3),avgTravelTimeS,s,90.4530,1.2300,0.8798,10,-14.3642,2.2269,11.97,-16.5911,-12.1373,true,7.08
+R6,Reopen one lane (L3),unmetVehPerHour,veh/h,13.3876,0.1318,0.0943,10,-0.5741,0.8949,9.20,-1.4689,0.3208,false,7.08
+R7,80 km/h zone + demand -8.8%,avgSpeedKmh,km/h,56.5524,1.6760,1.1988,10,0.9612,1.5216,17.91,-0.5604,2.4827,false,9.06
+R7,80 km/h zone + demand -8.8%,throughputPerMin,veh/min,41.1740,1.7711,1.2669,10,-3.2755,1.8855,17.20,-5.1610,-1.3900,true,9.06
+R7,80 km/h zone + demand -8.8%,longestQueueM,m,162.3339,28.9192,20.6861,10,-52.9049,35.2517,15.60,-88.1566,-17.6533,true,9.06
+R7,80 km/h zone + demand -8.8%,co2RatePerMin,kg/min,24.9161,1.1176,0.7995,10,-1.7106,0.8358,12.16,-2.5464,-0.8748,true,9.06
+R7,80 km/h zone + demand -8.8%,avgTravelTimeS,s,111.0723,1.6673,1.1926,10,6.2551,2.3189,14.11,3.9362,8.5740,true,9.06
+R7,80 km/h zone + demand -8.8%,unmetVehPerHour,veh/h,34.8424,0.8198,0.5864,10,20.8807,1.0035,15.55,19.8773,21.8842,true,9.06

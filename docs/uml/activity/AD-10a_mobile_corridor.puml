@@ -1,0 +1,39 @@
+@startuml AD-10a_mobile_corridor
+' Figure 3.2.1.1.2.9 (a) Activity Diagram: Mobile Corridor
+' Source of truth (branch origin/Main-Mobile, read only): frontend/app/(tabs)/map/index.tsx ("Live now" / "Forecast",
+' each switched by mobileConfig.sections.map), frontend/components/map/LiveCorridorStatus.tsx (every exit, NB and SB,
+' tap opens /corridor/[exitId]), frontend/app/corridor/[exitId].tsx (interchange map with the readings),
+' frontend/components/map/ForecastCorridorView.tsx (Next 12 h / 24 h / 7 days; the week lists each day's worst hour),
+' frontend/lib/corridorApi.ts (GET /api/dashboard/corridor-status/full), frontend/lib/forecastApi.ts
+' (GET /api/map-comparison/forecast, /forecast/peaks).
+!include _style.iuml
+skinparam wrapWidth 170
+mainframe act Mobile Corridor
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|SmartFlow API|
+
+|Commuter or Driver|
+start
+:Open the Corridor (Map) tab;
+|SmartFlow Mobile App|
+:Offer the views the Control Centre left on: Live now and Forecast;
+|Commuter or Driver|
+repeat :Choose Live now or Forecast;
+  if (Forecast?) then ([yes])
+    :Pick Next 12 h, Next 24 h or Next 7 days (each day's worst hour), then an hour;
+  else ([no])
+  endif
+  |SmartFlow API|
+  :Serve the live corridor status (GET /api/dashboard/corridor-status/full) or the forecast for that hour (GET /api/map-comparison/forecast);
+  |SmartFlow Mobile App|
+  :Show every exit, northbound and southbound: its live state and added delay, or its forecast state (Clear, Slow or Congested);
+  |Commuter or Driver|
+  if (Live now?) then ([yes])
+    :Tap an exit, if wanted, to see its stretch on the interchange map;
+  else ([no])
+  endif
+  backward :Switch view or pick another hour;
+repeat while (Keep looking?) is ([yes]) not ([no])
+stop
+@enduml

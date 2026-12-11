@@ -1,0 +1,344 @@
+table_schema,table_name,ordinal_position,column_name,data_type,is_nullable
+gold,daily_traffic_volume_corrected,1,date,date,NO
+gold,daily_traffic_volume_corrected,2,total_volume,bigint,NO
+gold,exit_km_post,1,exit_name,text,NO
+gold,exit_km_post,2,km_post,numeric,NO
+gold,exit_km_post,3,estimated,boolean,NO
+gold,exit_km_post,4,note,text,YES
+gold,exit_km_post,5,updated_at,timestamp with time zone,YES
+gold,exit_name_map,1,source_name,text,NO
+gold,exit_name_map,2,canonical_exit,text,YES
+gold,exit_name_map,3,resolved,boolean,NO
+gold,exit_name_map,4,note,text,YES
+gold,exit_name_map,5,updated_at,timestamp with time zone,YES
+gold,exit_segment_km,1,exit_name,text,NO
+gold,exit_segment_km,2,km_post,numeric,YES
+gold,exit_segment_km,3,segment_km,numeric,YES
+gold,exit_segment_km,4,derived,boolean,YES
+gold,fact_emissions_hourly,1,date,date,YES
+gold,fact_emissions_hourly,2,hour,smallint,YES
+gold,fact_emissions_hourly,3,exit_canonical,text,YES
+gold,fact_emissions_hourly,4,direction,text,YES
+gold,fact_emissions_hourly,5,class_1,numeric,YES
+gold,fact_emissions_hourly,6,class_2,numeric,YES
+gold,fact_emissions_hourly,7,class_3,numeric,YES
+gold,fact_emissions_hourly,8,total,numeric,YES
+gold,fact_emissions_hourly,9,vkm_1,numeric,YES
+gold,fact_emissions_hourly,10,vkm_2,numeric,YES
+gold,fact_emissions_hourly,11,vkm_3,numeric,YES
+gold,fact_emissions_hourly,12,co2_tonnes,double precision,YES
+gold,fact_emissions_hourly,13,co_kg,double precision,YES
+gold,fact_emissions_hourly,14,no2_kg,double precision,YES
+gold,fact_emissions_hourly,15,pm25_kg,double precision,YES
+gold,fact_traffic_hourly,1,date,date,NO
+gold,fact_traffic_hourly,2,hour,smallint,NO
+gold,fact_traffic_hourly,3,exit_canonical,text,NO
+gold,fact_traffic_hourly,4,direction,text,YES
+gold,fact_traffic_hourly,5,role,text,YES
+gold,fact_traffic_hourly,6,toll_system,text,YES
+gold,fact_traffic_hourly,7,status,text,NO
+gold,fact_traffic_hourly,8,class_1,numeric,YES
+gold,fact_traffic_hourly,9,class_2,numeric,YES
+gold,fact_traffic_hourly,10,class_3,numeric,YES
+gold,fact_traffic_hourly,11,total,numeric,YES
+gold,fact_traffic_hourly_origin,1,date,date,NO
+gold,fact_traffic_hourly_origin,2,hour,smallint,NO
+gold,fact_traffic_hourly_origin,3,entry_canonical,text,NO
+gold,fact_traffic_hourly_origin,4,direction,text,YES
+gold,fact_traffic_hourly_origin,5,status,text,NO
+gold,fact_traffic_hourly_origin,6,class_1,numeric,YES
+gold,fact_traffic_hourly_origin,7,class_2,numeric,YES
+gold,fact_traffic_hourly_origin,8,class_3,numeric,YES
+gold,fact_traffic_hourly_origin,9,total,numeric,YES
+gold,fact_vkm_hourly,1,date,date,NO
+gold,fact_vkm_hourly,2,hour,smallint,NO
+gold,fact_vkm_hourly,3,exit_canonical,text,NO
+gold,fact_vkm_hourly,4,direction,text,YES
+gold,fact_vkm_hourly,5,role,text,YES
+gold,fact_vkm_hourly,6,toll_system,text,YES
+gold,fact_vkm_hourly,7,status,text,NO
+gold,fact_vkm_hourly,8,vkm_1,numeric,NO
+gold,fact_vkm_hourly,9,vkm_2,numeric,NO
+gold,fact_vkm_hourly,10,vkm_3,numeric,NO
+gold,ml_congestion_forecast,1,id,integer,NO
+gold,ml_congestion_forecast,2,segment_name,text,NO
+gold,ml_congestion_forecast,3,hours_ahead,integer,NO
+gold,ml_congestion_forecast,4,congestion_state,text,NO
+gold,ml_congestion_forecast,5,probability,numeric,YES
+gold,ml_congestion_forecast,6,base_ts,timestamp without time zone,YES
+gold,ml_congestion_forecast,7,p_low,numeric,YES
+gold,ml_congestion_forecast,8,p_med,numeric,YES
+gold,ml_congestion_forecast,9,p_high,numeric,YES
+gold,ml_congestion_forecast_log,1,base_ts,timestamp without time zone,NO
+gold,ml_congestion_forecast_log,2,segment_name,text,NO
+gold,ml_congestion_forecast_log,3,hours_ahead,integer,NO
+gold,ml_congestion_forecast_log,4,congestion_state,text,YES
+gold,ml_congestion_forecast_log,5,probability,numeric,YES
+gold,ml_congestion_forecast_log,6,p_low,numeric,YES
+gold,ml_congestion_forecast_log,7,p_med,numeric,YES
+gold,ml_congestion_forecast_log,8,p_high,numeric,YES
+gold,ml_congestion_forecast_log,9,logged_at,timestamp with time zone,NO
+gold,ml_predictive_volume,1,id,integer,NO
+gold,ml_predictive_volume,2,forecast_date,date,NO
+gold,ml_predictive_volume,3,actual_volume,integer,YES
+gold,ml_predictive_volume,4,pred_lstm,integer,YES
+gold,ml_predictive_volume,5,pred_prophet,integer,YES
+gold,ml_predictive_volume,6,pred_xgboost,integer,YES
+gold,ml_predictive_volume,7,pred_holtwinters,integer,YES
+gold,ml_predictive_volume,8,is_holdout,boolean,YES
+gold,ml_predictive_volume,9,is_future,boolean,YES
+gold,ml_predictive_volume,10,pred_sarimax,integer,YES
+gold,ml_predictive_volume,11,pred_holts_linear,integer,YES
+gold,ml_predictive_volume,12,weather_rainfall,numeric,YES
+gold,ml_predictive_volume,13,weather_temp,numeric,YES
+gold,ml_predictive_volume,14,pred_prophet_nw,integer,YES
+gold,ml_predictive_volume,15,pred_sarimax_nw,integer,YES
+gold,ml_predictive_volume,16,pred_lstm_nw,integer,YES
+gold,ml_predictive_volume,17,split_label,text,YES
+gold,open_plaza_km,1,exit_canonical,text,NO
+gold,open_plaza_km,2,direction,text,YES
+gold,open_plaza_km,3,km_low,numeric,YES
+gold,open_plaza_km,4,km_central,numeric,YES
+gold,open_plaza_km,5,km_high,numeric,YES
+public,audit_logs,1,id,bigint,NO
+public,audit_logs,2,user_id,character varying,NO
+public,audit_logs,3,action,character varying,NO
+public,audit_logs,4,target_resource,character varying,YES
+public,audit_logs,5,details,jsonb,YES
+public,audit_logs,6,timestamp,timestamp with time zone,NO
+public,audit_logs,7,module,text,YES
+public,audit_logs,8,entity_type,text,YES
+public,audit_logs,9,entity_id,text,YES
+public,audit_logs,10,from_status,text,YES
+public,audit_logs,11,to_status,text,YES
+public,audit_logs,12,outcome,text,YES
+public,audit_logs,13,duration_ms,bigint,YES
+public,audit_logs,14,actor_role,text,YES
+public,audit_logs,15,request_id,text,YES
+public,dim_holiday,1,date_day,date,YES
+public,dim_holiday,2,holiday_name,text,YES
+public,dim_holiday,3,holiday_type,text,YES
+public,dim_holiday,4,is_holiday,boolean,YES
+public,dim_time,1,time_id,bigint,NO
+public,dim_time,2,timestamp_utc,timestamp with time zone,NO
+public,dim_time,3,timestamp_pht,timestamp without time zone,NO
+public,dim_time,4,hour_of_day,integer,NO
+public,dim_time,5,day_of_week,integer,NO
+public,dim_time,6,day_name,character varying,NO
+public,dim_time,7,month,integer,NO
+public,dim_time,8,month_name,character varying,NO
+public,dim_time,9,year,integer,NO
+public,dim_time,10,quarter,integer,NO
+public,dim_time,11,is_weekend,boolean,NO
+public,dim_time,12,is_holiday,boolean,YES
+public,dim_time,13,holiday_name,character varying,YES
+public,hourly_weather,1,id,uuid,NO
+public,hourly_weather,2,location_name,character varying,NO
+public,hourly_weather,3,timestamp_utc,timestamp with time zone,NO
+public,hourly_weather,4,latitude,numeric,NO
+public,hourly_weather,5,longitude,numeric,NO
+public,hourly_weather,6,temperature,numeric,YES
+public,hourly_weather,7,temperature_source,character varying,YES
+public,hourly_weather,8,rainfall,numeric,YES
+public,hourly_weather,9,rainfall_source,character varying,YES
+public,hourly_weather,10,wind_speed,numeric,YES
+public,hourly_weather,11,wind_speed_source,character varying,YES
+public,hourly_weather,12,wind_gusts,numeric,YES
+public,hourly_weather,13,wind_gusts_source,character varying,YES
+public,hourly_weather,14,humidity,numeric,YES
+public,hourly_weather,15,humidity_source,character varying,YES
+public,hourly_weather,16,dew_point,numeric,YES
+public,hourly_weather,17,dew_point_source,character varying,YES
+public,hourly_weather,18,surface_pressure,numeric,YES
+public,hourly_weather,19,surface_pressure_source,character varying,YES
+public,hourly_weather,20,weather_description,character varying,YES
+public,hourly_weather,21,weather_desc_source,character varying,YES
+public,hourly_weather,22,validation_status,character varying,YES
+public,hourly_weather,23,quality_score,numeric,YES
+public,hourly_weather,24,range_check_passed,boolean,YES
+public,hourly_weather,25,cross_var_check_passed,boolean,YES
+public,hourly_weather,26,temporal_check_passed,boolean,YES
+public,hourly_weather,27,consensus_agreement,numeric,YES
+public,hourly_weather,28,is_imputed,boolean,YES
+public,hourly_weather,29,original_missing,boolean,YES
+public,hourly_weather,30,failed_checks,jsonb,YES
+public,hourly_weather,31,validation_notes,text,YES
+public,hourly_weather,32,validation_version,character varying,YES
+public,hourly_weather,33,validated_at,timestamp with time zone,YES
+public,hourly_weather,34,ingested_at,timestamp with time zone,YES
+public,ph_holidays,1,date_day,date,NO
+public,ph_holidays,2,holiday_name,text,NO
+public,ph_holidays,3,holiday_type,text,NO
+public,ph_holidays,4,source,text,NO
+public,ph_holidays,5,note,text,YES
+public,ph_holidays,6,generated_at,timestamp with time zone,NO
+silver,arena_events_verified,1,id,integer,NO
+silver,arena_events_verified,2,act,text,NO
+silver,arena_events_verified,3,event_title,text,YES
+silver,arena_events_verified,4,show_date,date,YES
+silver,arena_events_verified,5,venue,text,NO
+silver,arena_events_verified,6,status,text,NO
+silver,arena_events_verified,7,act_origin,text,YES
+silver,arena_events_verified,8,format,text,YES
+silver,arena_events_verified,9,reported_attendance,integer,YES
+silver,arena_events_verified,10,attendance_scope,text,YES
+silver,arena_events_verified,11,attendance_source_url,text,YES
+silver,arena_events_verified,12,date_source_url,text,YES
+silver,arena_events_verified,13,date_source_type,text,YES
+silver,arena_events_verified,14,evidence,text,YES
+silver,arena_events_verified,15,notes,text,YES
+silver,arena_events_verified,16,loaded_at,timestamp with time zone,NO
+silver,dim_incident_type,1,incident_type_id,integer,NO
+silver,dim_incident_type,2,category,character varying,NO
+silver,dim_incident_type,3,severity_level,character varying,NO
+silver,dim_incident_type,4,report_source,character varying,NO
+silver,dim_location,1,location_id,integer,NO
+silver,dim_location,2,segment_name,character varying,NO
+silver,dim_location,3,start_node,character varying,YES
+silver,dim_location,4,end_node,character varying,YES
+silver,dim_location,5,start_exit_id,uuid,YES
+silver,dim_location,6,end_exit_id,uuid,YES
+silver,dim_location,7,segment_order,integer,YES
+silver,dim_location,8,street,character varying,YES
+silver,dim_location,9,city,character varying,YES
+silver,dim_location,10,length_meters,numeric,YES
+silver,dim_location,11,geom,geometry,NO
+silver,fact_incident_log,1,incident_log_id,character varying,NO
+silver,fact_incident_log,2,location_id,integer,YES
+silver,fact_incident_log,3,incident_type_id,integer,YES
+silver,fact_incident_log,4,nlex_exit_id,integer,YES
+silver,fact_incident_log,5,corridor_match,character varying,NO
+silver,fact_incident_log,6,distance_m,numeric,YES
+silver,fact_incident_log,7,alert_type,character varying,YES
+silver,fact_incident_log,8,subtype,character varying,YES
+silver,fact_incident_log,9,street,character varying,YES
+silver,fact_incident_log,10,city,character varying,YES
+silver,fact_incident_log,11,report_description,text,YES
+silver,fact_incident_log,12,reliability,integer,YES
+silver,fact_incident_log,13,confidence,integer,YES
+silver,fact_incident_log,14,is_active,boolean,NO
+silver,fact_incident_log,15,published_at,timestamp with time zone,YES
+silver,fact_incident_log,16,first_seen_at,timestamp with time zone,NO
+silver,fact_incident_log,17,last_seen_at,timestamp with time zone,NO
+silver,fact_incident_log,18,cleared_at,timestamp with time zone,YES
+silver,fact_incident_log,19,mttc_minutes,numeric,YES
+silver,fact_incident_log,20,incident_duration_minutes,numeric,YES
+silver,fact_incident_log,21,impact_length_km,numeric,YES
+silver,fact_incident_log,22,date_day,date,YES
+silver,fact_incident_log,23,hour_of_day,integer,YES
+silver,fact_incident_log,24,geom,geometry,YES
+silver,fact_incident_log,25,road_type,integer,YES
+silver,fact_waze_jams,1,jam_id,character varying,NO
+silver,fact_waze_jams,2,location_id,integer,YES
+silver,fact_waze_jams,3,nlex_exit_id,integer,YES
+silver,fact_waze_jams,4,corridor_match,character varying,NO
+silver,fact_waze_jams,5,distance_m,numeric,YES
+silver,fact_waze_jams,6,street,character varying,YES
+silver,fact_waze_jams,7,city,character varying,YES
+silver,fact_waze_jams,8,level,integer,YES
+silver,fact_waze_jams,9,speed_kmh,numeric,YES
+silver,fact_waze_jams,10,length_meters,integer,YES
+silver,fact_waze_jams,11,delay_seconds,integer,YES
+silver,fact_waze_jams,12,is_active,boolean,NO
+silver,fact_waze_jams,13,published_at,timestamp with time zone,YES
+silver,fact_waze_jams,14,first_seen_at,timestamp with time zone,NO
+silver,fact_waze_jams,15,last_seen_at,timestamp with time zone,NO
+silver,fact_waze_jams,16,cleared_at,timestamp with time zone,YES
+silver,fact_waze_jams,17,duration_minutes,numeric,YES
+silver,fact_waze_jams,18,date_day,date,YES
+silver,fact_waze_jams,19,hour_of_day,integer,YES
+silver,fact_waze_jams,20,geom,geometry,YES
+silver,fact_waze_jams,21,road_type,integer,YES
+silver,nlex_accident_events_clean,1,event_number,integer,YES
+silver,nlex_accident_events_clean,2,event_start_date,timestamp without time zone,YES
+silver,nlex_accident_events_clean,3,event_status,text,YES
+silver,nlex_accident_events_clean,4,direction,text,YES
+silver,nlex_accident_events_clean,5,location,text,YES
+silver,nlex_accident_events_clean,6,sub_location,text,YES
+silver,nlex_accident_events_clean,7,km_value,numeric,YES
+silver,nlex_accident_events_clean,8,corridor_km,numeric,YES
+silver,nlex_accident_events_clean,9,type_of_event,text,YES
+silver,nlex_accident_events_clean,10,main_cause,text,YES
+silver,nlex_accident_events_clean,11,sub_cause,text,YES
+silver,nlex_accident_events_clean,12,detection,text,YES
+silver,nlex_accident_events_clean,13,weather_condition,text,YES
+silver,nlex_accident_events_clean,14,damage_to_property,text,YES
+silver,nlex_accident_events_clean,15,property,text,YES
+silver,nlex_accident_events_clean,16,number_of_vehicles,integer,YES
+silver,nlex_accident_events_clean,17,number_of_injured,integer,YES
+silver,nlex_accident_events_clean,18,number_of_fatality,integer,YES
+silver,nlex_accident_events_clean,19,blockage_cleared,timestamp without time zone,YES
+silver,nlex_accident_events_clean,20,site_cleared,timestamp without time zone,YES
+silver,nlex_accident_events_clean,21,clearance_min,numeric,YES
+silver,nlex_accident_events_clean,22,deployment_count,integer,YES
+silver,nlex_breakdown_events_clean,1,event_number,integer,YES
+silver,nlex_breakdown_events_clean,2,event_encoded_date,timestamp without time zone,YES
+silver,nlex_breakdown_events_clean,3,event_status,text,YES
+silver,nlex_breakdown_events_clean,4,direction,text,YES
+silver,nlex_breakdown_events_clean,5,location,text,YES
+silver,nlex_breakdown_events_clean,6,sub_location,text,YES
+silver,nlex_breakdown_events_clean,7,km_value,numeric,YES
+silver,nlex_breakdown_events_clean,8,corridor_km,numeric,YES
+silver,nlex_breakdown_events_clean,9,sloop,integer,YES
+silver,nlex_breakdown_events_clean,10,vehicle,text,YES
+silver,nlex_breakdown_events_clean,11,vehicle_number,text,YES
+silver,nlex_breakdown_events_clean,12,type_of_vehicle,text,YES
+silver,nlex_breakdown_events_clean,13,vehicle_class,text,YES
+silver,nlex_breakdown_events_clean,14,plate_number,text,YES
+silver,nlex_breakdown_events_clean,15,driver,text,YES
+silver,nlex_breakdown_events_clean,16,main_cause,text,YES
+silver,nlex_breakdown_events_clean,17,sub_cause,text,YES
+silver,nlex_breakdown_events_clean,18,detection,text,YES
+silver,nlex_breakdown_events_clean,19,trouble_description,text,YES
+silver,nlex_breakdown_events_clean,20,detail_entry_count,integer,YES
+silver,nlex_breakdown_events_clean,21,deployment_count,integer,YES
+silver,nlex_breakdown_events_clean,22,deployments,jsonb,YES
+silver,nlex_emission_factors,1,id,integer,YES
+silver,nlex_emission_factors,2,vehicle_class,integer,YES
+silver,nlex_emission_factors,3,class_label,text,YES
+silver,nlex_emission_factors,4,co2_g_per_km,double precision,YES
+silver,nlex_emission_factors,5,co_g_per_km,double precision,YES
+silver,nlex_emission_factors,6,no2_g_per_km,double precision,YES
+silver,nlex_emission_factors,7,pm25_g_per_km,double precision,YES
+silver,nlex_emission_factors,8,pm10_g_per_km,double precision,YES
+silver,nlex_emission_factors,9,so2_g_per_km,double precision,YES
+silver,nlex_emission_factors,10,source,text,YES
+silver,nlex_emission_factors,11,recorded_at,timestamp with time zone,YES
+silver,nlex_emission_factors,12,description,text,YES
+silver,nlex_emission_factors,13,co2_low_g_per_km,double precision,YES
+silver,nlex_emission_factors,14,co2_high_g_per_km,double precision,YES
+silver,nlex_exit_reference,1,id,uuid,NO
+silver,nlex_exit_reference,2,exit_name,text,NO
+silver,nlex_exit_reference,3,latitude,double precision,NO
+silver,nlex_exit_reference,4,longitude,double precision,NO
+silver,nlex_exit_reference,5,sb_entry,boolean,NO
+silver,nlex_exit_reference,6,sb_exit,boolean,NO
+silver,nlex_exit_reference,7,nb_entry,boolean,NO
+silver,nlex_exit_reference,8,nb_exit,boolean,NO
+silver,nlex_exit_reference,9,created_at,timestamp with time zone,NO
+silver,nlex_exits_clean,1,id,integer,YES
+silver,nlex_exits_clean,2,exit_id,integer,YES
+silver,nlex_exits_clean,3,exit_name,text,YES
+silver,nlex_exits_clean,4,latitude,double precision,YES
+silver,nlex_exits_clean,5,longitude,double precision,YES
+silver,nlex_exits_clean,6,sb_entry,boolean,YES
+silver,nlex_exits_clean,7,sb_exit,boolean,YES
+silver,nlex_exits_clean,8,nb_entry,boolean,YES
+silver,nlex_exits_clean,9,nb_exit,boolean,YES
+silver,nlex_exits_clean,10,recorded_at,timestamp with time zone,YES
+silver,waze_jam_hourly_exit,1,date_day,date,NO
+silver,waze_jam_hourly_exit,2,hour_of_day,smallint,NO
+silver,waze_jam_hourly_exit,3,nlex_exit_id,integer,NO
+silver,waze_jam_hourly_exit,4,on_corridor,boolean,NO
+silver,waze_jam_hourly_exit,5,at_exit,boolean,NO
+silver,waze_jam_hourly_exit,6,jam_snapshots,integer,NO
+silver,waze_jam_hourly_exit,7,jams_distinct,integer,NO
+silver,waze_jam_hourly_exit,8,speed_kmh_wavg,numeric,YES
+silver,waze_jam_hourly_exit,9,speed_kmh_avg,numeric,YES
+silver,waze_jam_hourly_exit,10,jam_level_avg,numeric,YES
+silver,waze_jam_hourly_exit,11,jam_level_max,smallint,YES
+silver,waze_jam_hourly_exit,12,delay_s_avg,numeric,YES
+silver,waze_jam_hourly_exit,13,delay_s_max,integer,YES
+silver,waze_jam_hourly_exit,14,length_m_avg,numeric,YES
+silver,waze_jam_hourly_exit,15,length_m_max,integer,YES
+silver,waze_jam_hourly_exit,16,distance_m_avg,numeric,YES

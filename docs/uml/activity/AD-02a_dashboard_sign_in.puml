@@ -1,0 +1,53 @@
+@startuml AD-02a_dashboard_sign_in
+' Figure 3.2.1.1.2.1 (a) Activity Diagram: Dashboard Sign-In
+' Source of truth: Front-End-Dashboard/app/page.tsx (handleSignInSubmit, verifyCode),
+' lib/sign-in-attempts.ts (3 wrong tries, then a 1/5/15/60 min pause), lib/mfa.ts (verify or enrol),
+' Back-End/src/routes/auth.routes.ts (trusted-device pass, GET /api/auth/role),
+' Front-End-Dashboard/app/dashboard/layout.tsx (no-role notice, RBAC filter, idle sign-out).
+' Connector (R) continues in AD-02b (password reset).
+!include _style.iuml
+skinparam wrapWidth 125
+mainframe act Dashboard Sign-In
+
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Supabase Auth|
+
+|Operator|
+start
+:Open the dashboard sign-in page;
+if (Forgot password?) then ([yes])
+  (R)
+  detach
+else ([no])
+endif
+repeat :Enter email and password;
+  |Supabase Auth|
+  :Check the credentials;
+  |SmartFlow Dashboard|
+  backward :Count the wrong try (3 wrong tries pause the step for 1, 5, 15, then 60 min);
+repeat while (Valid?) is ([no]) not ([yes])
+|SmartFlow API|
+if (Device pass honoured?) then ([no])
+  |Operator|
+  repeat :Enter the 6-digit TOTP code (first sign-in: scan the QR code into an authenticator app first);
+    |Supabase Auth|
+    :Verify the code;
+    |SmartFlow Dashboard|
+    backward :Count the wrong try (same pause rule);
+  repeat while (Valid?) is ([no]) not ([yes])
+else ([yes: skip the code])
+endif
+|SmartFlow API|
+:Record session.login, issue a 7-day device pass if "Remember this device" was ticked, and return the server-assigned role (GET /api/auth/role);
+if (Role assigned?) then ([no])
+  |SmartFlow Dashboard|
+  :Show "No role has been assigned";
+  end
+else ([yes])
+endif
+|SmartFlow Dashboard|
+:Open Overview with only the modules the role may open (RBAC). Idle sessions sign out after 5, 10, 15 (default), 30 or 60 min;
+stop
+@enduml

@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartFlow NLEX Plain-Language Script</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root{--ink:#1b1f24;--muted:#5b6470;--line:#d9dee5;--soft:#f4f6f9;--k:#0f766e;--kbg:#e6f4f2;--h:#4338ca;--hbg:#ebe9fb;--y:#b45309;--ybg:#fdf1e2}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:10.8pt;line-height:1.52}
+  h1{font-size:26pt;margin:0 0 6pt 0;line-height:1.15}
+  h2{font-size:17pt;margin:18pt 0 6pt 0;padding-bottom:5pt;border-bottom:2px solid var(--ink);page-break-after:avoid}
+  h3{font-size:12.5pt;margin:16pt 0 4pt 0;color:#111;page-break-after:avoid}
+  h4{font-size:10.9pt;margin:12pt 0 3pt 0;color:#1d4ed8;page-break-after:avoid}
+  p{margin:0 0 7pt 0;orphans:3;widows:3}
+  .page{page-break-before:always}
+  .cover{height:250mm;display:flex;flex-direction:column;justify-content:center}
+  .cover .eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:9.5pt;color:var(--muted);margin-bottom:14pt}
+  .cover .sub{font-size:13.5pt;color:var(--muted);margin-top:4pt}
+  .cover .meta{margin-top:36pt;border-top:1px solid var(--line);padding-top:12pt;color:var(--muted);font-size:10pt}
+  .badge{display:inline-block;font-size:8.6pt;font-weight:700;letter-spacing:.04em;padding:1.5pt 7pt;border-radius:10pt;vertical-align:middle;margin-left:6pt}
+  .K{background:var(--kbg);color:var(--k)} .H{background:var(--hbg);color:var(--h)} .Y{background:var(--ybg);color:var(--y)}
+  .cue{font-style:italic;color:#6b7280;font-size:9.4pt;margin:0 0 4pt 0}
+  .cue::before{content:"▶ "}
+  .tip{background:#f0fdf4;border-left:3px solid #16a34a;padding:5pt 9pt;margin:6pt 0 8pt 0;font-size:9.8pt}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">Capstone defense · plain-language speaking script</div>
+  <h1>SmartFlow NLEX</h1>
+  <div class="sub">What each tab and each graph is for, in words everyone in the room will understand</div>
+  <div class="meta">
+    <p><strong>Presenters:</strong> Kiarra <span class="badge K">KIARRA</span> Hans <span class="badge H">HANS</span> Ysa <span class="badge Y">YSA</span></p>
+    <p><strong>How to read this:</strong> every blue heading is a graph, card or control exactly as it is titled on screen. Under it is what to say while pointing at it. Each one follows the same shape: what the graph shows, what question it answers, and why that matters to the people who run the expressway. Grey lines starting with ▶ are the clicks to make before you speak.</p>
+    <p><strong>Rule of thumb:</strong> say what it is for before you say what it found. If a number is on the screen, point at it and read it; do not memorise numbers.</p>
+  </div>
+</section>
+
+<section class="page">
+<h2>Opening <span class="badge K">KIARRA</span></h2>
+<p class="cue">Stand at the sign-in page. No clicking yet.</p>
+<p>Good morning. We are Kiarra, Hans and Ysa, and this is SmartFlow NLEX. It is a dashboard for the people who run the North Luzon Expressway, from Balintawak to Sta. Ines, about 75 kilometres of road.</p>
+<p>Here is the problem we set out to solve. The people in the traffic control centre can see a lot: cameras, radios, Waze. But all of that tells them what is happening right now. By the time they see a traffic jam, it is already too late to prevent it. What they do not have is one screen that tells them three things: what the road is doing, what it is about to do, and what they should do about it. That is what SmartFlow is. On every page you will see those three questions as three buttons: Descriptive, which means what happened; Predictive, which means what is coming; and Prescriptive, which means what to do.</p>
+<p>Everything you will see is built on real NLEX data. NLEX gave us four and a half years of their own records: every vehicle that passed through every toll plaza, every crash, and every stalled vehicle, from January 2022 to June 2026. We combined that with the weather for every hour, the concert schedule at the Philippine Arena, and Waze, the traffic app, which gives us both four years of history and a live picture of the road right now.</p>
+<p>One thing to keep in mind during the demo: NLEX's records end in June 2026. So when a chart says "the last twelve months", it means July 2025 to June 2026, and when it forecasts, it forecasts from July 2026 onward. The live Waze map is the exception; that one is today.</p>
+
+<h2>How the system is built <span class="badge K">KIARRA</span></h2>
+<p>I will keep this short and non-technical, and we are happy to go deeper in questions.</p>
+<p>Think of the system as three parts. The first is the screen you are looking at, the dashboard. It runs in a web browser, and we also packaged it as a desktop program that installs on a control-room computer like any other application.</p>
+<p>The second part is the server behind it. Every time the dashboard needs a number, it asks the server, and the server does the counting and the forecasting and sends the answer back. The server also checks who is asking, so only logged-in NLEX staff can get data, and it remembers recent answers so the pages open quickly.</p>
+<p>The third part is the database, which we call the warehouse. All of NLEX's records, the weather, the events and the Waze data live there, cleaned and organised in one place. One copy serves this dashboard and the mobile app for drivers, so a number on this screen and a number on a driver's phone always come from the same source.</p>
+<p>Two more things worth knowing. New data does not get typed in; it is uploaded as a file, and the system checks it before accepting it, which I will show later. And the forecasting models do not go stale: they retrain themselves automatically, the traffic forecast every hour and the rest every Sunday night, and a new version only replaces the old one if it proves to be at least as accurate. That is a theme you will hear all day: every forecast on this dashboard shows you how well it has been tested, so an operator knows how much to trust it before acting on it.</p>
+<p>Ysa will now sign in and start with the Overview.</p>
+
+<h2>Sign-in page <span class="badge Y">YSA</span></h2>
+<h4>The four stories on the left</h4>
+<p>These are the four promises of the system. It forecasts, not just reports. It is honest about how accurate it is. It shows one truth for the whole corridor. And it connects to drivers through the mobile app.</p>
+<h4>"Sign In to Dashboard"</h4>
+<p class="cue">Enter the email and password, click "Sign In".</p>
+<p>Only NLEX staff can get in.</p>
+<h4>"Enter Your Code"</h4>
+<p class="cue">Type the six digits from the authenticator app on the phone.</p>
+<p>A password alone is not enough. After the password, the system asks for a six-digit code from an app on the staff member's phone, the same kind of code banks use. So even if someone steals a password, they cannot get in without the phone.</p>
+<h4>The sidebar</h4>
+<p class="cue">Point at the groups on the left and at your name and role at the bottom.</p>
+<p>The menu is grouped by what people do: Analytics for understanding the road, Operations for day-to-day work, Planning for testing ideas, and Admin for managing data. Not everyone sees everything. There are three kinds of user: a traffic control operator, an incident operator, and a data analyst. Each one sees only the pages their job needs, and the system records who did what, so there is always a trail.</p>
+
+<h2>Overview tab <span class="badge Y">YSA</span></h2>
+<p>This is the home page. It answers one simple question: how is the road doing right now? Everything on it comes from Waze reports from the last hour, so it is a live picture.</p>
+<h4>Navie and the headline</h4>
+<p class="cue">Point at the mascot's speech bubble and the big headline card.</p>
+<p>Navie, our mascot, reads out the situation in one sentence, for example "two exits are congested right now". The big card says the same thing in numbers. If the road is fine, it says "Corridor flowing".</p>
+<h4>"Live · Waze jam reports · N min old"</h4>
+<p>This small card tells you how fresh the picture is. If Waze goes quiet for too long, it says "Feed stale", and if the connection drops, it says so. We never fill a gap with a made-up value; if we do not know, the screen says we do not know.</p>
+<h4>"Slowest reading on the corridor"</h4>
+<p>The single slowest spot on the road right now, with its speed.</p>
+<h4>"Right now" and "Slow and congested now"</h4>
+<p>Three counters: how many places are congested, how many are slow, how many are clear. We count each direction separately, because traffic going into Manila and traffic going out are different problems. The list below shows the three worst spots, with how long the queue is, how many minutes drivers are losing, and how fast they are moving.</p>
+<h4>"Live Corridor Status"</h4>
+<p class="cue">Hover an exit, then hover a coloured stretch, then click a stretch and come back.</p>
+<p>This is the whole expressway drawn as one strip: southbound on top, northbound below, every exit named. Red means congested, amber means slow, green means clear. Hover an exit and you get both directions. Hover a red stretch and you see how long the queue is and how many minutes it costs. Click it and you jump straight to the map, zoomed in on that spot. The little cars moving along are just an animation to make it readable; the colours and the numbers are the real data.</p>
+</section>
+
+<section class="page">
+<h2>Traffic tab <span class="badge H">HANS</span></h2>
+<p>The Traffic tab is about volume: how many vehicles use the expressway, where, and when. It helps NLEX decide where to put staff and when to expect pressure. The three buttons under the title are the same on every analytics page: Descriptive, what happened; Predictive, what is coming; Prescriptive, what to do.</p>
+
+<h3>Descriptive: what happened</h3>
+<h4>The five tiles at the top</h4>
+<p>These are the headline numbers for the selected period. "Total Volume" is how many vehicles entered the expressway, with the change from the year before. "Avg Daily Volume" is the typical day. "Peak Hour" is the busiest hour on weekdays. "Busiest Plaza" is the toll gate that handles the most traffic. "Congestion Index" is a score from 0 to 5 of how bad traffic jams are when they happen, using Waze's own scale.</p>
+<h4>"Volume Trend"</h4>
+<p class="cue">Turn on "Split NB / SB", set Granularity to Weekly, click a point.</p>
+<p>This chart shows how traffic rises and falls over time. You can look at it by day, week or month, and split it into northbound and southbound. What it is for: spotting the rhythm of the road. The clearest rhythm is the week itself: Friday is the busiest day and Sunday the quietest, by about a fifth. Click any point and it tells you that week's exact numbers.</p>
+<h4>"Volume by Plaza"</h4>
+<p>This ranks the toll plazas by how much traffic they handle. What it is for: knowing where capacity matters most. The answer is clear: the three plazas nearest Manila, Bocaue, Balintawak and Harbor Link, handle about half of all traffic. If NLEX is going to add staff or lanes, that is where it pays off.</p>
+<h4>"Holiday Impact vs Normal Days" and "Arena Event Impact"</h4>
+<p class="cue">Show Holidays first, then switch to Events.</p>
+<p>This chart compares a holiday, or a concert at the Philippine Arena, with a normal day. What it is for: knowing whether to prepare for a surge. And it taught us something we did not expect. Almost every holiday has less traffic than normal, not more; Good Friday has about half. That makes sense once you think about it: this is a commuter and freight road, and a holiday removes the commuters. So the real surges to plan for are events, not holidays. Even then, not every concert causes a surge; the chart shows which ones did.</p>
+<h4>"Average Volume by Hour and Day"</h4>
+<p class="cue">Scrub the Quieter/Busier key.</p>
+<p>This is a heat grid of the week: seven days across, twenty-four hours down, darker means busier. What it is for: seeing at a glance when the road is under pressure. The pattern is two peaks every weekday, one around 7 in the morning and a bigger one around 6 in the evening.</p>
+<h4>"Average Speed in Jams by Hour"</h4>
+<p>This shows how slowly traffic crawls when there is a jam, hour by hour, from Waze. What it is for: knowing how severe jams are at different times of day. Even at the best hour, traffic in a jam moves at barely ten kilometres an hour.</p>
+
+<h3>Predictive: what is coming</h3>
+<h4>"Traffic Volume Walk-Forward Forecast"</h4>
+<p class="cue">Point at the three coloured bands. Click "Validation evidence · View", then close it.</p>
+<p>This is the forecast of how many vehicles will use the road each day in the coming weeks. The important thing to understand is the three coloured bands. The first band is the past, which the model learned from. The middle band is a test: we hid several months of real data from the model, asked it to predict them, and then compared its predictions with what really happened. The last band is the actual forecast. So before you trust the forecast, you can see with your own eyes how close it came in the test. For this model the typical error is about six or seven percent.</p>
+<p>We also tried several different forecasting methods, and you can see the ones that lost. We kept them on the chart deliberately, so it is clear the winner earned its place rather than being the only one tried.</p>
+<h4>"Predictive Congestion State Map"</h4>
+<p class="cue">Set "Next 24 h", add an exit with "Add exit…".</p>
+<p>This grid predicts, for every exit and every hour for the next seven days, whether traffic will be moving freely, heavy, or severely congested. Blue is fine, amber is heavy, red is severe. What it is for: seeing trouble before it arrives. An operator can look at tomorrow evening and see which exits are expected to turn red. This forecast refreshes itself every hour from the latest Waze data, and the line under the title tells you when it was last updated.</p>
+<h4>"Event Surge Impact by Exit"</h4>
+<p class="cue">Pick an upcoming Arena date in "Showing".</p>
+<p>When there is a concert at the Philippine Arena, this chart predicts how many extra vehicles each exit will get. What it is for: preparing the right exits, not all of them. In the biggest case we have on record, a BLACKPINK concert, traffic at the Arena's toll gate doubled, while most other exits were untouched.</p>
+
+<h3>Prescriptive: what to do</h3>
+<h4>"Booth Staffing Plan"</h4>
+<p class="cue">Move the "One booth serves" slider. Toggle "Week ahead | Hour by hour".</p>
+<p>This turns the forecast into a staffing plan: how many toll booths need to be open at each plaza, at each hour, to keep up with the expected traffic. It knows how many booths each plaza physically has, so it never asks for booths that do not exist. If the expected traffic is more than the booths can handle, it tells you to divert traffic or warn drivers instead.</p>
+<h4>"Congestion Response Advisory"</h4>
+<p>This takes the congestion forecast and sorts the road into three groups: act now, prepare, and just watch. What it is for: telling the operator where to focus in the next twelve hours instead of staring at the whole road.</p>
+<h4>"Event Intervention Ranking"</h4>
+<p>For an upcoming event, this ranks the exits where sending staff or posting advisories would help most. It considers not just how many extra vehicles are expected but how sure we are, so a big guess ranks below a smaller, solid estimate.</p>
+</section>
+<section class="page">
+<h2>Incidents tab <span class="badge Y">YSA</span></h2>
+<p>The Incidents tab is for the people who respond to crashes and stalled vehicles. It answers three questions. Where, when and why do incidents happen, and how fast do we deal with them? How many should we expect in the coming weeks, and where? And where should our patrol and tow trucks wait, when should they be on alert, and how many should we send? The data is NLEX's own crash log and stalled-vehicle log, matched with the weather for every hour.</p>
+<p>One thing to know before we start: we always keep crashes and stalled vehicles separate, because they are very different events, and you will see that difference in almost every chart.</p>
+
+<h3>Descriptive: what happened</h3>
+<p class="cue">Range "12 mo", Weather "All", Incident type "All types". Point at each tile as you speak.</p>
+<h4>"Total Incidents"</h4>
+<p>This is how many incidents happened in the last twelve months, and how that compares with the year before. The number itself is large, around 45,000. But the more important thing is what it is made of: about 5,000 crashes and about 40,000 stalled vehicles. For every crash, there are eight breakdowns. That single fact shapes how NLEX should respond: most of the work is towing and clearing, not accident investigation.</p>
+<h4>"Injuries"</h4>
+<p>How many people were hurt, and how many died, in the crashes in this period.</p>
+<h4>"Avg Response Time"</h4>
+<p>How long, on average, it takes for the first responder to reach a stalled vehicle after it is reported. The average is about 27 minutes, but the tile also shows the typical case and the slow cases, because an average can hide a long tail. It counts stalled vehicles only, because the crash log does not record when responders arrived; rather than guess, the tile says so.</p>
+<h4>"Avg Time to Clear"</h4>
+<p>How long it takes from the report until the scene is cleared. Crashes are cleared in about 22 minutes, stalled vehicles take about 72, because they usually need a tow. The tile also tells you honestly that only about a third of incidents have this time recorded, so the number describes those.</p>
+<h4>"Top Hotspot"</h4>
+<p>The stretch of road with the most incidents, measured in five-kilometre segments and named by the nearest exit. This year it is the stretch around kilometre 15 to 19, near Valenzuela.</p>
+<h4>"Crash Rate in Rain"</h4>
+<p class="cue">Hover the (i).</p>
+<p>This tile answers a question everyone asks: are there more crashes when it rains? A simple comparison says yes, about 19 percent more per hour. But rain here mostly falls in the afternoon, which is also rush hour, so part of that is simply more cars on the road. This tile does the fair comparison: it compares a rainy 5 PM only with dry 5 PMs, and so on for every hour. Done fairly, most of the rain effect disappears. We show the fair number, because a response plan built on the unfair one would send people out for the wrong reason.</p>
+
+<h4>"Incident Trend"</h4>
+<p class="cue">Granularity "Monthly". Click the busiest month.</p>
+<p>This shows how incidents rise and fall over the months. There are two panels, crashes on top and stalled vehicles below, because stalled vehicles are so much more numerous that on one chart the crash line would look flat. What it is for: spotting bad months and checking whether things are getting better or worse. Click a month and it tells you exactly how that month ranked against the others.</p>
+<h4>"Hotspots by Km Segment"</h4>
+<p class="cue">Click the top bar, then "View all", then close.</p>
+<p>This ranks the stretches of road by how many incidents they have. What it is for: deciding where patrols should spend their time. The answer is that the southern end, near Manila, dominates: half of all incidents happen on about a quarter of the road. Click a segment and you see its crashes, breakdowns, injuries and fatalities.</p>
+<h4>"Top Accident Causes" and "Top Accident Types"</h4>
+<p class="cue">Stay on "Accident causes", then switch to "Types". Do not hover the "Breakdown causes" bars.</p>
+<p>This shows why incidents happen. For crashes, the top recorded cause is driver misjudgement, and the most common type of collision is rear-end. For stalled vehicles, which I will read out rather than switch to, the top cause by far is flat tyres, then engine trouble. What it is for: choosing the right fix. Flat tyres and engine failures cannot be prevented by enforcement, but they can be cleared faster if tow trucks are already nearby.</p>
+<h4>"Dry vs Wet: Incidents per Day"</h4>
+<p class="cue">Set "Day" to Weekdays and "Hour" to "5 PM – 6 PM". Click the Accidents bar.</p>
+<p>This compares incidents on dry hours against wet hours, for any day of the week and any hour you choose. It is fair in the same way as the rain tile: it counts incidents per hour of that weather, so a few rainy hours are not compared unfairly against many dry ones. What it is for: knowing whether a rainy rush hour really needs extra readiness, and for which kind of incident.</p>
+<h4>"Incidents by Hour and Day"</h4>
+<p class="cue">Hover a cell, click to pin it, then "Show whole grid".</p>
+<p>This is the week as a heat grid: seven days, twenty-four hours, darker means more incidents. What it is for: seeing at a glance when the road is most dangerous. The headline reads out the single busiest hour of the week. Hover any cell and the panel below tells you what kind of incidents happen then and where.</p>
+<h4>"Response Time Breakdown"</h4>
+<p class="cue">Measure "Median response", Group by "By Service", then "By Cause".</p>
+<p>This shows how quickly each responder service arrives, and how long each kind of breakdown takes to respond to. What it is for: seeing which services or which kinds of incident are the slow ones, so that is where improvement effort goes.</p>
+
+<h3>Predictive: what is coming</h3>
+<p class="cue">Click "Predictive". If it says "unavailable", click "Try again" once.</p>
+<h4>"Incident Walk-Forward Forecast"</h4>
+<p class="cue">Point at the three coloured bands and the "FORECAST" line. Click "LSTM" on and off. Turn "Volume" on. Open "Validation evidence · View", then close.</p>
+<p>This forecasts how many incidents to expect each day for the next three months. It reads the same way as the traffic forecast: the past the model learned from, a middle band where we tested it against real days it had never seen, and the forecast itself. In the test, the model was typically off by about thirteen incidents on a day that has about a hundred and twenty, and it did better than simply assuming "same as last week", which is the bar every forecast on this dashboard has to clear.</p>
+<p>We tried seven different methods, and you can switch them on to compare. The winner is the one that best handles the fact that incident counts swing a lot from day to day. The most useful thing the model found is that incidents follow traffic: when the road is busier than usual, there are more incidents, more than rain explains. The "Volume" switch overlays the traffic so you can see that for yourself. And where the model is weaker we say so in the evidence panel rather than hide it.</p>
+<p class="cue">In Daily view, click a day in the middle band.</p>
+<h4>"Hourly Breakdown" page</h4>
+<p class="cue">Point at "Model curves: Derived". Toggle "Rain &amp; Temp". Click "Back to daily".</p>
+<p>Clicking a day opens that day hour by hour: the incidents that actually happened, the rain and temperature, and the model's expected shape for that day. The page is careful to say that the model predicts the day's total, and the hourly shape is simply how that weekday usually unfolds; we do not want anyone to read it as an hour-by-hour prediction.</p>
+<h4>"Predicted Incident Hotspots"</h4>
+<p class="cue">Set "Horizon" to "Today". Click the top exit in the list. Then set "28d".</p>
+<p>This forecasts where incidents are most likely, exit by exit, drawn on the corridor. Darker means higher risk. What it is for: knowing where to look before anything has happened. The list on the right ranks the exits, and clicking one explains why it is risky: how many incidents it has had historically, and whether its position, its number of ramps or its traffic level make it worse. The colours do not change much from one week to the next, because risk on a road is a stable thing; the card says that itself so no one expects drama.</p>
+<h4>"Expected Breakdown Response Time"</h4>
+<p class="cue">Set "Day" Friday, "Time" "3 PM – 6 PM". Switch "By Cause | By Service".</p>
+<p>This answers a practical question: if a vehicle stalls on a Friday afternoon, how long until help arrives? Pick a day and a time block and it shows the expected response time for each cause and each service. Next to every prediction it shows what really happened on similar past cases, so you can see how trustworthy it is.</p>
+
+<h3>Prescriptive: what to do</h3>
+<h4>"Resource Staging &amp; Patrol Repositioning"</h4>
+<p class="cue">Read the action card. Move "Fleet size" to 2 and "Coverage radius" to 4 km, then back to 4 and 8. Switch to "By Km".</p>
+<p>This tells you where to station the patrol and tow trucks. You tell it how many units you have and how far each one can reasonably cover, and it picks the exits to station them at so that the largest share of expected incidents is within reach. With four units covering eight kilometres each, it reaches almost every expected incident. Reduce the fleet and it tells you honestly that you cannot cover the road. The fleet size is yours to type in because NLEX's records do not say how many units they have.</p>
+<h4>"Patrol Alert Schedule"</h4>
+<p class="cue">Hover a mini bar in the "Shape" column.</p>
+<p>For each day of the week, this shows the hours when incidents run above that day's normal, so patrols know when to be on heightened alert. It is drawn from the real record, not from an assumption about rush hour, and it tells you how confident to be in each window.</p>
+<h4>"Clearance Response Protocol"</h4>
+<p class="cue">Read the action card and the traffic-light row. Point at the curve. Switch to "Breakdown", raise "Max units" to 6.</p>
+<p>This answers the question a dispatcher faces every time: how many units do I send, and if the scene is not cleared by a certain minute, do I send more? The curve shows, for this kind of incident, what share of scenes are still not cleared as the minutes pass. Based on the full record of past clearances, the system recommends a number of units and a decision minute, and projects how much faster scenes would clear compared with the past average. The traffic-light colour tells you whether that meets NLEX's clearance target. You can change the assumptions with the sliders, and the card is honest that the cost figures are placeholders, because NLEX's records do not include costs.</p>
+<p>That is the Incidents tab. Kiarra will take Emissions.</p>
+</section>
+<section class="page">
+<h2>Emissions tab <span class="badge K">KIARRA</span></h2>
+<p>The Emissions tab is about the carbon the traffic produces. Before anything else: NLEX has no instrument measuring CO₂ on the road. So the number here is an estimate. We know every vehicle's entry and exit plaza, so we know how far it drove and what class of vehicle it was, and we apply the standard European emission figures for each class. The tiles say "Modeled" for that reason.</p>
+
+<h3>Descriptive: what happened</h3>
+<h4>"Total CO₂ (Modeled)"</h4>
+<p>The estimated carbon for the period, shown as a figure with a low and a high bound, because some trips do not record an exit and because a vehicle class mixes different vehicles.</p>
+<h4>"Avg Daily CO₂"</h4>
+<p>The same thing per day, with a small trend line.</p>
+<h4>"Heavy-Vehicle Impact"</h4>
+<p>This is the tile to remember. Trucks and buses are a small share of the traffic but a very large share of the carbon, because one truck emits several times what a car does per kilometre. The tile shows both shares side by side. It is why anything to do with trucks matters so much on this road.</p>
+<h4>"Peak Emission Hour"</h4>
+<p>The hour of the day when emissions are highest; it follows the evening rush.</p>
+<h4>"Delay-Induced CO₂"</h4>
+<p>This is the carbon wasted by vehicles idling in queues behind a crash or breakdown that blocked a lane. It is small compared with the total, under one percent, but it is concentrated: a few dozen long clearances cause most of it. That is why clearing incidents faster is also a climate measure, and it links this tab back to the incident clearance plan.</p>
+<h4>"Estimated Air Quality"</h4>
+<p>An air-quality score and fine-particle level for the corridor, from a weather service's model. Again an estimate, and labelled so.</p>
+<h4>"CO₂ Emissions Trend by Vehicle Class"</h4>
+<p class="cue">Granularity Monthly.</p>
+<p>How the carbon changes over time, split into light, medium and heavy vehicles. What it is for: seeing whether emissions are rising or falling, and whether that is because of more traffic or a change in the mix of vehicles.</p>
+<h4>"When Emissions Happen"</h4>
+<p>By hour of the day or by day of the week. Emissions follow traffic, so the peaks are the rush hours.</p>
+<h4>"Fleet Mix vs Pollution Load"</h4>
+<p>Each vehicle class's share of the traffic next to its share of the pollution. The point is the gap between the two bars for heavy vehicles.</p>
+<h4>"Heavy-Vehicle Share of CO₂"</h4>
+<p>The heavy-vehicle share over time, so you can see whether it is growing.</p>
+<h4>"Estimated Air Quality by Month"</h4>
+<p>How air quality has varied month by month, as the share of good, moderate and poor readings.</p>
+<h4>"CO₂ by Hour and Weekday"</h4>
+<p>The same heat-grid idea as the other tabs: when in the week the carbon is produced.</p>
+
+<h3>Predictive: what is coming</h3>
+<h4>"Corridor CO₂ Walk-Forward Forecast"</h4>
+<p>The expected carbon per day for the coming week, in the same three bands as every other forecast: what it learned from, how it did on a hidden test, and the forecast. It only offers a one-week horizon, because that is the horizon it was tested on; we do not show forecasts we have not checked.</p>
+<h4>"Forecasted Fleet Composition"</h4>
+<p>The expected mix of cars, medium vehicles and trucks in the coming months, with the past in solid colour and the forecast paler. What it is for: seeing whether the share of trucks is about to rise, because that is what drives emissions. A warning appears if a surge in heavy vehicles is expected.</p>
+
+<h3>Prescriptive: what to do</h3>
+<h4>"Recommendation"</h4>
+<p>Three ways to cut carbon, each expressed as a percentage of the corridor's total, so they can be compared. The first recommendation is to clear lane blockages as fast as NLEX already does on its best days. The second is to add response capacity in the busiest hours. The third, reducing the share of trucks, is listed as a what-if, because it is a policy decision outside the operator's hands.</p>
+<h4>"Projected % Emission Reduction by Strategy"</h4>
+<p>The same three strategies as bars. The solid bars are backed by what NLEX has actually achieved in its own records; the hollow bar is the what-if. The savings are modest and we say so; the value of this chart is that it puts all three on one honest scale.</p>
+<h4>"More analysis"</h4>
+<p>A ranking of the strategies, the carbon per kilometre for each vehicle class, the hours when trucks concentrate, and candidate exits for time-based tolling. These are information for policy discussion; we claim no savings from them.</p>
+<p>And to be clear: we have not reduced any emissions. Nothing has been deployed on the road yet. What this tab does is show where the carbon is and what each possible action would be worth.</p>
+</section>
+
+<section class="page">
+<h2>Live Map <span class="badge H">HANS</span></h2>
+<p>This page puts two maps side by side: what is happening on the road right now, and what the forecast says will happen. They use the same colours and the same words, so you can compare them directly.</p>
+<h4>"Jump to exit…" and "3D"</h4>
+<p class="cue">Pick Bocaue Interchange; toggle 3D.</p>
+<p>Choose an exit and both maps fly there together.</p>
+<h4>"Waze Real-Time Traffic" (left)</h4>
+<p class="cue">Hover a jam, click a report pin.</p>
+<p>The left map is live Waze, refreshed every fifteen seconds. Traffic jams are drawn along the road at their real length. The pins are driver reports: accidents, hazards, roadworks, closures and police. Hover a jam and you see the delay, the queue length and the speed. Click a pin and you see the details of that report, including how reliable Waze considers it. The bar at the bottom tells you how old the data is, and the tiles count the active reports and the average speed inside jams.</p>
+<h4>"Forecasted Traffic" (right)</h4>
+<p class="cue">Hover a predicted queue; read the "Forecast model" line.</p>
+<p>The right map is the same forecast from the Traffic tab, drawn on the map. Where the model expects a jam, it draws a queue of the length that spot usually has at that hour, based on four years of Waze history, on the side of the road that usually jams. So a predicted jam looks like a real one. The line at the bottom always tells you which model made this forecast, how accurate it was in testing, and when it was last trained.</p>
+<h4>"Forecast time"</h4>
+<p class="cue">Click "Next 24 h", slide to +6 h; then "Next 7 days".</p>
+<p>Slide forward in time to see the road in an hour, in six hours, or next week. In the week view, each day shows its worst hour.</p>
+<h4>"Corridor" strip</h4>
+<p class="cue">Hover along the strip; point at a hatched closure if there is one.</p>
+<p>The whole road on one line underneath the maps, switchable between live and forecast. Roadworks that have been marked as in progress on the Maintenance tab appear here automatically as hatched closures.</p>
+<h4>"Expand" on the live map</h4>
+<p>A larger view with a summary panel: jam speed, number of reports, total delay, the current alerts, and the slowest stretch.</p>
+
+<h2>Maintenance scheduler <span class="badge Y">YSA</span></h2>
+<p>This is where NLEX plans roadworks and lane closures. It is the one page where staff enter information rather than read it.</p>
+<h4>Status tabs and the four tiles</h4>
+<p>Jobs grouped by status, and at a glance: what is active now, what starts in the next two hours, how many jobs clash, and what is next.</p>
+<h4>Alert bar</h4>
+<p>Any job that is overdue to start, overdue to finish, or clashing with another job is listed here, whatever filter you have on, so a problem cannot be hidden.</p>
+<h4>"Maintenance Schedules": Table, Timeline, Corridor</h4>
+<p class="cue">Switch through the three views.</p>
+<p>The same jobs three ways: as a list, as a timeline, and drawn on the road itself, lane by lane.</p>
+<h4>"Schedule Maintenance" form</h4>
+<p class="cue">Title "Pavement repair", NB, Start Km 24, End Km 25.2, Lane 3, tomorrow 22:00 to 04:00.</p>
+<p>The form knows the road. Kilometre markers must be real ones, the direction must make sense, and the lanes you can close are the lanes that actually exist at that spot. It will not let you schedule something in the past.</p>
+<h4>Quiet-time suggestion</h4>
+<p class="cue">Read the suggestion, click "Use X to Y".</p>
+<p>As you fill in the form, the system looks at a year of real traffic for that stretch and that direction and suggests the quietest window of the right length on that day of the week. It also warns you if you have chosen a rush hour. It is advice, not a rule.</p>
+<h4>Conflict check</h4>
+<p class="cue">Overlap the earlier job on the same lane to show "Critical"; fix it and save.</p>
+<p>If two jobs would close the same lane at the same place and time, the form flags it as critical and will not save unless you deliberately override. Less serious overlaps, like a job on a different lane nearby, are shown as warnings. The server checks again on its own, so the rule cannot be bypassed.</p>
+<h4>Status actions</h4>
+<p class="cue">Open the actions menu, click "Start work".</p>
+<p>A job moves from scheduled to in progress to completed. It can be cancelled with a reason, which keeps the record, or deleted. The moment a job is in progress it appears on the Live Map and in the drivers' mobile app. Every change is recorded with who made it.</p>
+
+<h2>Mobile App control centre <span class="badge H">HANS</span></h2>
+<p>This page controls what drivers see in the SmartFlow mobile app.</p>
+<h4>"What travellers get"</h4>
+<p class="cue">Turn "Community" off and on.</p>
+<p>Each switch is a screen or a section in the app. Turn one off and it disappears from every driver's phone the next time they open the app.</p>
+<h4>"Preview"</h4>
+<p>A picture of the phone that updates as you flip switches, so you see the result before you publish it.</p>
+<h4>"Advisories"</h4>
+<p class="cue">Add a Warning about tonight's lane closure, switch Publish on, "Save &amp; publish".</p>
+<p>Messages to drivers, with three levels of urgency. The app, the Live Map and this dashboard all read from the same place, so a closure Ysa schedules is the same closure a driver is warned about. The system will not let you switch everything off by mistake.</p>
+</section>
+
+<section class="page">
+<h2>Scenario Sandbox <span class="badge H">HANS</span></h2>
+<p>The sandbox is a safe place to try a decision before making it on the real road. It is a traffic simulation: every car, bus and truck on the screen is an individual driver that accelerates, brakes and changes lanes according to realistic driving rules. Nobody tells it to form a jam; jams form by themselves when there is too much traffic, exactly as on a real road. Nothing you do here touches the real road or the real data.</p>
+<h4>"Carriageway" and "Corridor"</h4>
+<p class="cue">Northbound; Balintawak to Marilao.</p>
+<p>Choose which stretch of the expressway to simulate. The number of lanes is taken from the real road.</p>
+<h4>"Simulate a Forecast Day"</h4>
+<p class="cue">Pick 1 July 2026, read the tiles, click "Load into simulation".</p>
+<p>This is what makes our sandbox different from a toy. You pick a day in the future, and it loads the forecasts for that day: how much traffic the forecast expects, how many incidents, what mix of cars and trucks, and the expected carbon. Each tile tells you which forecast it came from and how accurate that forecast was in testing. So you are testing your decision against the day the models expect, not against made-up traffic.</p>
+<h4>The result tiles</h4>
+<p class="cue">Press Play at 5× and let it settle for thirty seconds.</p>
+<p>These are the measures that tell you if a decision worked: how many vehicles are on the stretch, how fast they are moving, how many get through per minute, how long the longest queue is, and how much carbon is being produced. Once you capture a baseline, each tile shows how much better or worse things are.</p>
+<h4>"Baseline comparison"</h4>
+<p class="cue">Click "Capture baseline".</p>
+<p>Let the traffic settle, record how things are, then change something and read the difference.</p>
+<h4>"Scenario events"</h4>
+<p class="cue">Drag "Multi-vehicle collision" onto the road, Duration "Median", "Add event".</p>
+<p>You can add a crash, a breakdown, flooding, roadworks or rain. How long each incident lasts comes from NLEX's own records of 178,000 real incidents, so a breakdown in the sandbox lasts as long as real breakdowns do. Watch: a real car on the screen crashes, lanes close, the queue builds, and responders arrive along the shoulder.</p>
+<h4>"Prescriptive recommendation" and "Without vs with the events"</h4>
+<p>The system reads the situation and suggests an action, for example deploying responders once a queue grows past a certain length. The table compares the same day with and without the incident, so you can see exactly what the incident cost in speed, throughput, queue and carbon.</p>
+<h4>"⟲ Replay incident"</h4>
+<p class="cue">Scrub a few frames; "Back to live".</p>
+<p>Rewind and watch the last minute and a half again, like a replay.</p>
+<h4>"Trends"</h4>
+<p>Speed, throughput, queue and carbon over time, so you can see the jam build and clear.</p>
+<h4>"Interventions"</h4>
+<p>The things an operator can actually do: close a lane, set a speed limit on a stretch, or move a lane from one direction to the other. Try them here and see the effect.</p>
+<h4>"Confidence run"</h4>
+<p>Runs the same scenario several times with different random traffic and reports the average with a margin of error, so one lucky run cannot mislead you.</p>
+<h4>"Command" tab: SmartFlow Copilot</h4>
+<p class="cue">Type "isara ang lane 1 mula km 12.2 hanggang 12.5 tapos lagyan ng 60 kph speed limit", "Execute Command", then "Apply".</p>
+<p>You can also set up a scenario by typing what you want, in English, Tagalog, Taglish or Bisaya. The assistant reads the instruction and proposes the steps. Nothing happens until you press Apply, and the system double-checks every step before carrying it out. We tested it on eighty instructions in those languages, including misspellings and an attempt to trick it, and it got all eighty right.</p>
+</section>
+
+<section class="page">
+<h2>Data Management <span class="badge K">KIARRA</span></h2>
+<p>This is how new data gets into the system. Only data analysts can see it.</p>
+<h4>"Upload Batch Dataset" and "What should happen to this file?"</h4>
+<p class="cue">Select the prepared file, choose "Check only".</p>
+<p>You upload a file from NLEX, a toll export or an incident log, and the system recognises what kind of file it is. You can choose "Check only", which runs every check without saving anything, so you see what would happen first.</p>
+<h4>The result and "ETL Validation Gates"</h4>
+<p>The file passes through four checks: is it the right kind of file, are the fields complete and of the right type, do the rows belong to NLEX and fall within the dates we cover, and do they obey the business rules. Every row that fails is listed with the reason. For toll data, the system also compares the file with what is already stored and warns you if a plaza's daily total would jump, which is how you catch the wrong month's file. Uploading the same file twice never doubles the data.</p>
+<h4>"Recent uploads" and Undo</h4>
+<p>Every upload is listed, and a mistaken upload can be undone.</p>
+<h4>"Weekly model retraining"</h4>
+<p>Uploading does not change the forecasts straight away. Every Sunday night the system retrains its models on the latest data, tests each new one against the one in use, and only keeps the new one if it is at least as accurate. This table shows what happened in the last run.</p>
+
+<h2>Audit Log <span class="badge K">KIARRA</span></h2>
+<h4>The tiles and the cards</h4>
+<p>Who did what and when: sign-ins, uploads, maintenance changes, settings changes. The cards also show how long maintenance jobs wait at each stage, and whether uploads and the automatic retraining are healthy.</p>
+<h4>The log table</h4>
+<p class="cue">Filter to session events; tick "Show hourly model refreshes".</p>
+<p>Every entry names the user, taken from their verified sign-in, so it cannot be faked. Entries can only be added, never edited or removed. Serious events, like a failed model update, are marked in red.</p>
+
+<h2>Settings <span class="badge K">KIARRA</span></h2>
+<p>Each user's own account: their name, how long before they are signed out for inactivity, changing their password, forgetting a remembered device, signing out everywhere, and light or dark theme.</p>
+
+<h2>Closing <span class="badge K">KIARRA</span></h2>
+<p>Before questions, a few things we want to say ourselves. Nothing here has been deployed on the road yet, so we have not reduced congestion or emissions; what we have built is the tool that shows where and how that could be done. Our forecasts are tested and better than guessing, but they are not perfect, and every chart shows you how far to trust it. NLEX's records end in June 2026, and some things, like clearance times, are only recorded for part of the incidents. And the maintenance page still needs to be tried by real maintenance staff.</p>
+<p>To close. SmartFlow NLEX brings four years of NLEX's own records together with live traffic, weather and events, and shows the people who run the expressway three things on every page: what happened, what is coming, and what to do. Every forecast tells you how well it was tested. Every recommendation tells you what it is based on. The sandbox lets a decision be tried safely before it is made for real, and the mobile app carries the result to drivers. We built it so that an operator can act earlier and with more confidence, without ever being misled by a number the system cannot back up. Thank you. We are happy to take questions.</p>
+</section>
+</body>
+</html>

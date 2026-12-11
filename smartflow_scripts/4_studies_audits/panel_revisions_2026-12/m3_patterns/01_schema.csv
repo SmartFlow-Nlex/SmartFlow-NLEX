@@ -1,0 +1,66 @@
+table_schema,table_name,column_name,data_type
+gold,fact_emissions_hourly,date,date
+gold,fact_emissions_hourly,hour,smallint
+gold,fact_emissions_hourly,exit_canonical,text
+gold,fact_emissions_hourly,direction,text
+gold,fact_emissions_hourly,class_1,numeric
+gold,fact_emissions_hourly,class_2,numeric
+gold,fact_emissions_hourly,class_3,numeric
+gold,fact_emissions_hourly,total,numeric
+gold,fact_emissions_hourly,vkm_1,numeric
+gold,fact_emissions_hourly,vkm_2,numeric
+gold,fact_emissions_hourly,vkm_3,numeric
+gold,fact_emissions_hourly,co2_tonnes,double precision
+gold,fact_emissions_hourly,co_kg,double precision
+gold,fact_emissions_hourly,no2_kg,double precision
+gold,fact_emissions_hourly,pm25_kg,double precision
+public,ph_holidays,date_day,date
+public,ph_holidays,holiday_name,text
+public,ph_holidays,holiday_type,text
+public,ph_holidays,source,text
+public,ph_holidays,note,text
+public,ph_holidays,generated_at,timestamp with time zone
+silver,nlex_accident_events_clean,event_number,integer
+silver,nlex_accident_events_clean,event_start_date,timestamp without time zone
+silver,nlex_accident_events_clean,event_status,text
+silver,nlex_accident_events_clean,direction,text
+silver,nlex_accident_events_clean,location,text
+silver,nlex_accident_events_clean,sub_location,text
+silver,nlex_accident_events_clean,km_value,numeric
+silver,nlex_accident_events_clean,corridor_km,numeric
+silver,nlex_accident_events_clean,type_of_event,text
+silver,nlex_accident_events_clean,main_cause,text
+silver,nlex_accident_events_clean,sub_cause,text
+silver,nlex_accident_events_clean,detection,text
+silver,nlex_accident_events_clean,weather_condition,text
+silver,nlex_accident_events_clean,damage_to_property,text
+silver,nlex_accident_events_clean,property,text
+silver,nlex_accident_events_clean,number_of_vehicles,integer
+silver,nlex_accident_events_clean,number_of_injured,integer
+silver,nlex_accident_events_clean,number_of_fatality,integer
+silver,nlex_accident_events_clean,blockage_cleared,timestamp without time zone
+silver,nlex_accident_events_clean,site_cleared,timestamp without time zone
+silver,nlex_accident_events_clean,clearance_min,numeric
+silver,nlex_accident_events_clean,deployment_count,integer
+silver,nlex_breakdown_events_clean,event_number,integer
+silver,nlex_breakdown_events_clean,event_encoded_date,timestamp without time zone
+silver,nlex_breakdown_events_clean,event_status,text
+silver,nlex_breakdown_events_clean,direction,text
+silver,nlex_breakdown_events_clean,location,text
+silver,nlex_breakdown_events_clean,sub_location,text
+silver,nlex_breakdown_events_clean,km_value,numeric
+silver,nlex_breakdown_events_clean,corridor_km,numeric
+silver,nlex_breakdown_events_clean,sloop,integer
+silver,nlex_breakdown_events_clean,vehicle,text
+silver,nlex_breakdown_events_clean,vehicle_number,text
+silver,nlex_breakdown_events_clean,type_of_vehicle,text
+silver,nlex_breakdown_events_clean,vehicle_class,text
+silver,nlex_breakdown_events_clean,plate_number,text
+silver,nlex_breakdown_events_clean,driver,text
+silver,nlex_breakdown_events_clean,main_cause,text
+silver,nlex_breakdown_events_clean,sub_cause,text
+silver,nlex_breakdown_events_clean,detection,text
+silver,nlex_breakdown_events_clean,trouble_description,text
+silver,nlex_breakdown_events_clean,detail_entry_count,integer
+silver,nlex_breakdown_events_clean,deployment_count,integer
+silver,nlex_breakdown_events_clean,deployments,jsonb

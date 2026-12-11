@@ -1,0 +1,41 @@
+@startuml AD-05a_maintenance
+' Figure 3.2.1.1.2.4 (a) Activity Diagram: Maintenance Scheduling
+' Source of truth: Front-End-Dashboard/app/dashboard/maintenance/page.tsx, lib/auth-access.ts (every role may open
+' the page, only the TCC Operator may change it), Back-End/src/routes/maintenance.routes.ts (GET /list public for
+' the mobile app, writes authorizeRoles(["tcc-operator"])), Back-End/src/controllers/maintenance.controller.ts
+' (past_start 400, overlap 409 with allowOverlap, status 409), Back-End/src/services/maintenance*.ts (TRANSITIONS,
+' nlex_maintenance_schedules).
+!include _style.iuml
+mainframe act Maintenance Scheduling
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Database|
+|Operator|
+start
+:Open Maintenance (all three roles);
+|SmartFlow Dashboard|
+:Show the schedule table (GET /api/maintenance/list);
+if (TCC Operator?) then ([no])
+  |Operator|
+  :View the schedules (read-only for the Data Analyst and Incident Operator);
+  stop
+else ([yes])
+endif
+|Operator|
+repeat :Enter or edit a schedule: title, km range, direction, lane closure, start and end;
+  |SmartFlow API|
+  :Check the fields (start not in the past) and look for overlapping schedules (POST /api/maintenance/schedule or PUT /:id);
+  |SmartFlow Dashboard|
+  backward :Show the error, or list the overlaps with "Schedule anyway" (resends with allowOverlap);
+repeat while (Saved?) is ([no]) not ([yes])
+|Database|
+:Store the schedule in nlex_maintenance_schedules and write the audit log;
+|Operator|
+:Start work, mark done, cancel (with a reason) or restore a schedule, or delete it;
+|SmartFlow API|
+:Apply only allowed status changes (PATCH /:id/status, DELETE /:id) and audit each one;
+|SmartFlow Dashboard|
+:Work in progress is drawn as a closure on the maps (Figure 3.2.1.1.2.3 (b)) and shown in the mobile app;
+stop
+@enduml

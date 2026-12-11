@@ -1,0 +1,82 @@
+tbl,plaza,direction,role,toll_system,first_day,last_day,days,trips
+origin,Angeles,NB/SB,Ticket,,2022-03-19,2024-02-22,36,33
+origin,Angeles,(null),Ticket,,2022-01-01,2026-05-24,1605,11798598
+origin,Balagtas,(null),Ticket,,2022-01-01,2026-05-24,1605,20149984
+origin,Balintawak,NB,Ticket,,2022-01-01,2026-05-24,1605,101409036
+origin,Bamban (SCTEX),(null),Ticket,,2024-07-06,2024-08-27,2,1
+origin,Bocaue Barrier,SB,Ticket,,2022-01-01,2026-05-24,1605,6034387
+origin,Bocaue Interchange,NB,Ticket,,2022-01-01,2026-05-24,1605,6787647
+origin,Bocaue Interchange,SB,Ticket,,2022-01-29,2024-12-12,11,7
+origin,CDV/PH Arena,NB,Ticket,,2022-01-01,2026-05-24,1605,10681353
+origin,CDV/PH Arena,SB,Ticket,,2022-01-01,2026-05-24,1605,4669569
+origin,Clark North / DMIA (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1605,1501362
+origin,Clark South (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1605,2603132
+origin,Concepcion (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1605,2385747
+origin,Dau,NB,Ticket,,2022-01-01,2026-05-24,1605,1500103
+origin,Dau,SB,Ticket,,2022-01-01,2026-05-24,1605,8160412
+origin,Dinalupihan (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1595,900653
+origin,Floridablanca (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1590,181880
+origin,Marilao,NB,Ticket,,2022-01-01,2026-05-24,1605,6270610
+origin,Marilao,SB,Ticket,,2022-01-01,2026-05-24,1605,7651741
+origin,Mexico,NB/SB,Ticket,,2022-01-02,2024-10-10,88,46
+origin,Mexico,(null),Ticket,,2022-01-01,2026-05-24,1605,7678100
+origin,Meycauayan,NB,Ticket,,2022-01-01,2026-05-24,1605,9863914
+origin,Meycauayan,SB,Ticket,,2022-01-01,2026-05-24,1605,10962333
+origin,New Clark City (SCTEX),(null),Ticket,,2022-01-02,2026-05-24,891,216148
+origin,NLEX Harbor Link,NB,Ticket,,2022-01-01,2026-05-24,1605,3312360
+origin,NLEX Harbor Link,(null),Ticket,,2022-01-01,2026-05-24,1605,61710362
+origin,NLEX Harbor Link,SB,Ticket,,2022-01-01,2026-05-24,1605,3507432
+origin,No Ticket,(null),Ticket,,2022-01-01,2026-05-24,1605,19254083
+origin,Paso de Blas Valenzuela,NB,Ticket,,2022-01-01,2026-05-24,1605,7782149
+origin,Paso de Blas Valenzuela,SB,Ticket,,2022-01-01,2026-05-24,1605,7733078
+origin,Porac (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1605,834711
+origin,Pulilan,NB,Ticket,,2022-01-01,2026-05-24,1604,4695071
+origin,Pulilan,SB,Ticket,,2022-01-01,2026-05-24,1605,8447284
+origin,San Fernando,NB,Ticket,,2022-01-01,2026-05-24,1605,8149117
+origin,San Fernando,SB,Ticket,,2022-01-01,2026-05-24,1605,22600603
+origin,San Miguel (TPLEX),(null),Ticket,,2022-01-01,2026-05-24,1605,3019654
+origin,San Simon,NB,Ticket,,2022-01-01,2026-05-24,1605,5899522
+origin,San Simon,SB,Ticket,,2022-01-01,2026-05-24,1605,6680326
+origin,SCTEX,NB,Ticket,,2022-01-02,2024-12-31,356,315
+origin,SCTEX,SB,Ticket,,2022-01-01,2026-05-24,1605,2543049
+origin,Sta. Ines,(null),Ticket,,2022-01-01,2026-05-24,1605,8913302
+origin,Sta. Rita Guiguinto,NB,Ticket,,2022-01-01,2026-05-24,1605,3731291
+origin,Sta. Rita Guiguinto,SB,Ticket,,2022-01-01,2026-05-24,1605,6070252
+origin,Tabang Guiguinto,NB,Ticket,,2022-02-28,2022-10-25,2,1
+origin,Tabang Guiguinto,(null),Ticket,,2022-01-01,2026-05-24,1605,16093977
+origin,Tambubong,NB,Ticket,,2022-01-01,2026-05-24,1605,2698723
+origin,Tambubong,SB,Ticket,,2022-01-01,2026-05-24,1605,2300475
+origin,Tarlac (TPLEX),(null),Ticket,,2022-01-01,2026-05-24,1605,16266473
+origin,Tipo (SCTEX),(null),Ticket,,2022-01-01,2026-05-24,1605,2487173
+paid,Angeles,NB/SB,Exit,CS,2022-01-01,2026-05-24,1605,16557818
+paid,Balagtas,(null),Exit,CS,2022-01-01,2026-05-24,1605,20710873
+paid,Balintawak,NB,Entry,OS,2022-01-01,2026-05-24,1602,100181743
+paid,Bocaue Barrier,SB,Entry,OS,2022-01-01,2026-05-24,1605,10232524
+paid,Bocaue Barrier,SB,Exit,CS,2022-01-01,2026-05-24,1605,94359482
+paid,Bocaue Interchange,NB,Exit,CS,2022-01-01,2026-05-24,1605,6445231
+paid,Bocaue Interchange,SB,Exit,CS,2022-01-01,2026-05-24,1605,12382291
+paid,CDV/PH Arena,NB,Exit,CS,2022-01-01,2026-05-24,1605,12010250
+paid,CDV/PH Arena,SB,Entry,OS,2024-11-03,2026-05-24,568,4890682
+paid,Dau,NB,Exit,OS,2022-01-01,2026-05-24,1605,8065260
+paid,Dau,SB,Exit,OS,2022-01-01,2026-05-24,1605,3992505
+paid,Marilao,NB,Entry,OS,2022-01-01,2026-05-24,1605,4665044
+paid,Marilao,SB,Entry,OS,2022-01-01,2026-05-24,1605,12039027
+paid,Mexico,NB/SB,Exit,CS,2022-01-01,2026-05-24,1605,10445827
+paid,Meycauayan,NB,Entry,OS,2022-01-01,2026-05-24,1602,8481394
+paid,Meycauayan,SB,Entry,OS,2022-01-01,2026-05-24,1605,17834425
+paid,NLEX Harbor Link,NB,Entry,OS,2022-01-01,2026-05-24,1605,4965321
+paid,NLEX Harbor Link,(null),Entry,OS,2022-01-01,2026-05-24,1602,66697994
+paid,NLEX Harbor Link,SB,Entry,OS,2022-01-01,2026-05-24,1605,5377815
+paid,Paso de Blas Valenzuela,NB,Entry,OS,2022-01-01,2026-05-24,1602,5682247
+paid,Paso de Blas Valenzuela,SB,Entry,OS,2022-01-01,2026-05-24,1605,12701147
+paid,Pulilan,NB,Exit,CS,2022-01-01,2026-05-24,1602,8528158
+paid,Pulilan,SB,Exit,CS,2022-01-01,2026-05-24,1602,6041643
+paid,San Fernando,NB,Exit,CS,2022-01-01,2026-05-24,1605,25466828
+paid,San Fernando,SB,Exit,CS,2022-01-01,2026-05-24,1605,11822383
+paid,San Simon,NB,Exit,CS,2022-01-01,2026-05-24,1605,7082578
+paid,San Simon,SB,Exit,CS,2022-01-01,2026-05-24,1605,6654938
+paid,Sta. Ines,(null),Exit,CS,2022-01-01,2026-05-24,1605,8219220
+paid,Sta. Rita Guiguinto,NB,Exit,CS,2022-01-01,2026-05-24,1605,7286033
+paid,Sta. Rita Guiguinto,SB,Exit,CS,2022-01-01,2026-05-24,1605,5914935
+paid,Tabang Guiguinto,NB,Exit,CS,2022-01-01,2026-05-24,1605,17143000
+paid,Tambubong,NB,Exit,,2022-01-01,2026-05-24,1605,4331135

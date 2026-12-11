@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>SmartFlow NLEX Speaking Script</title>
+<style>
+  @page { size: A4; margin: 18mm 17mm 18mm 17mm; }
+  :root{--ink:#1b1f24;--muted:#5b6470;--line:#d9dee5;--soft:#f4f6f9;--k:#0f766e;--kbg:#e6f4f2;--h:#4338ca;--hbg:#ebe9fb;--y:#b45309;--ybg:#fdf1e2}
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;background:#fff;color:var(--ink);font-family:"Segoe UI",Calibri,Arial,sans-serif;font-size:10.6pt;line-height:1.5}
+  h1{font-size:26pt;margin:0 0 6pt 0;line-height:1.15}
+  h2{font-size:17pt;margin:18pt 0 6pt 0;padding-bottom:5pt;border-bottom:2px solid var(--ink);page-break-after:avoid}
+  h3{font-size:12.5pt;margin:16pt 0 4pt 0;color:#111;page-break-after:avoid}
+  h4{font-size:10.8pt;margin:12pt 0 3pt 0;color:#1d4ed8;page-break-after:avoid}
+  p{margin:0 0 7pt 0;orphans:3;widows:3}
+  .page{page-break-before:always}
+  .cover{height:250mm;display:flex;flex-direction:column;justify-content:center}
+  .cover .eyebrow{letter-spacing:.18em;text-transform:uppercase;font-size:9.5pt;color:var(--muted);margin-bottom:14pt}
+  .cover .sub{font-size:13.5pt;color:var(--muted);margin-top:4pt}
+  .cover .meta{margin-top:36pt;border-top:1px solid var(--line);padding-top:12pt;color:var(--muted);font-size:10pt}
+  .badge{display:inline-block;font-size:8.6pt;font-weight:700;letter-spacing:.04em;padding:1.5pt 7pt;border-radius:10pt;vertical-align:middle;margin-left:6pt}
+  .K{background:var(--kbg);color:var(--k)} .H{background:var(--hbg);color:var(--h)} .Y{background:var(--ybg);color:var(--y)}
+  .cue{font-style:italic;color:#6b7280;font-size:9.4pt;margin:0 0 4pt 0}
+  .cue::before{content:"▶ "}
+  .note{background:#fff7ed;border-left:3px solid #ea580c;padding:5pt 9pt;margin:6pt 0 8pt 0;font-size:9.6pt}
+  .small{font-size:9.3pt;color:var(--muted)}
+  table{border-collapse:collapse;width:100%;margin:6pt 0 10pt 0;font-size:9.6pt}
+  th,td{border:1px solid var(--line);padding:4pt 6pt;vertical-align:top;text-align:left}
+  th{background:var(--soft)}
+  tr{page-break-inside:avoid}
+  code{font-family:Consolas,"Courier New",monospace;font-size:9.2pt;background:var(--soft);padding:0 3px;border-radius:3px}
+</style>
+</head>
+<body>
+
+<section class="cover">
+  <div class="eyebrow">Capstone defense · speaking script</div>
+  <h1>SmartFlow NLEX</h1>
+  <div class="sub">What we say, tab by tab and graph by graph</div>
+  <div class="meta">
+    <p><strong>Presenters:</strong> Kiarra <span class="badge K">KIARRA</span> Hans <span class="badge H">HANS</span> Ysa <span class="badge Y">YSA</span></p>
+    <p><strong>How to read this:</strong> every heading in blue is a graph, card or control exactly as it is titled on screen. Under it is what the presenter says while pointing at it. Grey italic lines starting with ▶ are stage directions (what to click). Numbers were read from the running system on 3 November 2026; read the live value from the screen when you speak.</p>
+    <p><strong>Order:</strong> Opening and how it is built (Kiarra) · Sign-in and Overview (Ysa) · Traffic (Hans) · Incidents (Ysa) · Emissions (Kiarra) · Live Map (Hans) · Maintenance (Ysa) · Mobile App (Hans) · Scenario Sandbox (Hans) · Data Management, Audit Log, Settings (Kiarra) · Closing (Kiarra).</p>
+  </div>
+</section>
+
+<section class="page">
+<h2>Opening <span class="badge K">KIARRA</span></h2>
+<p class="cue">Stand at the sign-in page. No clicking yet.</p>
+<p>Good morning. We are Kiarra, Hans and Ysa, and this is SmartFlow NLEX, a decision-intelligence dashboard for the North Luzon Expressway from Balintawak at kilometre 12 to Sta. Ines at kilometre 87.</p>
+<p>Operators on this corridor already have a lot of live information. The problem is that live information only tells you what is already happening. By the time a queue is on the camera, the decision that would have prevented it is late. So we built one view that answers three questions on every screen: what is the corridor doing, what is it about to do, and what should we do about it. You will see those as the three modes on every analytics tab: Descriptive, Predictive and Prescriptive.</p>
+<p>The data is real and it is large. NLEX Corporation gave us their road crash table, their stalled vehicle table and the northbound and southbound traffic reports: about two million toll records, twenty-two thousand crashes and a hundred and fifty-seven thousand stalled vehicles from January 2022 to June 2026. We joined that with 1.15 million hourly weather observations, the Philippine Arena event calendar, and the Waze Partner Hub feed through Metro Pacific Tollways, which gives us four years of jam history and a live feed.</p>
+<p>One fact to keep in mind for the whole demo: the client's record ends on 30 June 2026. So "twelve months" on screen means July 2025 to June 2026, and every forecast starts on 1 July 2026. The live Waze layer is the exception; that one is today.</p>
+
+<h2>How the system is built <span class="badge K">KIARRA</span></h2>
+<p class="cue">Architecture slide if you have one; otherwise just speak.</p>
+<p>There are four layers. The dashboard is Next.js and React in TypeScript, built as a static bundle, so it runs as the website you see here and also as a Windows desktop app through Electron; we built that installer. The API server is Express in TypeScript on port 4000, with one route group per area of the dashboard. Every request goes through the same chain: CORS locked to the dashboard, compression, a rate limiter, a response cache, the route, and one error handler so every error has the same shape. Inputs are validated with zod schemas before they touch the database.</p>
+<p>The warehouse is PostgreSQL with PostGIS on AWS RDS, laid out as a medallion: bronze holds raw data exactly as it arrived, silver holds cleaned facts, gold holds aggregates and model outputs that the API reads. One database serves the dashboard, the three of us and the mobile app, so a card here and a screen on a driver's phone are computed from the same rows by the same rule.</p>
+<p>Data comes in through an ETL pipeline with four validation gates and an undo journal, which I will show on the Data Management tab. Models are retrained automatically: the congestion classifier every hour from live Waze, everything else every Sunday night, and a new model goes live only if it still beats the one in service and still beats the naive "same as last week" forecast. That is why every forecast you will see today names its model, its tested accuracy and how many rivals it beat. A forecast has to earn trust before it asks for action.</p>
+<p>Ysa will start with sign-in and the Overview.</p>
+
+<h2>Sign-in page <span class="badge Y">YSA</span></h2>
+<h4>Left panel: the four stories</h4>
+<p>These four cards are our product principles. Forecast, not just live. Honest validation: every model shows how it was tested. One corridor, one view: the same rule for the same data everywhere. And connected to drivers through the mobile app.</p>
+<h4>"Sign In to Dashboard" card</h4>
+<p class="cue">Enter the Data Analyst email and password, click "Sign In".</p>
+<p>Access is restricted to NLEX operators. Identity is handled by Supabase, so we never store or hash passwords ourselves.</p>
+<h4>"Enter Your Code"</h4>
+<p class="cue">Type the six digits from the authenticator app; it submits itself.</p>
+<p>A password alone opens nothing. The second step is a six-digit time-based code from an authenticator app, and the token records which step the session reached. The important part is that the API server itself refuses any token that stopped after the password. So even someone who steals a password and skips our sign-in page gets a token the server will not accept.</p>
+<h4>Sidebar and roles</h4>
+<p class="cue">Point at the sidebar groups and the footer showing your name and "Data Analyst".</p>
+<p>There are three roles, read from the account on every request. A Data Analyst sees everything. A TCC Operator loses Emissions, Data Management and the Audit Log. An Incident Operator also loses the Scenario Sandbox. The menu and the page guard read the same list, and the server enforces the same rule again on every write. If an account has no role, it gets the least privileged one, not the most. Sessions end after fifteen minutes of inactivity with a one-minute warning, and every sign-in, sign-out and page view goes to the audit log.</p>
+
+<h2>Overview tab <span class="badge Y">YSA</span></h2>
+<p>The Overview answers one question: what is the corridor doing right now, and where is it slow? Everything on this page comes from one live call to the backend, which reads Waze jam reports from the last sixty minutes out of the warehouse. One feed drives every number, so nothing on this page can contradict anything else on it.</p>
+<h4>Hero and Navie</h4>
+<p class="cue">Point at the span line and the mascot's speech bubble.</p>
+<p>The span line is the corridor we cover, Km 12 to Km 87, both carriageways. Navie is our mascot; its bubble reads the live headline, for example how many exit-directions are congested right now.</p>
+<h4>Freshness card: "Live · Waze jam reports · N min old · 60-minute window"</h4>
+<p>This tells you how old the newest report is. If the feed goes quiet for more than thirty minutes it says "Feed stale", and if the backend is unreachable it says so. We never fill a gap with a plausible-looking default.</p>
+<h4>Headline card and "Slowest reading on the corridor"</h4>
+<p>The headline is counted in exit-directions, not exits, because southbound into Manila and northbound out are different problems. An exit-direction is congested when Waze reports jam level 3 or more, or a speed under 10 km/h; any other reported jam is slow; and an exit with no report is flowing freely, because Waze only reports jams. The slowest reading is the single lowest speed on the corridor right now.</p>
+<h4>"Right now" tiles and "Slow and congested now"</h4>
+<p>The three tiles count congested, slow and clear exit-directions. The list shows the three worst, with queue length, delay and speed. The queue length is the longest single Waze report at that exit, never a sum, because several drivers report the same jam and adding them would invent road that is not queued.</p>
+<h4>"Live Corridor Status"</h4>
+<p class="cue">Hover an exit, then hover a coloured band, then click a band and come back.</p>
+<p>This is the whole corridor on one strip: southbound on top, northbound below, exits named underneath, not to scale. Hover an exit and you get both directions, the speed, the Waze jam level out of 5 and how many active jams. Hover a coloured stretch and you get metres queued and minutes lost. Click it and you land on the Live Map zoomed to that exit, which Hans will show. The cars moving along the strip are an animation; the real data is the colour, the queue and the speed.</p>
+</section>
+
+<section class="page">
+<h2>Traffic tab <span class="badge H">HANS</span></h2>
+<p>Traffic is about how much moves through the toll plazas, where and when it peaks, what the next days bring, and how to staff for it. The three modes under the title are the same on every analytics tab: Descriptive is what happened, Predictive is what is next, Prescriptive is what to do. The Range buttons end on the last day of data, so "12 mo" is July 2025 to June 2026.</p>
+
+<h3>Descriptive</h3>
+<h4>KPI tiles: "Total Volume", "Avg Daily Volume", "Peak Hour (Weekdays)", "Busiest Plaza", "Congestion Index"</h4>
+<p>In those twelve months the corridor carried about 131.6 million vehicle entries, half a percent more than the year before. The comparison uses average daily volume, so ranges of different length compare fairly. The weekday peak hour is 6 PM. The busiest plaza carries about a fifth of all entries. The congestion index is 2.74 out of 5; it is the average Waze jam level when jams happen, so it measures how bad jams are, not how often. These tiles read the toll volume view in the warehouse, which is the client's hourly entries by plaza, direction and vehicle class.</p>
+<h4>"Volume Trend"</h4>
+<p class="cue">Turn on "Split NB / SB", set Granularity to Weekly, click a point.</p>
+<p>This is entry volume over the range. Split it and you see northbound and southbound separately. Daily view adds a seven-day average line; weekly and monthly are offered only when the range is long enough, and hourly only for ranges up to two weeks, because the server ships hourly rows only then. Click any point and you get that period's numbers in a modal. The weekly cycle is the strongest pattern in the data: Friday is the busiest day, Sunday the quietest by about a fifth.</p>
+<h4>"Volume by Plaza"</h4>
+<p>Demand is concentrated at the southern end. The top three plazas, Bocaue Barrier, Balintawak and Harbor Link, carry about half of all entries. That tells you where a staffing or lane intervention earns the most. The SCTEX bar is entries at the Mabiga plaza, which the tooltip explains.</p>
+<h4>"Holiday Impact vs Normal Days" / "Arena Event Impact"</h4>
+<p class="cue">Show Holidays first, then toggle to Events.</p>
+<p>Each holiday is compared with a local baseline, the 45 days either side, so seasonality is not mistaken for a holiday effect. The result surprised us: twenty of twenty-one holidays carry less traffic than normal, Good Friday about half. NLEX is a commuter and freight corridor, and a non-working day removes exactly the trips that dominate it. So holiday demand is predictably suppressed, and the surges that need forecasting are events. Even then, of 118 Arena events, 80 raised volume and 38 lowered it, so an event is not automatically a surge.</p>
+<h4>"Average Volume by Hour and Day"</h4>
+<p class="cue">Scrub the Quieter/Busier key.</p>
+<p>This heatmap is the week's shape: weekday demand peaks at 6 PM with a second rise at 7 AM, so peak resourcing has two targets, not one. The busiest cell is read out in the headline above it.</p>
+<h4>"Average Speed in Jams by Hour"</h4>
+<p>This uses the speed inside Waze jams, by hour. Mean jam speed sits between about 7 and 11 km/h; the slowest hour is read out above the chart. Note the Waze jam history runs to 19 April 2026, and the congestion tile tells you when a range runs past that.</p>
+
+<h3>Predictive</h3>
+<h4>"Traffic Volume Walk-Forward Forecast"</h4>
+<p class="cue">Point at the Past, Present and Future bands. Click "LSTM", then back to "Prophet". Open "Validation evidence · View", then close it. Click a day to show the hourly breakdown, then "Back to daily".</p>
+<p>Every forecast on this dashboard is drawn in three bands. Past is what the model trained on. Present is a held-out window the model never saw, scored against the real counts, so you see the accuracy before you trust the future band. Future is the forecast.</p>
+<p>Eight configurations competed for daily volume. The champion is Prophet with a weighted error of about 6.5 percent on the held-out days, and at one to seven days ahead about 5 percent against 6.8 for the naive baseline. We judge every model against "repeat last week" using MASE; below 1 means it beats that baseline, and a model that cannot beat it is rejected. The neural LSTM finished seventh of eight and is rejected, which is worth saying, because the proposal expected the neural model to win. We keep the rejected models selectable so you can see the selection was competitive. Weather as a regressor helps by a few hundredths of a point, so we do not claim weather drives volume. The evidence modal shows the full table, and clicking a day opens its hourly breakdown with observed counts and the 48-hour model.</p>
+<p>Behind this card the backend runs fifteen queries in parallel against the gold forecast tables, the model metrics table and the horizon-accuracy study, and caches the result for ten minutes.</p>
+<h4>"Predictive Congestion State Map"</h4>
+<p class="cue">Set "Next 24 h", add an exit with "Add exit…", point at the freshness line and "What to act on".</p>
+<p>This is a different model: a classifier that predicts, for every exit and every hour up to seven days ahead, whether traffic will be moving, heavy or severe. It is trained on the Waze jam grid with the hour, weekday, lagged states, rolling means and the neighbouring exits' state, and it retrains every hour by a scheduled job. The line under the title says when it was made and that it renews hourly, and the pill warns when a refresh is overdue. It beats a seasonal profile baseline by a few percentage points, a real gain and not a large one, and the evidence modal shows whether past served predictions matched what actually happened, because every served forecast is logged and scored against Waze afterwards. The list on the right turns the grid into episodes an operator can act on.</p>
+<h4>"Event Surge Impact by Exit"</h4>
+<p class="cue">Pick an upcoming Arena date in "Showing".</p>
+<p>This attributes extra vehicles per toll exit to a scheduled Arena event, from each exit's measured uplift on past event days against its local baseline. The champion has a weighted error of about 9.4 percent held out. In the largest case we have, a BLACKPINK concert, volume at the CDV / PH Arena toll point doubled against its baseline. The model's job is to tell surge events from non-surge events, and the stats line tells you how many exits see a material rise and how much the top two carry.</p>
+<p class="cue">If the AI is up: press "Generate report" on the volume card and read the first line.</p>
+<p>The narrative is written by a language model, but it is only allowed to phrase the numbers already on the card; the comparison labels are computed in our code, and if the model fails the server writes the summary from the figures instead.</p>
+
+<h3>Prescriptive</h3>
+<h4>"Booth Staffing Plan"</h4>
+<p class="cue">Drag "One booth serves" from 350 to 250. Toggle "Week ahead | Hour by hour".</p>
+<p>This takes the champion volume forecast, splits it to each plaza and hour by their measured shares, and allocates booths. The allocation is a linear program solved exactly, capped at the number of booths each plaza physically has, which we took from OpenStreetMap. The slider is how many vehicles an hour one booth serves. When demand exceeds the booths that exist, the plan does not invent booths; it raises an alert to divert traffic or post an advisory at that plaza.</p>
+<h4>"Congestion Response Advisory"</h4>
+<p>This is a fuzzy controller over two inputs, how likely and how soon a severe hour is for each segment, sorting segments into Act, Prepare and Monitor over the next twelve hours. The banner names the three most urgent for a counter-flow advisory. Rainfall is deliberately not a trigger here: our weather-incident model moves the probability of a high-incident day by only three tenths of a point across the whole rainfall range, so an advisory based on rain would be a false promise.</p>
+<h4>"Event Intervention Ranking"</h4>
+<p>This ranks the exits where an event intervention pays most, using TOPSIS with weights of 0.40 on extra vehicles, 0.25 on uplift, 0.20 on evidence and 0.15 on interval width. So a big but uncertain estimate ranks below a smaller, firm one, and the Estimate column tells you which is which.</p>
+</section>
+<section class="page">
+<h2>Incidents tab <span class="badge Y">YSA</span></h2>
+<p>The Incidents tab is built for the incident operator. Descriptive tells you where, when and why incidents happen and how fast we respond and clear them. Predictive tells you how many to expect, where, and how long a breakdown response will take. Prescriptive tells you where to stage units, which hours to be on alert, and how many units to dispatch. Two sources feed it: the client's road-crash log and the client's stalled-vehicle operations log, cleaned into the silver layer of the warehouse, joined to hourly weather. We keep crashes and breakdowns separate everywhere, because they behave very differently.</p>
+
+<h3>Descriptive</h3>
+<p class="cue">Range "12 mo", Weather "All", Incident type "All types".</p>
+<h4>"Total Incidents"</h4>
+<p>In the twelve months to June 2026 the corridor logged about 45,400 incidents, twelve percent more than the year before: roughly 5,000 crashes and 40,400 stalled vehicles. That ratio, eight breakdowns for every crash, is the most important structural fact on this page. The incident burden on NLEX is mechanical, not collision-driven, and that changes what you do about it: towing capacity and pre-positioning matter more than enforcement.</p>
+<h4>"Injuries"</h4>
+<p>805 people injured and 12 fatalities in the range. Only the crash log records injuries, so this tile is crashes only.</p>
+<h4>"Avg Response Time"</h4>
+<p>Mean time to first responder is about 27 minutes, median 19, and the ninetieth percentile is 54. This is breakdowns only, because the crash log has no per-dispatch record; rather than invent a number for crashes we exclude them, and the hint says so. The backend reads each breakdown's dispatch records and takes the response time of the earliest unit sent.</p>
+<h4>"Avg Time to Clear"</h4>
+<p>Time to clear is about 57 minutes overall: 22 for crashes, 72 for breakdowns. And here is a number we show rather than hide: only 36.7 percent of incidents carry a usable clearance duration, mostly because the breakdown log records it for about a quarter of events. The headline describes those events, and the tile tells you the coverage.</p>
+<h4>"Top Hotspot"</h4>
+<p>The densest five-kilometre bin is Km 15 to 19, near Paso de Blas Valenzuela, with about six thousand incidents in the year. Hotspots are binned on the official kilometre posts, where Balintawak is Km 12, and named by the nearest exit so an operator can act on them.</p>
+<h4>"Crash Rate in Rain"</h4>
+<p class="cue">Hover the (i).</p>
+<p>This tile is deliberately strict. The plain comparison says wet hours have about 19 percent more crashes per hour than dry hours. But rain here falls mostly in the afternoon, which is also when traffic peaks, so part of that is just exposure. This tile compares each wet hour only with dry hours of the same hour of day, and gives a 95 percent confidence interval. Once you hold the hour fixed, most of the rain effect disappears. That is the honest number, and it is why our weather-conditioned work targets crashes specifically instead of claiming that rain drives incidents.</p>
+
+<h4>"Incident Trend"</h4>
+<p class="cue">Granularity "Monthly". Click the busiest month.</p>
+<p>The trend is two panels on purpose, crashes above and breakdowns below, each with its own axis; on one axis the crash line would be flat. Incomplete first and last months are dropped rather than shown short. The headline reads out the busiest month, March 2026 with about 4,170. Click a month and you get its totals, its difference from the range average and its rank, so you can say "this was the third-worst month" instead of guessing from the shape. The context line under the title is where the actual data dates show: July 2025 to June 2026.</p>
+<h4>"Hotspots by Km Segment"</h4>
+<p class="cue">Click the top bar. Then "View all", then close.</p>
+<p>The top ten five-kilometre segments, each labelled with its km range and nearest exit. The southern end dominates: Km 15 to 19, Km 25 to 29 and Km 12 to 14 are the top three. Click a bar and you get crashes, breakdowns, injuries and fatalities for that segment and its share of all located incidents. "View all" ranks every segment. Records south of Km 12 are grouped separately, and the kilometre post is parsed from the location field of the operations log.</p>
+<h4>"Top Accident Causes" / "Top Accident Types"</h4>
+<p class="cue">Stay on "Accident causes", then switch to "Types". Do not hover the "Breakdown causes" bars.</p>
+<p>Causes are split by event type because they are different problems. Among crashes the leading recorded cause is miscalculation, about 2,300, then insufficient braking distance, about 1,570, which carries the most injuries. Switch to types and the leading collision is rear-end, about 1,690, with 228 injuries and 5 fatalities. Among breakdowns, which I will read rather than switch to, flat tyres alone account for about 12,600 events, engine faults about 7,000, blown tyres about 4,500. Tyre and mechanical failure dominating the breakdown population is operationally useful: those are events you shorten with pre-positioned tow units, not with enforcement. The free-text cause fields in the client's log were normalised in the ETL so these categories are consistent.</p>
+<h4>"Dry vs Wet: Incidents per Day"</h4>
+<p class="cue">Set "Day" to Weekdays and "Hour" to "5 PM – 6 PM". Click the Accidents bar.</p>
+<p>This card normalises for exposure: incidents divided by the hours of that weather, times 24, so the rare wet hours are compared fairly with the many dry ones. Wet means expressway-average rainfall above 0.3 millimetres in that hour, from the hourly weather table. Narrow it to one slot and the caption warns you if there are fewer than 24 wet hours, because then the wet rate moves a lot with each incident. The modal also shows the mean Waze jam speed in wet and dry hours, which is slightly higher in wet hours on this corridor, so any speed reduction attributed to rain is a modelled coefficient, not an observation.</p>
+<h4>"Incidents by Hour and Day"</h4>
+<p class="cue">Hover a cell, click to pin it, then "Show whole grid".</p>
+<p>Seven days by twenty-four hours. Each cell is the average number of incidents on that weekday at that hour, so a weekday that appears 53 times in the range does not look busier than one that appears 52 times. The headline reads out the busiest hour of the week. Hover a cell and the panel beneath gives that cell's crash-versus-breakdown split, its top cause and how it compares with that day's own average hour.</p>
+<h4>"Response Time Breakdown"</h4>
+<p class="cue">Measure "Median response", Group by "By Service", hover "AAP" and "EMS". Then "By Cause".</p>
+<p>This reads the dispatch records inside the breakdown log: the ten most-dispatched services or causes, ranked by median or average response, or by time on scene. The service names are as logged; EMS is Emergency Medical Services, and acronyms like AAP are shown as logged because the data dictionary does not expand them. By cause, engine breakdowns get a median response of about 19 minutes across about five thousand dispatches. It follows Range only; weather and incident type do not apply, because the dispatch log carries neither, and the caption says so instead of silently ignoring the filters.</p>
+
+<h3>Predictive</h3>
+<p class="cue">Click "Predictive". If it says "Predictive analytics unavailable", press "Try again" once; it is the database pool warming up.</p>
+<h4>"Incident Walk-Forward Forecast"</h4>
+<p class="cue">Point at the answer line, the model chips, and the Past, Present, Future bands and the "FORECAST" line. Click "LSTM" on and off. Turn "Volume" on. Open "Validation evidence · View", then close.</p>
+<p>Seven candidate models compete to forecast the corridor's daily incident count: two generalised linear models, Poisson and negative binomial; two tree ensembles, XGBoost and random forest; two recurrent networks, LSTM and GRU; and a seasonal ARIMA. Their inputs are the calendar, lagged counts, rolling means, the same day last year, rainfall, and traffic volume relative to its seven-day norm. The champion is the Negative Binomial GLM, chosen because incident counts are overdispersed: the variance is larger than the mean, and a Poisson model understates that.</p>
+<p>The champion rule is strict. A model is eligible only if its MASE is at or below 1, meaning it beats the naive forecast "same day last week"; among eligible models the highest held-out R² wins. On 294 held-out days the champion's mean error is about thirteen incidents on a typical day of about a hundred and twenty, a weighted error of about ten and a half percent, and a MASE of about 0.85, so it beats last-week by about fifteen percent. The strongest predictor is volume relative to its weekly norm. Exposure, not rain, drives the daily count, which matches what the descriptive rain tile showed.</p>
+<p>We also tell you what is wrong with it. Training R² is about 0.48 and test R² about 0.33, and the pipeline flags that gap as overfitting. It is still the best candidate and it still beats its baseline, but the diagnosis sits in the evidence table next to the result. The forecast extends 90 days from the end of the record, which is why it starts on 1 July 2026, and the "FORECAST" line marks the last scored day, not today. The volume toggle overlays the traffic the model is reading, including the forecast volume it uses as an input in the future band. The rainfall bars use the PAGASA light, moderate and heavy classes.</p>
+<p class="cue">In Daily view, click a day in the Present band.</p>
+<h4>"Hourly Breakdown" page</h4>
+<p class="cue">Point at "Model curves: Derived" and "Weather: Observed". Toggle "Rain &amp; Temp". Click "Back to daily".</p>
+<p>Clicking a day opens its hourly breakdown: the observed incidents per hour, the recorded rain and temperature, and each model's daily total spread over that weekday's typical shape from the last 90 days. The page is explicit that the model curves are derived: the models forecast one daily total, not hours, and we label it so rather than let it look like an hourly forecast. If a date has no log, the bars are absent and the page says that absent means no data, not zero incidents.</p>
+<h4>"Predicted Incident Hotspots"</h4>
+<p class="cue">Set "Horizon" to "Today". Click the top exit in "Top predicted hotspots". Then set "28d".</p>
+<p>This card forecasts per exit rather than for the whole corridor, with two models. A Spatial LSTM is trained on each exit's own history plus its neighbours', held out in time, and forecasts the next 24 hours per exit; day one is a real forecast, and days two onward are a recursive rollout, which the horizon tooltip tells you to treat as a shape rather than a commitment. Alongside it a Geographically Weighted Regression explains why an exit is risky, from corridor position, access-point count and typical volume. On the held-out window the Spatial LSTM's mean error is about 2.2 incidents per exit per day against 2.3 for each exit's own average, a modest real gain, and the card says so. Both carriageways of an exit share one colour because the model forecasts per exit; a hatched side means there is no ramp in that direction. The top exit is Paso de Blas Valenzuela, and its drill-down shows how many incidents it has logged since records began and which structural factors are locally significant. The colours barely change across horizons because the bands are quartiles across exits and the model forecasts each exit almost flat day to day; the card says this in its own sentence.</p>
+<h4>"Expected Breakdown Response Time"</h4>
+<p class="cue">Set "Day" Friday, "Time" "3 PM – 6 PM". Switch "By Cause | By Service".</p>
+<p>If a breakdown is reported on a Friday afternoon, how long until a unit arrives? Two models were trained on the dispatch records, a Cox proportional-hazards survival model and XGBoost, and the one with the lower held-out error is served; today that is Cox PH, with a mean error of about 17 minutes on about ten thousand held-out dispatches from September 2025 to June 2026. Every bar shows the model's expected median next to the measured median on the same dispatches, so you can see where it is wrong.</p>
+
+<h3>Prescriptive</h3>
+<h4>"Resource Staging &amp; Patrol Repositioning"</h4>
+<p class="cue">Read the action card. Drag "Fleet size" to 2 and "Coverage radius" to 4 km, then back to 4 and 8. Switch to "By Km".</p>
+<p>Where should patrol and tow units wait? This is a Maximal Covering Location Problem: given a fleet size and a coverage radius along the corridor, choose the exits to staff so the largest share of predicted incidents sits within reach. We solve it exactly as a zero-one integer program in the browser with a branch-and-cut solver. The demand it covers is the 90-day forecast total apportioned to exits by their historical share, and the card says so under "Confidence". Fleet size and radius are operator inputs, because nothing in the warehouse records NLEX's actual patrol fleet. With four units and eight kilometres it staffs four exits and reaches almost all of the forecast; shrink the fleet and it tells you it cannot.</p>
+<h4>"Patrol Alert Schedule"</h4>
+<p class="cue">Hover a mini bar in the "Shape" column.</p>
+<p>For each weekday, the alert window is the run of hours whose average incident count sits above that day's own 24-hour mean. It is data-sized, not a rush-hour assumption. The confidence line tells you how many of that weekday the range contains and the Poisson uncertainty of the window's average, so you know how firm it is.</p>
+<h4>"Clearance Response Protocol"</h4>
+<p class="cue">Read the action card and the KPI row. Point at the survival curve. Open "Details". Switch to "Breakdown", raise "Max units" to 6.</p>
+<p>How many units to send, and when to escalate? This is a two-stage stochastic programme. First we fit a Kaplan-Meier survival curve to the clearance durations of the chosen incident class, treating very long durations as censored rather than dropping them. We cut the curve at its own median, eightieth and ninety-fifth percentiles into four scenarios, fast, typical, slow and extreme, each with its probability. Then a mixed-integer programme decides how many units to send at dispatch and, if the incident is still open at the decision minute, how many to add in each scenario, trading unit cost against the queue-delay cost of a blocked lane.</p>
+<p>For injury accidents over the past year that is 432 events. The median clearance is 43 minutes, so the decision point is minute 43; the recommendation is four units with no escalation; and the projected mean clearance is about 33 minutes against a 70-minute baseline, which scores amber against the 30 and 45 minute accident targets. Two numbers say why planning for uncertainty is worth it: EVPI is what it would be worth to know the scenario in advance, and VSS is what you would lose by planning for one average incident. The inputs we could not source from the data are shown as inputs: the unit cost, the delay cost, the unit effect and the response delay are sliders with sensitivity tables, and the KPI carries an indicative flag when the illustrative defaults are in use.</p>
+<p>That is the Incidents tab. Kiarra will take Emissions.</p>
+</section>
+<section class="page">
+<h2>Emissions tab <span class="badge K">KIARRA</span></h2>
+<p>Emissions is Data Analyst only, on the menu and on the server. The first word on the first tile is the most important one on this tab: modelled. NLEX has no roadside CO₂ meter. For every toll trip we know the entry and exit plaza, so we know the kilometres driven and the vehicle class, and we multiply by the class emission factor from the EMEP/EEA Emission Inventory Guidebook 2023. The backend keeps that as an hourly emissions fact table in the gold layer.</p>
+
+<h3>Descriptive</h3>
+<h4>"Total CO₂ (Modeled)"</h4>
+<p>The corridor's modelled CO₂ for the range, with a low and high bound, because open-section trips have no recorded exit and because a class mixes vehicle types. It is CO₂ only, not CO₂-equivalent, and there is no speed term.</p>
+<h4>"Avg Daily CO₂"</h4>
+<p>The daily average with a seven-day rolling sparkline.</p>
+<h4>"Heavy-Vehicle Impact"</h4>
+<p>This is the finding that matters. Light vehicles are about three quarters of the traffic but well under half of the carbon; heavy vehicles are under a tenth of the traffic and a large share of the carbon, because a Class 3 truck emits several times what a car does per kilometre. The tile states both shares. That is why heavy-vehicle policy appears in the prescriptive tier at all.</p>
+<h4>"Peak Emission Hour"</h4>
+<p>The hour of day with the highest emission rate, which follows the evening volume peak.</p>
+<h4>"Delay-Induced CO₂"</h4>
+<p>This is the carbon from idling in queues behind lane-blocking incidents, computed from each blockage's duration and the arriving traffic. It is a small share of the total, under one percent, but it is concentrated: a few dozen long clearances produce most of it. Clearance speed, not incident count, is the carbon lever, which links this tab back to Ysa's clearance protocol.</p>
+<h4>"Estimated Air Quality"</h4>
+<p>OpenWeatherMap's air-quality index and PM2.5 for the corridor cells. It is a model, not a roadside instrument, and the tile says "estimated".</p>
+<h4>"CO₂ Emissions Trend by Vehicle Class"</h4>
+<p class="cue">Granularity Monthly.</p>
+<p>Emissions over time, stacked by class, with the headline reading the latest period against the range average. Total volume rose about one percent year on year while modelled CO₂ fell about one percent, which is fleet-mix movement, not reduced activity.</p>
+<h4>"When Emissions Happen"</h4>
+<p>By hour or by day of week. It follows the volume shape, which is why peak-hour levers are considered later.</p>
+<h4>"Fleet Mix vs Pollution Load"</h4>
+<p>Each class's share of vehicles against its share of CO₂, NOx and PM2.5. Class 3's pollution bars tower over its volume bar.</p>
+<h4>"Heavy-Vehicle Share of CO₂"</h4>
+<p>The same heavy share over time; the dashed line is the tile's figure.</p>
+<h4>"Estimated Air Quality by Month"</h4>
+<p>The share of readings in each AQI band per month. The tooltip notes a source change between March and April 2025, so do not read a step there as a real change.</p>
+<h4>"CO₂ by Hour and Weekday"</h4>
+<p>The week's emission shape as a heat grid, in tonnes per hour.</p>
+
+<h3>Predictive</h3>
+<h4>"Corridor CO₂ Walk-Forward Forecast"</h4>
+<p class="cue">Point at "Ahead" reading "validated at 7d" and the trust pills.</p>
+<p>A gradient boosting model trained on daily vehicle-kilometres by class, in the same three bands as the other forecasts. Four candidates competed: gradient boosting, a polynomial, an LSTM and a derived model that multiplies the volume forecast by CO₂ per vehicle. The card offers only the horizon it validated, seven days, which is shorter than the fourteen days for volume, and it says the two are not directly comparable. Weather at forecast time is climatology.</p>
+<h4>"Forecasted Fleet Composition"</h4>
+<p>Observed class shares solid, projected shares paler. The champion is a Dirichlet regression, because shares must sum to one. Two other models scored a lower plain error but lost on Aitchison distance, which is the correct metric for compositional data, and the pipeline followed the correct metric. A banner appears if the projected heavy share rises more than one and a half standard deviations above the training mean.</p>
+
+<h3>Prescriptive</h3>
+<h4>"Recommendation"</h4>
+<p>Three strategies ranked on one scale, percent of corridor CO₂. "Clear blockages as fast as your best ten percent" leads, because it is evidence-bounded: it uses blockage durations NLEX has actually achieved. "Response capacity at the busiest hours" is bounded the same way and must not be added to the first. The heavy-vehicle shift is listed as "not this": it is a what-if the operator sets, up to 4.2 percentage points, because the record never shows NLEX reducing truck traffic.</p>
+<h4>"Projected % Emission Reduction by Strategy"</h4>
+<p>Solid bars are evidence-bounded, the hollow dashed bar is what-if only. The ranges come from a 400-run bootstrap. The magnitudes are modest and we report them as modest; the value is in ranking interventions against a common measure and bounding what each can achieve.</p>
+<h4>"More analysis": Ranking (TOPSIS), CO₂ per class-km, Truck window, Tolling</h4>
+<p>TOPSIS ranks the strategies on expected saving, worst case, evidence and spread. The truck window advisory shows when heavy vehicles concentrate, and the tolling tab lists candidate exits; no saving is claimed for either of those two.</p>
+<p>What we do not claim is a realised reduction. Nothing has been deployed on the corridor. What this tab evidences is a decision-support capability that locates where congestion carbon concentrates and bounds what each intervention would recover.</p>
+</section>
+
+<section class="page">
+<h2>Live Map <span class="badge H">HANS</span></h2>
+<p>The Live Map puts what is happening beside what the model says will happen, on the same corridor geometry, with the same colours and the same legend words, so the two can be compared directly.</p>
+<h4>"Jump to exit…" and "3D"</h4>
+<p class="cue">Pick Bocaue Interchange; toggle 3D on and off.</p>
+<p>Both maps fly to the chosen exit together. The exit list comes from the warehouse's exit table with its kilometre posts.</p>
+<h4>"Waze Real-Time Traffic" (left panel)</h4>
+<p class="cue">Hover a jam, click a report pin, point at the status band and footer tiles.</p>
+<p>This is Waze, polled every fifteen seconds from the backend, which reads the last sixty minutes of jams and alerts from the warehouse. Jam queues are drawn over their real length in amber and red. Report pins cover five types: accidents, hazards, construction, road closed and police. We count only reports that are really on the corridor and not disputed, and reports nobody has confirmed yet are drawn faintly, not hidden. Click a pin and you get the report's reliability and confidence scores, nearest exit, direction and source. The band shows the feed's real age and says "Stale" when it is old. "Avg Speed" in the footer is the speed inside current jams, not corridor speed, and it shows a dash when there are no jams.</p>
+<h4>"Forecasted Traffic" (right panel)</h4>
+<p class="cue">Hover a predicted queue. Read the "Forecast model" line.</p>
+<p>This is the congestion classifier from the Traffic tab, drawn as queues. A segment is shown jammed when the probability of medium or high congestion is at least one half, and the queue is drawn at the typical length for that exit and hour from four years of Waze history, on the carriageway that usually jams. So a predicted jam looks like a real one, not like a segment painted red. The hover card gives the chance of a jam, the typical and 75th-percentile queue length, and the basis. The band always names the model, its accuracy, its training date and how many rival models it beat.</p>
+<h4>"Forecast time" picker</h4>
+<p class="cue">Click "Next 24 h", drag to +6 h; then "Next 7 days".</p>
+<p>Next 12 hours in one-hour steps, next 24 in two-hour steps, next 7 days in six-hour steps. A range is disabled when the forecast does not reach that far, and the tooltip says so. In the 7-day view each day shows its worst hour. The hour labels count from when the forecast was made, not from the page clock.</p>
+<h4>"Corridor" strip</h4>
+<p class="cue">Hover along the strip; point at the hatched closure if one is in progress.</p>
+<p>The whole road on one line, northbound above southbound, switchable between live and forecast. Hovering marks the same kilometre on both maps. Roadworks that Ysa's Maintenance tab has marked in progress appear here automatically as hatched closures, refreshed every minute.</p>
+<h4>"Expand" on the live panel: "Corridor Overview"</h4>
+<p>Jam speed, report count, delay, a density bar, the current alerts list where clicking a row flies the map to it, and the slowest stretch.</p>
+
+<h2>Maintenance scheduler <span class="badge Y">YSA</span></h2>
+<p>Maintenance is where operators plan roadworks and lane closures, and it is the one place the dashboard writes back to the warehouse. All times are Philippine Time regardless of the browser.</p>
+<h4>Status tabs, "Active Now", "Starting Soon", "Conflicts", "Next Up"</h4>
+<p>Jobs by status, what is active now with kilometres affected, what starts within two hours, how many conflicts exist, critical and operational, and the next start.</p>
+<h4>Alert bar</h4>
+<p>This is always computed over all jobs, so a filter cannot hide a problem: start overdue, past end time, and conflicts.</p>
+<h4>"Maintenance Schedules": Table, Timeline, Corridor</h4>
+<p class="cue">Switch through the three views.</p>
+<p>The same jobs as a sortable table, as a timeline with a now-line, and as the corridor itself with northbound and southbound lanes along the kilometre axis, where overlapping jobs stack.</p>
+<h4>"Schedule Maintenance" form</h4>
+<p class="cue">Title "Pavement repair", NB, Start Km 24, End Km 25.2, Lane 3, tomorrow 22:00 to 04:00.</p>
+<p>The form knows the road. Kilometre posts are the official 12 to 87, northbound must end at a higher post than it starts, and the lanes offered match the road's actual width at that point, from OpenStreetMap data, so you cannot close Lane 4 where there are three lanes. The start cannot be in the past. On the server the same rules are checked again with a zod schema.</p>
+<h4>Quiet-time suggestion</h4>
+<p class="cue">Read the note and click "Use X to Y".</p>
+<p>The form reads twelve months of real hour-by-weekday toll volumes for the plazas on and beside the chosen stretch, in the right direction, and finds the window of the job's length with the lowest average volume on that weekday. It is advice, not a constraint, and it warns you when your chosen start sits in the day's six busiest hours.</p>
+<h4>Live conflict check</h4>
+<p class="cue">Overlap the earlier job on the same lane to show "Critical", then fix it and save.</p>
+<p>Conflicts are detected by lane, not just by stretch of road. A critical conflict, same carriageway, overlapping kilometres and time, same lane or a full closure, blocks the save unless you explicitly schedule anyway, and the server checks independently and answers 409 if it disagrees. Operational and nearby conflicts are shown but do not block.</p>
+<h4>Status actions: "Start work", "Mark completed", "Cancel schedule…", "Delete…"</h4>
+<p class="cue">Open the actions menu, click "Start work".</p>
+<p>Status moves scheduled to in progress to completed, with cancel and reopen. Cancel keeps the record with a reason; delete removes it. Every write is audited with the operator's identity, and a job in progress appears on the Live Map and in the mobile app's maintenance notices within a minute. This module passed forty functional and adversarial checks, including script markup, SQL payloads and path traversal.</p>
+
+<h2>Mobile App control centre <span class="badge H">HANS</span></h2>
+<h4>"What travellers get"</h4>
+<p class="cue">Turn "Community" off and on with "Turn all off" / "Turn all on".</p>
+<p>This page connects the control room to drivers. Every switch here is one the companion mobile app actually reads: five app tabs and their sections. A tab disappears from the phone when all its sections are off.</p>
+<h4>"Preview"</h4>
+<p>The phone mock-up shows unsaved changes before they go to every phone. Sections appear as placeholder bars, not invented figures.</p>
+<h4>"Advisories" and "Manage"</h4>
+<p class="cue">Add a Warning advisory about tonight's lane closure, switch Publish on, "Save &amp; publish".</p>
+<p>Up to six advisories with three urgency levels, published or draft. The save is refused if everything is switched off, so an operator cannot blank the app by mistake. The app reads this configuration, the corridor status and the maintenance list from the same API, so a closure Ysa schedules is the same closure a driver sees.</p>
+</section>
+
+<section class="page">
+<h2>Scenario Sandbox <span class="badge H">HANS</span></h2>
+<p>The sandbox is where an operator tests a decision before making it on the real road. It is an agent-based microsimulation on an HTML5 canvas, running in the browser. Every vehicle follows the Intelligent Driver Model for speed and braking and changes lanes with a MOBIL-style rule, with its own randomly drawn headway, reaction time and aggression. Nothing about congestion is scripted: queues, stop-and-go waves and merge bottlenecks emerge from the driving rules. We calibrated the driver mix so the engine's measured capacity, about 2,070 passenger cars per hour per lane, sits inside the Highway Capacity Manual's range.</p>
+<h4>"Carriageway" and "Corridor" controls</h4>
+<p class="cue">Northbound; Origin Balintawak, Destination Marilao; segment 600 m.</p>
+<p>Pick a stretch by exits or by kilometre, and the lane count is taken from the road itself. Exits, entries and gas stations along the stretch are listed and drawn; a full toll-plaza queue spills back onto the expressway.</p>
+<h4>"Simulate a Forecast Day"</h4>
+<p class="cue">Pick 1 July 2026, read the tiles, click "Load into simulation".</p>
+<p>This is what makes the sandbox ours: the scenario is seeded from the predictive tier, not from assumptions. Pick a forecast day and it loads the Prophet volume forecast as inflow, about 352,000 vehicles that day with a peak inflow of about 4,300 an hour at Bocaue Barrier; the Negative Binomial forecast of about 118 incidents corridor-wide, scaled to this stretch; the Dirichlet fleet mix; and the warehouse's per-class CO₂ factors. Each tile names its model and its tested error. An operator testing a lane closure here is testing it against the corridor the models predict.</p>
+<h4>Result tiles: "Active agents", "Avg speed", "Throughput", "Longest queue", "CO₂ rate", "Density"</h4>
+<p class="cue">Press Play at 5× and let it settle for thirty seconds.</p>
+<p>These are the measures a decision is judged by. Throughput and queue length are the quantities our first objective names, maximising throughput and minimising downtime; the CO₂ rate links to the emissions baseline. Each shows a percentage against the captured baseline once there is one.</p>
+<h4>"Baseline comparison"</h4>
+<p class="cue">Click "Capture baseline".</p>
+<p>Let the road settle, capture the before, change something, read the difference. The verdict ignores changes under three percent as noise.</p>
+<h4>"Scenario events"</h4>
+<p class="cue">Drag "Multi-vehicle collision" onto the road near Km 12.3, Duration "Median", "Add event".</p>
+<p>Nine event families. Five of them draw their duration from about 178,000 real NLEX accident and breakdown records; the four without data, overturned vehicle, flooding, roadworks and rain, are marked "no calibration" and take a manual duration. A crash is not placed on the road: about twelve seconds beforehand a real approaching vehicle is chosen to crash, lanes close, the queue grows, and responders arrive along the hard shoulder. Secondary incidents use the measured 11.5 percent rate. Rain caps speed using an NLEX loop-detector study.</p>
+<h4>"Prescriptive recommendation" and "Without vs with the events"</h4>
+<p>The recommendation is rule-based: deploy responders when a queue passes 120 metres, meter the on-ramps when demand is turned away, and so on. The before-and-after is a controlled comparison: the same simulation, same seed, same hour, same inflow, same road, runs alongside without the events, so the difference is the event's alone.</p>
+<h4>"⟲ Replay incident"</h4>
+<p class="cue">Scrub a few frames, "Back to live".</p>
+<p>The last ninety simulated seconds are recorded so you can review how the incident unfolded.</p>
+<h4>"Trends" charts</h4>
+<p>Average speed, throughput, longest queue and CO₂ rate over time, so you can see the queue build and clear.</p>
+<h4>"Interventions"</h4>
+<p>Close a lane over a stretch, set a speed-limit zone, clear incidents, and in both-carriageway mode reallocate a lane from one direction to the other.</p>
+<h4>"Confidence run"</h4>
+<p>Repeats the scenario several times with different random draws and reports a mean with a Student's t 95 percent interval, so a single lucky run cannot mislead you.</p>
+<h4>"Command" tab: SmartFlow Copilot</h4>
+<p class="cue">Type "isara ang lane 1 mula km 12.2 hanggang 12.5 tapos lagyan ng 60 kph speed limit", "Execute Command", then "Apply".</p>
+<p>You can set up a scenario in words, in English, Tagalog, Taglish or Bisaya. The command and the full current state go to a language model, a GLM model through an OpenAI-compatible endpoint, and it returns a proposal: actions, warnings and anything unsupported. Nothing changes until the operator presses Apply, and the server re-validates every field against the state it was sent, clamping anything out of range. We evaluated it on eighty commands across those languages, including typos and a prompt-injection attempt that must produce no actions, and the last full run passed eighty of eighty. The engine itself has about 1,400 automated checks.</p>
+</section>
+
+<section class="page">
+<h2>Data Management <span class="badge K">KIARRA</span></h2>
+<p>This is how new data enters the warehouse safely. Data Analyst only.</p>
+<h4>"Upload Batch Dataset" and "What should happen to this file?"</h4>
+<p class="cue">Select the prepared CSV, choose "Check only".</p>
+<p>Every file can be checked first. The whole pipeline runs, including the load, inside a transaction that is rolled back, so you see exactly what would be accepted and set aside before anything is written. The accepted layouts are listed below: the client's toll exports, crash and stalled-vehicle logs, emissions and air-quality files. The client's native toll export, about nine and a half million rows a year, is streamed rather than held in memory.</p>
+<h4>Result: "Detected", "Rows in the file", "Written (AWS)", "Set aside"</h4>
+<p>The classifier recognises the layout from its columns and names the target table. Every row set aside comes with its reason.</p>
+<h4>"ETL Validation Gates"</h4>
+<p>Four gates: source availability and schema check; field completeness and type conformity; the NLEX corridor filter with referential integrity, which drops rows outside the plaza list, the kilometre bounds or the record window; and schema transformation with business rules. For toll data the pipeline also compares the file with what is already loaded and flags any plaza-day whose total would move by more than a quarter, which catches the wrong month's file. Uploading the same file twice never doubles the data.</p>
+<h4>"Recent uploads" and Undo</h4>
+<p>Every load keeps a journal, and a load can be undone as long as no later load touched the same rows. Loads, checks, failures and undos are all audited.</p>
+<h4>"Weekly model retraining"</h4>
+<p>Loading does not retrain the models. Every Sunday at 10 PM the batch backs up the serving models, retrains each group, and publishes a new model only if its error rose by at most a quarter, its score fell by at most 0.05, and it still beats the naive forecast. If it fails, the old model is restored. This table shows the last batch per model group.</p>
+
+<h2>Audit Log <span class="badge K">KIARRA</span></h2>
+<h4>"Actions", "Active users", "Page views", "Uploads loaded"</h4>
+<p>Who did what and when over the chosen period.</p>
+<h4>"Where maintenance waits" and "Uploads &amp; retraining"</h4>
+<p>How long jobs sit in each status, what is overdue, and whether uploads and model retraining are healthy, including how many of the last twenty-four hourly congestion refreshes trained, tested and published.</p>
+<h4>The log table</h4>
+<p class="cue">Filter to session events; tick "Show hourly model refreshes".</p>
+<p>The actor on every row comes from the verified sign-in token, never from a name the page supplies, so it cannot be faked from the browser. The log is append-only. Severity is derived: a failed model restore is critical, a refused or cancelled action is a warning. Export downloads JSON and is itself logged.</p>
+
+<h2>Settings <span class="badge K">KIARRA</span></h2>
+<p>The operator's own account: display name, the inactivity limit that follows the account to every device, a password change with a thirty-day cool-down that revokes every remembered device, forgetting this device, signing out everywhere, and appearance. Every change here is audited.</p>
+
+<h2>Closing <span class="badge K">KIARRA</span></h2>
+<p>Before questions, the limitations in our own words. Nothing has been deployed on the corridor, so no reduction in congestion or emissions has been observed; what we evidence is decision support. The volume champion beats the naive baseline only marginally and only at the 80/20 split; the incident champion is flagged as overfitting; the secondary-incident and clearance models discriminate modestly; rainfall is not a usable trigger. The client's record ends 30 June 2026 and clearance times cover about 37 percent of incidents. We have load-tested, 1,370 requests with every one succeeding, but not stress-tested to failure, and the maintenance scheduler's user-acceptance evaluation is still to be held.</p>
+<p>To close. SmartFlow NLEX fuses four years of NLEX operations data with live Waze, weather and events in one warehouse, and shows operators the corridor in three tiers: what happened, what is next, and what to do. Every forecast names its model, its tested accuracy and what it beat. Every prescription names its basis and its assumptions. The sandbox lets a decision be tested against the forecast corridor before it touches the real one, and the mobile layer carries the result to drivers. We built it so an operator can act earlier and with more confidence than live monitoring allows, without being misled by a number the system cannot back up. Thank you. We are happy to take questions.</p>
+</section>
+</body>
+</html>

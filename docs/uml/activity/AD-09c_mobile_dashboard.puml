@@ -1,0 +1,38 @@
+@startuml AD-09c_mobile_dashboard
+' Figure 3.2.1.1.2.8 (c) Activity Diagram: Mobile Dashboard
+' Source of truth (branch origin/Main-Mobile, read only): frontend/app/(tabs)/dashboard.tsx (sections switched by
+' mobileConfig.sections.dashboard, pull to refresh), frontend/components/dashboard/StatusSummaryCard.tsx (Current
+' Status, heaviest right now, live incidents), SegmentForecastCard.tsx (From / To exits, 1-24 h ahead, Clear / Slow /
+' Congested with its chance), EventForecastCard.tsx, MlHotspotCard.tsx (Spatial LSTM), frontend/lib/corridorApi.ts
+' (GET /api/dashboard/corridor-status/full, polled every 60 s), frontend/lib/forecastApi.ts
+' (GET /api/map-comparison/forecast), frontend/lib/insightsApi.ts (GET /api/traffic/forecast upcomingEvents,
+' GET /api/incident/spatial), frontend/lib/mobileConfig.ts (GET /api/mobile-config, every 30 s).
+!include _style.iuml
+skinparam wrapWidth 160
+mainframe act Mobile Dashboard
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|SmartFlow API|
+
+|Commuter or Driver|
+start
+:Open the Dashboard tab (first tab after sign-in);
+repeat
+  |SmartFlow API|
+  :Serve the app settings (GET /api/mobile-config), live corridor status (GET /api/dashboard/corridor-status/full), the congestion forecast (GET /api/map-comparison/forecast), Philippine Arena event forecasts (GET /api/traffic/forecast) and incident hotspots (GET /api/incident/spatial);
+  |SmartFlow Mobile App|
+  :Show the sections the Control Centre left on (Figure 3.2.1.1.2.4 (b)):
+<b>Current Status</b>: NLEX traffic now, live incidents, heaviest exit right now
+<b>Traffic Forecast</b>: a stretch of road at a chosen hour
+<b>Event Forecasts</b> or <b>ML Hotspots</b>, one at a time;
+  |Commuter or Driver|
+  if (Check a stretch?) then ([yes])
+    :Pick the From and To exits and 1, 3, 6, 12 or 24 h ahead, and read Clear, Slow or Congested with its chance;
+  else ([no])
+  endif
+  :Switch to Event Forecasts (expected surge at the exits an event affects) or ML Hotspots (exits forecast above the corridor average), and open View all if wanted;
+  |SmartFlow Mobile App|
+  backward :Refresh (live status every minute, settings every 30 s, everything on pull-down);
+repeat while (Tab open?) is ([yes]) not ([no])
+stop
+@enduml

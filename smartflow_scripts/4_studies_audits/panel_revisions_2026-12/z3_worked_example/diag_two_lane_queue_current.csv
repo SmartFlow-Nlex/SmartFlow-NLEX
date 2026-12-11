@@ -1,0 +1,13 @@
+engine,seed,lane,queue_m_at_300s,stopped_upstream,oldest_age_s_upstream,vehicles_upstream
+current,12345,L1,7,2,59,18
+current,12345,L2,297,31,204,55
+current,12345,L3,118,10,152,34
+current,12345,L4,0,0,32,3
+current,20264,L1,0,0,77,27
+current,20264,L2,388,20,189,53
+current,20264,L3,181,6,101,25
+current,20264,L4,0,0,3,1
+current,28183,L1,0,0,48,22
+current,28183,L2,196,28,183,56
+current,28183,L3,100,4,131,28
+current,28183,L4,0,0,43,3

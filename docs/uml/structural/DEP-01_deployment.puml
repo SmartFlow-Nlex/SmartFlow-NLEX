@@ -1,0 +1,98 @@
+@startuml DEP-01_deployment
+' DEP-01  Deployment diagram of SmartFlow NLEX as built (Dec 2026).
+' Sources: Front-End-Dashboard/electron/{main.js (app://smartflow), csp.js (BACKEND_ORIGINS https://smartflow-nlex.onrender.com,
+'   Mapbox and CARTO map origins)}; Front-End-Dashboard/package.json "build" (appId ph.edu.ust.smartflow.nlex, NSIS);
+'   Back-End/src/server.ts ("Production (Render)"); Back-End/src/config/db.ts (buildSslConfig: TLS unless PG_SSL_MODE=disable);
+'   Back-End/src/lib/{glm.client.ts, mailer.ts}; Back-End/src/services/live-rain.service.ts;
+'   .github/workflows/{weekly-retrain.yml (cron "23 14 * * 0" UTC = Sunday 22:23 PHT; jobs daily-models, incident-models,
+'   hourly-models, congestion-family), congestion-hourly.yml (cron "37 * * * *")}, both ubuntu-latest, Python 3.13, actions/cache;
+'   smartflow_scripts/1_data_loading/weather/register_weather_task.ps1; Back-End/src/etl/index.ts:25-29 (Waze Lambda, 2 min);
+'   origin/Main-Mobile:render.yaml (service smartflow-backend, node, plan free, region singapore, CORRIDOR_API_URL);
+'   origin/Main-Mobile:backend/src/{middleware/assistantGuard.ts (Supabase sign-in check), services/appData.ts (community read)};
+'   z6_uml_schema/06_versions.csv (server_version 18.3, postgis 3.6.3); manuscript Table 3.14.1.1 (p. 257).
+' Not drawn: security-checks.yml (CI checks on push and pull request, not part of the running system).
+!pragma layout smetana
+!include _style.iuml
+skinparam ranksep 45
+skinparam nodesep 30
+
+node "TCC operator workstation\n<<device>> Windows PC" as WS {
+  node "Electron runtime\n<<executionEnvironment>>" as ELR {
+    artifact "SmartFlow NLEX app\n(NSIS installer; Next.js\nstatic export served\nat app://smartflow)" as A_DASH
+  }
+}
+
+node "Commuter phone\n<<device>> Android" as PHONE {
+  artifact "SmartFlow mobile app\n(Expo dev build / Expo Go)" as A_MOB
+}
+
+node "Mapbox / CARTO\n(map tiles)" as MAPS
+
+node "Render (PaaS)" as RENDER {
+  node "Web service\nsmartflow-nlex.onrender.com\n<<executionEnvironment>> Node.js" as RAPI {
+    artifact "SmartFlow API\n(Back-End dist/server.js)" as A_API
+  }
+  node "Web service smartflow-backend\n(Singapore, free plan)\n<<executionEnvironment>> Node.js" as RMOB {
+    artifact "Mobile backend\n(Main-Mobile backend/)" as A_MBE
+  }
+}
+
+node "Supabase" as SUPA {
+  node "Dashboard project\n(Auth, TOTP MFA)" as SUPD
+  node "Mobile project\n(Auth, tables, Storage)" as SUPM
+}
+
+node "LLM APIs\nZ.ai (GLM);\nOpenRouter (GLM, Qwen)" as LLM
+node "SMTP mailbox" as SMTP
+node "Open-Meteo" as OM
+
+node "Amazon Web Services" as AWS {
+  database "RDS PostgreSQL 18.3\n+ PostGIS 3.6.3 (Singapore)\nbronze, silver, gold" as RDS
+  node "AWS Lambda waze-live-ingest\n(EventBridge, every 2 min)" as LAMBDA
+}
+
+node "GitHub Actions\n(ubuntu-latest runners, Python 3.13)" as GHA {
+  artifact "weekly-retrain.yml\n4 jobs, Sun 22:23 PHT" as A_WR
+  artifact "congestion-hourly.yml\nevery hour at :37" as A_CR
+  artifact "Actions cache\n(model files)" as A_CACHE
+}
+
+node "Team Windows PC\n<<device>>" as DEVPC {
+  artifact "Task Scheduler:\nSmartFlow weather hourly\n(fetch_weather_open_meteo.py, :10)" as A_WF
+}
+
+node "Waze for Cities feed" as WAZE
+
+' clients
+A_DASH --> A_API : HTTPS\nREST /api
+A_DASH --> SUPD : HTTPS\n(sign-in, TOTP)
+A_DASH ..> MAPS : HTTPS
+A_MOB --> A_API : HTTPS\n(forecasts, config)
+A_MOB --> A_MBE : HTTPS\n(chat, corridor)
+A_MOB --> SUPM : HTTPS
+A_MOB ..> MAPS : HTTPS
+
+' service tier
+A_MBE --> A_API : HTTPS
+A_MBE ..> LLM : HTTPS
+A_MBE --> SUPM : HTTPS
+A_API --> SUPD : HTTPS\n(verify token)
+A_API ..> LLM : HTTPS
+A_API ..> SMTP : SMTP
+A_API ..> OM : HTTPS
+A_API --> RDS : PostgreSQL\nover TLS
+
+' scheduled jobs (drawn below the database)
+RDS <-- LAMBDA : PostgreSQL
+LAMBDA ..> WAZE : HTTPS
+RDS <-- A_WR : PostgreSQL
+RDS <-- A_CR : PostgreSQL
+A_WR -[hidden]right-> A_CR
+A_CR -[hidden]right-> A_CACHE
+RDS <-- A_WF : PostgreSQL
+OM <.. A_WF : HTTPS
+
+legend bottom left
+  Solid arrows: SmartFlow parts, database and Supabase. Dashed arrows: other third-party services.
+endlegend
+@enduml

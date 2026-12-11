@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { fmtInt } from "./incidentPredictive.shared";
 import { BarChart3, CalendarDays, ChevronDown, ChevronRight, Layers, ListOrdered, MapPin, PieChart, Target, Truck } from "lucide-react";
 import { Shell, Empty, SourceBadge, Banner } from "./prescriptiveShell";
+import DecisionControl from "./DecisionControl";
 // km arrives MEASURED (exits and segment midpoints); shown as the official km post.
 import { fmtKm, kmMeasured, KM_POST_END, KM_POST_START } from "../../lib/km-post";
 
@@ -262,6 +263,12 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
   };
   const n3 = Math.min(3, placed.length);
   const n5 = Math.min(5, placed.length);
+  /* What the operator decides on (Z4, Dec 2026): the staging order and what its first units cover, as shown. */
+  const cover = (n: number) => Math.round(at(n).cumShare * 100);
+  const decisionText =
+    `Stage units in this order: ${staged}${moreCount > 0 ? ` (+${moreCount} more)` : ""}. ` +
+    `The first ${n3} ${unitWord}s staffed cover ${cover(n3)}% and the first ${n5} cover ${cover(n5)}% of ${fmtInt(total)} forecast incidents ` +
+    `(${validated ? `days ${win!.lo}–${win!.hi} ahead` : "the full forecast"}).`;
   return (
     <Shell
       title="Resource Staging & Patrol Repositioning"
@@ -432,6 +439,27 @@ export default function PrescriptiveDeploymentPanel({ months = "12", from, to }:
           </button>
         )}
       </section>
+
+      <DecisionControl
+        card="incident.resource_staging"
+        recommendation={decisionText}
+        values={{
+          grouping: unitWord,
+          site_1: placed[0]?.label ?? null,
+          site_2: placed[1]?.label ?? null,
+          site_3: placed[2]?.label ?? null,
+          cover_first_3_pct: cover(n3),
+          cover_first_5_pct: cover(n5),
+          forecast_incidents: Math.round(total),
+          units_for_half: unitsFor(0.5),
+          units_for_three_quarters: unitsFor(0.75),
+        }}
+        context={{
+          ...(useKmView ? { segment: placed[0]?.label } : { exit: placed[0]?.label }),
+          window: winFrom && winTo ? `${winFrom} to ${winTo}` : winLabel,
+          model: predictive.corridorForecastModel ?? undefined,
+        }}
+      />
     </Shell>
   );
 }

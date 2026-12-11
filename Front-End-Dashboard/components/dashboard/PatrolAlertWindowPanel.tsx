@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { BarChart3, CalendarDays, CalendarRange, Clock, ListOrdered, ShieldCheck } from "lucide-react";
 import { Shell, Empty, SourceBadge } from "./prescriptiveShell";
+import DecisionControl from "./DecisionControl";
 import { incidentHeatRamp } from "./IncidentHeatmaps";
 import { useThemeTokens } from "./useThemeTokens";
 import RampKey from "./RampKey";
@@ -248,6 +249,14 @@ export default function PatrolAlertWindowPanel({ months = "12", from, to }: Prop
   const pickRow = pick ? rows.find((r) => r.dow === pick.dow) ?? null : null;
   // The hour whose day and hour labels light up: the hovered one, else the pinned one.
   const focus = hover ?? pick;
+  /* What the operator decides on (Z4, Dec 2026): the Recommendation as shown, with the windows behind it. */
+  const commonLabel = common ? `${fmtHour(common[0])} – ${fmtHour(common[1] % 24)}` : null;
+  const decisionText =
+    alertCount > 0
+      ? `Put patrol on alert in ${alertCount} hours a week` +
+        (widest ? `; longest alert period ${widest.label}, ${windowLabel(widest.primary)}` : "") +
+        (commonLabel ? `; most consistent stretch ${commonLabel}` : "") + "."
+      : "No hour is clearly above normal: no extra patrol alert hours this week.";
 
   return (
     <Shell
@@ -431,6 +440,25 @@ export default function PatrolAlertWindowPanel({ months = "12", from, to }: Prop
           </ul>
         </section>
       </div>
+
+      <DecisionControl
+        card="incident.patrol_alert"
+        recommendation={decisionText}
+        values={{
+          alert_hours_week: alertCount,
+          longest_period: widest ? `${widest.label}, ${windowLabel(widest.primary)}` : null,
+          longest_period_hours: widest ? windowSpanHours(widest.primary) : null,
+          surest_hour: surest ? `${surest.r.label}, ${fmtHour(surest.h)}` : null,
+          surest_rate_low: surest ? Number(rate(surest.r.profile.lo[surest.h])) : null,
+          most_consistent_stretch: commonLabel,
+          weekdays_observed: observed.length,
+        }}
+        context={{
+          window: widest ? `${widest.label}, ${windowLabel(widest.primary)}` : undefined,
+          range: `${data.range.from} to ${data.range.to}`,
+          model: "Past incidents, Poisson 95% range",
+        }}
+      />
     </Shell>
   );
 }

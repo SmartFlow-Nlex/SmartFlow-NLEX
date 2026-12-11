@@ -1,0 +1,99 @@
+@startuml AD-DI-01_decision_loop
+' AD-DI-01  Activity diagram of the full decision-intelligence loop (panel comment Z4), as built (Dec 2026).
+' Sources: Back-End/src/etl/{index.ts (Gates 1-4, Waze Lambda note lines 25-29), undo.ts}, Back-End/src/routes/upload.routes.ts;
+'   smartflow_scripts/1_data_loading/weather/register_weather_task.ps1; .github/workflows/congestion-hourly.yml ("37 * * * *");
+'   Front-End-Dashboard/lib/nav.ts (screens), app/dashboard/{traffic,incidents,emissions,map,scenario-sandbox,audit-log}/;
+'   Back-End/src/services/traffic-prescriptive.service.ts (reads gold.ml_predictive_volume, ml_congestion_forecast_log,
+'   gold.v_congestion_forecast_score, ml_congestion_eval, ml_model_metrics); scenario-sandbox/simulation.ts (IDM / MOBIL,
+'   Baseline Comparison, Confidence Run); decision capture: Back-End/src/lib/decision-cards.ts,
+'   middleware/decision-gate.ts (requireDecider), controllers/audit-log.controller.ts, services/decision-log.service.ts
+'   (GET /api/audit-log/decisions, K12); .github/workflows/weekly-retrain.yml ("23 14 * * 0" UTC);
+'   smartflow_scripts/3_training_testing/weekly_retrain/weekly_retrain.py (steps 2b feedback, 5 Gate 5, 6 keep or restore).
+!include _style.iuml
+skinparam ActivityFontSize 12
+
+|J| Scheduled jobs
+|DA| Data Analyst
+|S| SmartFlow API and warehouse
+|U| Dashboard user (TCC Operator,\nIncident Operator or Data Analyst)
+
+|J|
+start
+repeat
+  fork
+    |DA|
+    :INGEST: load an
+    NLEX export file
+    //Screen: Data Management//;
+    |S|
+    :Validate the file
+    (Gates 1-4);
+    if (all pass?) then (yes)
+      :Publish to
+      silver / gold;
+    else (no)
+      :Reject, log
+      the failure;
+    endif
+  fork again
+    |J|
+    :INGEST (automatic feeds):
+    Waze jams and alerts every
+    2 min (AWS Lambda), hourly
+    weather from Open-Meteo
+    (Windows task, :10);
+  end fork
+  |J|
+  :Hourly congestion refresh (:37):
+  write gold.ml_congestion_forecast
+  and the forecast log;
+  |U|
+  :DESCRIPTIVE: read KPIs, charts
+  and the AI narrative
+  //Screens: Overview; Traffic, Incidents,//
+  //Emissions (Descriptive tab)//;
+  :PREDICTIVE: read forecasts
+  and alerts
+  //Screens: Predictive tabs; Map//;
+  |S|
+  :Build the recommendation from the
+  forecasts, scored against what Waze
+  reported (v_congestion_forecast_score);
+  |U|
+  :PRESCRIPTIVE: read the
+  recommendation card
+  //Screen: Prescriptive tab//;
+  if (test it before deciding?) then (yes)
+    :SIMULATE: Baseline Comparison or
+    Confidence Run (IDM / MOBIL,
+    in the browser)
+    //Screen: Agent-Based//
+    //Simulation Sandbox//;
+  else (no)
+  endif
+  :DECIDE: Accept, Modify or
+  Reject, with a note
+  //Screen: the same card//;
+  |S|
+  :POST /api/audit-log/activity
+  (requireDecider); INSERT into
+  audit_logs (recommendation.decided);
+  |DA|
+  :REVIEW: decisions and the
+  acceptance rate K12
+  //Screen: Audit Log//;
+  |J|
+  :FEEDBACK: weekly retrain
+  (Sunday 22:23 PHT): score published
+  forecasts against arrived data
+  (gold.ml_forecast_feedback), retrain,
+  test (Gate 5), keep or restore;
+repeat while (next hour, next upload,\nnext week)
+stop
+
+floating note right
+  Operator decisions are recorded
+  for review (K12) and are not used
+  as model training data.
+end note
+@enduml

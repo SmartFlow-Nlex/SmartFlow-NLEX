@@ -17,13 +17,31 @@ export async function getHealth() {
   };
 }
 
-async function checkDb(): Promise<{ db: "up" | "down" | "not_configured"; dbMs?: number; dbError?: string }> {
+/* The SELECT 1 still in flight from an earlier check, if any (Dec 2026, with the availability monitor). A check gives
+   up after DB_CHECK_MS, but its query keeps a pool slot until it answers or query_timeout ends it. While the database
+   is down, one new SELECT 1 a minute from the monitor, plus every /api/health probe, would each hold a slot for up to
+   two minutes and fill the pool of ten. A check made while one is still pending races that same query instead, so
+   an outage costs one slot, not ten. */
+let pending: Promise<unknown> | null = null;
+
+export type DbCheck = { db: "up" | "down" | "not_configured"; dbMs?: number; dbError?: string };
+
+/** The database check behind /api/health, shared with the availability monitor (services/availability-monitor.ts). */
+export async function checkDb(): Promise<DbCheck> {
   if (!db) return { db: "not_configured" };
   const t0 = Date.now();
   let timer: NodeJS.Timeout | undefined;
+  if (!pending) {
+    const p: Promise<unknown> = db.query("SELECT 1").finally(() => {
+      if (pending === p) pending = null;
+    });
+    // Its failure is reported through the race below; this copy only clears the slot.
+    p.catch(() => undefined);
+    pending = p;
+  }
   try {
     await Promise.race([
-      db.query("SELECT 1"),
+      pending,
       new Promise<never>((_, reject) => {
         timer = setTimeout(() => reject(new Error(`no answer within ${DB_CHECK_MS / 1000} s`)), DB_CHECK_MS);
       }),

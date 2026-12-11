@@ -1,0 +1,39 @@
+@startuml AD-03b_incident_analytics
+' Figure 3.2.1.1.2.2 (b) Activity Diagram: Incident Analytics with the Operator Decision
+' Source of truth: Front-End-Dashboard/app/dashboard/incident/page.tsx (tabs, Range, Weather, Incident type,
+' Descriptive cards), components/dashboard/PredictiveIncidentChart.tsx, PredictiveCorridorChart.tsx,
+' BreakdownResponseModel.tsx (Predictive), PrescriptiveDeploymentPanel.tsx, PatrolAlertWindowPanel.tsx,
+' ClearanceResponsePanel.tsx (Prescriptive), components/dashboard/DecisionControl.tsx (decision),
+' Back-End/src/routes/incident.routes.ts. The decision step is detailed in AD-03c.
+!include _style.iuml
+mainframe act Incident Analytics
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|Data Warehouse|
+|Operator|
+start
+:Open Incidents (all three roles);
+:Pick a tab and, where shown, a range (3 or 12 months, all, custom), weather and incident type;
+repeat
+  |SmartFlow API|
+  :Serve the tab (GET /api/incident/analytics, /predictive, /spatial, /breakdown-response, /clearance-protocol) and its AI narratives (POST /api/ai-insight/*);
+  |Data Warehouse|
+  :Read the cleaned accident and breakdown records (silver.nlex_*_events_clean), gold.fact_traffic_hourly and the stored forecasts (gold.ml_*);
+  |SmartFlow Dashboard|
+  :Show the tab's cards:
+<b>Descriptive</b>: KPI strip, Incident Trend, Hotspots by Km Segment, Top Accident Causes, Dry vs Wet Weather, Incidents by Hour and Day
+<b>Predictive</b>: Incident Walk-Forward Forecast, Predicted Incident Hotspots, Expected Breakdown Response Time
+<b>Prescriptive</b>: Resource Staging and Patrol Repositioning, Patrol Alert Schedule, Clearance Response Protocol;
+  if (Prescriptive tab?) then ([yes])
+    |Operator|
+    :Accept, Modify or Reject a card, with a note (required to modify or reject);
+    |SmartFlow API|
+    :Record the decision in the audit log (Figure 3.2.1.1.2.2 (c));
+  else ([no])
+  endif
+  |Operator|
+  backward :Pick another tab or filter;
+repeat while (Another tab?) is ([yes]) not ([no])
+stop
+@enduml

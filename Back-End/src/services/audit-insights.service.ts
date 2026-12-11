@@ -43,6 +43,31 @@ async function exists(table: string): Promise<boolean> {
   return Boolean(rows[0]?.ok);
 }
 
+/* The hourly congestion refresh over the last 24 hours: distinct clock hours with a published run, failures,
+   and the newest entry. A run that never started leaves no entry, so a missing hour shows as a gap here.
+   Shared with the System Availability panel's pipeline freshness (availability.service.ts, Dec 2026). */
+const HOURLY_REFRESH_SQL = `
+  WITH h AS (SELECT * FROM audit_logs WHERE action = 'model.live_refresh' AND "timestamp" >= now() - interval '24 hours')
+  SELECT count(DISTINCT date_trunc('hour', "timestamp")) FILTER (WHERE outcome = 'published')::int AS hours_published,
+         count(*) FILTER (WHERE outcome = 'failed')::int AS failed,
+         (SELECT row_to_json(x) FROM (SELECT "timestamp" AS at, outcome, to_status AS model,
+                 details->>'accuracy' AS accuracy, details->>'reason' AS reason, details->>'host' AS host
+            FROM audit_logs WHERE action = 'model.live_refresh' ORDER BY "timestamp" DESC LIMIT 1) x) AS last
+    FROM h`;
+
+export type HourlyRefresh = {
+  hoursPublished: number;
+  failed: number;
+  last: { at: string; outcome: string; model: string | null; accuracy: string | null; reason: string | null; host: string | null } | null;
+};
+
+/** The hourly congestion refresh's last 24 hours, as the Audit Log's "Hourly refresh" row shows it. */
+export async function getHourlyRefresh(): Promise<HourlyRefresh | null> {
+  if (!db) return null;
+  const { rows } = await db.query(HOURLY_REFRESH_SQL);
+  return { hoursPublished: rows[0]?.hours_published ?? 0, failed: rows[0]?.failed ?? 0, last: rows[0]?.last ?? null };
+}
+
 export async function getAuditInsights(days: number) {
   if (!db) return null;
   const q = (sql: string, params: unknown[] = [days]) => db!.query(sql, params).then((r) => r.rows);
@@ -109,15 +134,7 @@ export async function getAuditInsights(days: number) {
           (r ?? []).map((x) => ({ id: x.id, parts: x.parts, started_at: x.started_at, finished_at: x.finished_at, trigger: x.trigger, status: x.status, summary: x.summary })),
         )
       : Promise.resolve([]),
-    // The hourly congestion refresh over the last 24 hours: distinct clock hours with a published run, failures,
-    // and the newest entry. A run that never started leaves no entry, so a missing hour shows as a gap here.
-    q(`WITH h AS (SELECT * FROM audit_logs WHERE action = 'model.live_refresh' AND "timestamp" >= now() - interval '24 hours')
-       SELECT count(DISTINCT date_trunc('hour', "timestamp")) FILTER (WHERE outcome = 'published')::int AS hours_published,
-              count(*) FILTER (WHERE outcome = 'failed')::int AS failed,
-              (SELECT row_to_json(x) FROM (SELECT "timestamp" AS at, outcome, to_status AS model,
-                      details->>'accuracy' AS accuracy, details->>'reason' AS reason, details->>'host' AS host
-                 FROM audit_logs WHERE action = 'model.live_refresh' ORDER BY "timestamp" DESC LIMIT 1) x) AS last
-         FROM h`, []),
+    q(HOURLY_REFRESH_SQL, []),
   ]);
 
   // Loads the models have not seen yet: since the last batch that finished, or, before the first

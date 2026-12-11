@@ -24,6 +24,9 @@ import PatrolAlertWindowPanel from "../../../components/dashboard/PatrolAlertWin
 import ClearanceResponsePanel from "../../../components/dashboard/ClearanceResponsePanel";
 import InfoTooltip from "../../../components/dashboard/InfoTooltip";
 import EventBreakdownPanel from "../../../components/dashboard/EventBreakdownPanel";
+import CrashExposureRatesCard from "../../../components/dashboard/CrashExposureRatesCard";
+import AccidentsByTrafficStateCard from "../../../components/dashboard/AccidentsByTrafficStateCard";
+import IncidentRiskDriversPanel from "../../../components/dashboard/IncidentRiskDriversPanel";
 import DateRangePicker from "../traffic/components/DateRangePicker";
 import { rangeDays, grainBlockedReason, bestGrainFor, bucketLabelFor, timeAxisLabels, weekOfLabel, yearBucket } from "../../../lib/granularity";
 import styles from "../traffic/traffic.module.css";
@@ -1297,6 +1300,10 @@ export default function IncidentPage() {
             <div className={styles.spanFull}>
               <PredictiveCorridorChart />
             </div>
+            {/* GWR local effects and the forecast's feature importance, both already in the API (panel C2, 11 Dec 2026). */}
+            <div className={styles.spanFull}>
+              <IncidentRiskDriversPanel />
+            </div>
             <div className={styles.spanFull}>
               <BreakdownResponseModel />
             </div>
@@ -1576,6 +1583,12 @@ export default function IncidentPage() {
               )}
             </article>
 
+            {/* Crash rate per vehicle-km by section and direction (panel C2, 11 Dec 2026): the Hotspots counts above,
+                divided by the travel on each stretch. Whole record window; the page filters do not apply. */}
+            <div className={`${styles.spanFull} inc-full`}>
+              <CrashExposureRatesCard />
+            </div>
+
             <article className={`${styles.chartCard} inc-half inc-wx-card`}>
               <div className={styles.chartHead}>
                 <div className="nc-head-main">
@@ -1760,6 +1773,12 @@ export default function IncidentPage() {
                 </CardInsight>
               )}
             </article>
+
+            {/* Accidents by the traffic state at the nearest exit the hour before (panel C3, 11 Dec 2026). Waze window;
+                the page filters do not apply. */}
+            <div className={`${styles.spanFull} inc-full`}>
+              <AccidentsByTrafficStateCard />
+            </div>
 
             {/* Dispatch response times (breakdown log); follows Range like every other card.
                 Full width: with When Incidents Happen removed (it repeated the Hour x Day grid) it is the

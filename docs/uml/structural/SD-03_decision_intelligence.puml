@@ -1,0 +1,72 @@
+@startuml SD-03_decision_intelligence
+' SD-03  Sequence diagram: decision intelligence, from a prescriptive card through the sandbox to a recorded decision and K12.
+' Sources (built): Back-End/src/routes/traffic.routes.ts (GET /api/traffic/prescriptive), services/traffic-prescriptive.service.ts
+'   (gold.ml_predictive_volume, gold.fact_traffic_hourly, gold.ml_congestion_forecast_log, gold.v_congestion_forecast_score);
+'   routes/ai-sandbox.routes.ts (demand-profile, plaza-flows, event-day, POST /command), services/sandbox-demand.service.ts,
+'   sandbox-event.service.ts, lib/glm.client.ts; Front-End-Dashboard/app/dashboard/scenario-sandbox/{page.tsx, simulation.ts,
+'   useDirectionSim.ts, recommendation.ts} (IDM/MOBIL engine, Baseline comparison, Confidence run 3-20 seeds, Student-t 95% CI).
+' Sources (Dec 2026): Back-End/src/lib/decision-cards.ts, middleware/decision-gate.ts (requireDecider),
+'   validators/audit-log.validator.ts (recommendation.decided, sandbox.command_applied), controllers/audit-log.controller.ts,
+'   services/decision-log.service.ts (GET /api/audit-log/decisions, K12). Dashboard DecisionControl component not yet in the tree.
+!include _style.iuml
+skinparam responseMessageBelowArrow true
+autonumber "0."
+hide footbox
+
+actor "Operator\n(any role)" as OP
+actor "Data\nAnalyst" as DA
+box "Dashboard (Electron)" #FAFAFA
+  participant "Prescriptive\ncard" as CARD
+  participant "Sandbox page\n(simulation in\nthe browser)" as SBX
+  participant "Audit Log\npage" as AUD
+end box
+participant "SmartFlow API\n(Express)" as API
+participant "LLM\n(GLM)" as LLM
+database "PostgreSQL\n(RDS)" as DB
+
+== prescriptive recommendation ==
+OP -> CARD : open Traffic > Prescriptive
+CARD -> API : GET /api/traffic/prescriptive
+API -> DB : read forecasts and history:\ngold.ml_predictive_volume,\nml_congestion_forecast_log,\nfact_traffic_hourly
+API -> API : staffing level vs usual peak;\np(High) vs F1-fitted Act line;\nmeasured confidence
+API --> CARD : recommendation, confidence,\nsource badge
+CARD --> OP : card (e.g. Congestion Response\nAdvisory: Act / Monitor)
+
+== test it in the Agent-Based Simulation Sandbox ==
+OP -> SBX : open sandbox; pick forecast day,\nevents, interventions
+SBX -> API : GET /api/ai-sandbox/demand-profile,\nplaza-flows, event-day
+API -> DB : gold.fact_traffic_hourly,\nfact_traffic_hourly_origin,\nml_event_surge_forecast
+API --> SBX : hourly demand per plaza
+opt typed command
+  OP -> SBX : type a command
+  SBX -> API : POST /api/ai-sandbox/command
+  API -> LLM : parse to actions (JSON)
+  API --> SBX : proposed changes
+  OP -> SBX : Apply
+  SBX -> API : POST /api/audit-log/activity\n(sandbox.command_applied)
+end
+SBX -> SBX : run IDM / MOBIL agents\n(in the browser; nothing stored)
+OP -> SBX : Baseline Comparison\n(before / after, or no-event twin)
+OP -> SBX : Confidence Run (3-20 seeds x 300 s,\nmean and Student-t 95% CI)
+SBX --> OP : KPIs, verdict and\nRecommendations card
+
+== operator decision ==
+OP -> CARD : Accept / Modify / Reject + note\n(also on the sandbox Recommendations card)
+CARD -> API : POST /api/audit-log/activity\n{recommendation.decided, card,\ndecision, note, recommendation,\nvalues, context}
+API -> API : requireDecider (token, aal2, role\nallowed for the card's page); zod check
+alt not allowed or invalid
+  API --> CARD : 401 / 403 / 400 (note missing)
+else recorded
+  API -> DB : INSERT audit_logs (module decision,\nentity_id card, to_status decision,\ndetails)
+  API --> CARD : 201 {id, at}
+  CARD --> OP : "Recorded"
+end
+
+== review (Data Analyst only) ==
+DA -> AUD : open Audit Log
+AUD -> API : GET /api/audit-log/decisions?days=30
+API -> DB : latest decision per operator,\ncard and recommendation
+API -> API : K12 = accepted / (accepted\n+ modified + rejected)
+API --> AUD : decisions, K12 overall and per card
+AUD --> DA : decision list and acceptance rate
+@enduml

@@ -1,0 +1,47 @@
+@startuml AD-11b_mobile_alerts
+' Figure 3.2.1.1.2.10 (b) Activity Diagram: Mobile Alerts
+' Source of truth (branch origin/Main-Mobile, read only): frontend/alerts/AlertsProvider.tsx (advisories from
+' mobile-config pinned on top, Waze and community reports as traffic alerts, maintenance kept apart, read state,
+' unread badge), frontend/hooks/usePolledList.ts (every list re-read once a minute in the foreground, and at once
+' when Alerts opens), frontend/lib/feeds/roadReports.ts (GET /api/map-comparison/live-overview),
+' frontend/lib/maintenanceApi.ts (GET /api/maintenance/list), frontend/lib/communityApi.ts (Supabase),
+' frontend/alerts/AlertBanner.tsx (banner for a new driver report), frontend/notifications/NotificationsProvider.tsx
+' and notifier.ts (local notifications while the app runs, not push; unread reports and advisories, never
+' maintenance; off until switched on), app/profile/index.tsx (Notifications switch asks the OS for permission),
+' frontend/app/(tabs)/alerts.tsx (Traffic / Maintenance lists switched by mobileConfig.sections.alerts, Mark all read).
+' Two initial nodes: the app gathers alerts on its own while it runs; the driver reads them when they choose.
+!include _style.iuml
+skinparam wrapWidth 160
+mainframe act Mobile Alerts
+|Commuter or Driver|
+|SmartFlow Mobile App|
+|SmartFlow API and Supabase|
+
+|SmartFlow Mobile App|
+start
+repeat
+  |SmartFlow API and Supabase|
+  :Serve operator advisories (GET /api/mobile-config), Waze reports (GET /api/map-comparison/live-overview), maintenance (GET /api/maintenance/list) and community incident reports (Supabase);
+  |SmartFlow Mobile App|
+  :Sort them into Traffic and Maintenance alerts, advisories pinned on top, and update the unread badge;
+  if (New driver report or advisory?) then ([yes])
+    :Drop a banner for a new driver report, and send a phone notification if Notifications are on (never for maintenance);
+  else ([no])
+  endif
+  backward :Read again a minute later;
+repeat while (App open?) is ([yes]) not ([no])
+end
+
+|Commuter or Driver|
+start
+if (Change notifications?) then ([yes])
+  :Switch Notifications on or off in Profile (switching on asks the phone for permission, and a refusal leaves it off);
+else ([no])
+endif
+:Open the Alerts tab, or tap a banner or notification;
+|SmartFlow Mobile App|
+:Read the lists again and show the ones the Control Centre left on: Traffic and Maintenance;
+|Commuter or Driver|
+:Open an alert (it is marked read), or Mark all read;
+stop
+@enduml

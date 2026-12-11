@@ -1,0 +1,55 @@
+@startuml AD-08_dashboard_high_level
+' Figure 3.2.1.1.2.7 Activity Diagram: Dashboard High Level
+' Source of truth: Front-End-Dashboard/lib/auth-access.ts (DENIED map, OPS_WRITE_ROLES, MOBILE_WRITE_ROLES,
+' DATA_WRITE_ROLES), lib/nav.ts (sidebar), app/dashboard/layout.tsx (role filter, redirect, no-role notice,
+' idle sign-out), Back-End/src/middleware/auth.middleware.ts (the API checks the same roles),
+' components/dashboard/DecisionControl.tsx + lib/decisions.ts (decision step; being built now, see AD-03c),
+' model scripts that write gold.ml_* (All_Scripts/Predictive_Modeling, Back-End/incident_model_scripts,
+' smartflow_scripts/3_training_testing).
+' Sign-in retries, lockout and the no-role screen are drawn in AD-02a and left out here.
+!include _style.iuml
+skinparam wrapWidth 220
+mainframe act Dashboard High Level
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API and Data Warehouse|
+
+|Operator|
+start
+:Sign in as Incident Operator, TCC Operator or Data Analyst with email, password and authenticator code;
+|SmartFlow API and Data Warehouse|
+:Check the password and the code, then return the server-assigned role (GET /api/auth/role). Retries, lockout and the no-role screen: Figure 3.2.1.1.2.1 (a);
+|SmartFlow Dashboard|
+:Build the sidebar for the role:
+<b>All roles</b>: Overview, Traffic, Incidents, Map, Sandbox, Settings
+<b>Not the Incident Operator</b>: Emissions
+<b>Data Analyst only</b>: Audit Log (decisions, K12 rate)
+<b>All view, one role edits</b>: Maintenance, Mobile App (TCC Operator), Data Management (Data Analyst);
+|Operator|
+repeat :Open a page from the sidebar;
+  |SmartFlow API and Data Warehouse|
+  :Check the role again and serve the page's data: loaded data (bronze, silver, gold, Figure 3.2.1.1.2.6 (a)) and model forecasts (gold.ml_*);
+  |SmartFlow Dashboard|
+  :Show the page and its cards (Figures 3.2.1.1.2.1 (c) to 3.2.1.1.2.6 (b));
+  if (Recommendation shown?) then ([yes])
+    |Operator|
+    :Accept, Modify or Reject a prescriptive card or the Sandbox Recommendations, with a note (required to modify or reject);
+    |SmartFlow API and Data Warehouse|
+    :Record the decision in the audit log (Figure 3.2.1.1.2.2 (c));
+  else ([no])
+  endif
+  |SmartFlow Dashboard|
+  if (Role may edit the page?) then ([yes])
+    |Operator|
+    :Edit maintenance, the mobile app or the data (Figures 3.2.1.1.2.4 and 3.2.1.1.2.6 (a));
+    |SmartFlow API and Data Warehouse|
+    :Check the role, store and log the change;
+  else ([no])
+  endif
+  |Operator|
+  backward :Pick the next page;
+repeat while (Keep working?) is ([yes]) not ([no])
+|SmartFlow Dashboard|
+:Sign out, or sign out automatically after the chosen idle time;
+stop
+@enduml

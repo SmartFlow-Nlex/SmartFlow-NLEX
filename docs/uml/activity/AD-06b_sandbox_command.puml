@@ -1,0 +1,40 @@
+@startuml AD-06b_sandbox_command
+' Figure 3.2.1.1.2.5 (b) Activity Diagram: Simulation Sandbox, AI Command
+' Source of truth: Front-End-Dashboard/app/dashboard/scenario-sandbox/page.tsx (runCommand, "Proposed changes",
+' applyPlan, logActivity type "sandbox.command_applied"), Back-End/src/routes/ai-sandbox.routes.ts
+' (POST /command: authenticateToken, all three roles, aiLimiter), Back-End/src/services/sandbox-command.service.ts
+' (GLM via lib/glm.client.ts, every action range-checked), Back-End/src/middleware/decision-gate.ts and
+' services/decision-log.service.ts (command_applied is logged and listed, but kept out of K12).
+' Starts at connector (C) from AD-06a and returns to AD-06a at (S).
+!include _style.iuml
+mainframe act Simulation Sandbox: AI Command
+|Operator|
+|SmartFlow Dashboard|
+|SmartFlow API|
+|AI Model (GLM)|
+|Operator|
+(C)
+:Type a command in English, Tagalog or Taglish;
+|SmartFlow Dashboard|
+:Send it with the carriageway, stretch and hour on screen (POST /api/ai-sandbox/command);
+|SmartFlow API|
+:Check the sign-in (any of the three roles) and the rate limit;
+|AI Model (GLM)|
+:Turn the command into proposed actions and a short reply;
+|SmartFlow API|
+:Re-check every action against the allowed ranges and drop what does not fit;
+|SmartFlow Dashboard|
+:Show "Proposed changes" and the reply;
+|Operator|
+if (Apply?) then ([no])
+  :Discard the proposal (nothing changes);
+else ([yes])
+  |SmartFlow Dashboard|
+  :Apply the actions in stages and log sandbox.command_applied (POST /api/audit-log/activity);
+  |SmartFlow API|
+  :Store it in audit_logs: command, actions, carriageway, window (listed with decisions, not counted in K12);
+endif
+|SmartFlow Dashboard|
+(S)
+detach
+@enduml

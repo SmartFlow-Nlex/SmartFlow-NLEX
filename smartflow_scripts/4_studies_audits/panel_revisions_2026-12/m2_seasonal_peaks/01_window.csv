@@ -1,0 +1,8 @@
+src,first_day,last_day,days,plazas,note
+nlex_traffic_volume types/classes,,,,,Entries/Class 1; Entries/Class 2; Entries/Class 3; Entries/Total
+ph_holidays,2020-01-01,2027-12-31,168,,date-holidays; observed-moved; proclamation
+silver.arena_events_verified held,2022-06-10,2026-11-07,62,,Clark Global City; other; Philippine Arena; Philippine Sports Stadium
+gold.daily_traffic_volume_corrected,2022-01-01,2026-05-24,1605,,
+nlex_traffic_volume Entries/Total,2022-01-01,2026-05-24,1605,19,
+silver.waze_jam_hourly_exit on_corridor,2022-01-01,2026-04-19,1552,20,
+gold.fact_traffic_hourly,2022-01-01,2026-05-24,1605,19,Entry/nlex; Exit/nlex

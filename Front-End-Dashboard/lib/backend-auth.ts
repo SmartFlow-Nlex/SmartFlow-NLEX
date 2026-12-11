@@ -115,7 +115,19 @@ export type Activity =
   | { type: "session.idle_timeout"; minutes: number }
   | { type: "settings.updated"; fields: ("display_name" | "idle_minutes")[] }
   | { type: "session.signed_out_everywhere" }
-  | { type: "audit.exported"; rows: number; format: "json" | "csv" };
+  | { type: "audit.exported"; rows: number; format: "json" | "csv" }
+  /* Applying a Sandbox Command (panel revision Z4, Dec 2026): what was typed, the parser's reply and each applied
+     action as the Proposed changes list worded it. The backend caps every field and requires a signed-in role. */
+  | {
+      type: "sandbox.command_applied";
+      command?: string;
+      reply?: string;
+      actions: string[];
+      actionTypes?: string[];
+      direction?: "NB" | "SB";
+      view?: "NB" | "SB" | "Both";
+      window?: string;
+    };
 
 /**
  * Report an activity to the audit log. Never throws and never holds the page up for

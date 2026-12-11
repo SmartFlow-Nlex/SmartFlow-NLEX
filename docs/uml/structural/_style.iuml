@@ -1,0 +1,118 @@
+' Shared print style for the SmartFlow NLEX UML 2.5 figures (Chapter 3, panel comment Z6).
+' Neutral greys so the figures print cleanly in black and white.
+skinparam dpi 200
+skinparam shadowing false
+skinparam defaultFontName Arial
+skinparam defaultFontSize 12
+skinparam defaultFontColor #1A1A1A
+skinparam BackgroundColor #FFFFFF
+skinparam RoundCorner 8
+skinparam ArrowColor #333333
+skinparam ArrowFontSize 11
+skinparam ArrowFontColor #333333
+skinparam ArrowThickness 1
+skinparam TitleFontSize 14
+skinparam LegendBackgroundColor #FAFAFA
+skinparam LegendBorderColor #9E9E9E
+skinparam LegendFontSize 11
+
+skinparam note {
+  BackgroundColor #F5F5F5
+  BorderColor #9E9E9E
+  FontSize 11
+}
+skinparam actor {
+  BorderColor #333333
+  BackgroundColor #FFFFFF
+  FontSize 12
+}
+skinparam usecase {
+  BorderColor #333333
+  BackgroundColor #F2F4F7
+  FontSize 12
+}
+skinparam rectangle {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+  FontSize 12
+}
+skinparam package {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+  FontSize 12
+}
+skinparam component {
+  BorderColor #333333
+  BackgroundColor #F2F4F7
+  FontSize 12
+}
+skinparam interface {
+  BorderColor #333333
+  BackgroundColor #FFFFFF
+}
+skinparam node {
+  BorderColor #333333
+  BackgroundColor #F7F7F7
+  FontSize 12
+}
+skinparam database {
+  BorderColor #333333
+  BackgroundColor #F2F4F7
+  FontSize 12
+}
+skinparam artifact {
+  BorderColor #333333
+  BackgroundColor #FFFFFF
+  FontSize 11
+}
+skinparam cloud {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+}
+skinparam class {
+  BorderColor #333333
+  BackgroundColor #FFFFFF
+  HeaderBackgroundColor #ECEFF3
+  FontSize 12
+  AttributeFontSize 11
+  StereotypeFontSize 10
+}
+skinparam stereotype {
+  CBackgroundColor #FFFFFF
+}
+skinparam sequence {
+  ParticipantBorderColor #333333
+  ParticipantBackgroundColor #F2F4F7
+  ActorBorderColor #333333
+  ActorBackgroundColor #FFFFFF
+  LifeLineBorderColor #8A8A8A
+  LifeLineBackgroundColor #ECEFF3
+  GroupBorderColor #555555
+  GroupBackgroundColor #F5F5F5
+  GroupHeaderFontColor #1A1A1A
+  BoxBorderColor #9E9E9E
+  BoxBackgroundColor #FAFAFA
+  DividerBackgroundColor #ECEFF3
+  DividerBorderColor #9E9E9E
+  ReferenceBackgroundColor #FFFFFF
+  ParticipantFontSize 12
+  ArrowFontSize 11
+}
+skinparam activity {
+  BorderColor #333333
+  BackgroundColor #F2F4F7
+  DiamondBorderColor #333333
+  DiamondBackgroundColor #FFFFFF
+  StartColor #1A1A1A
+  EndColor #1A1A1A
+  BarColor #1A1A1A
+  FontSize 12
+}
+skinparam partition {
+  BorderColor #555555
+  BackgroundColor #FFFFFF
+}
+skinparam swimlane {
+  BorderColor #555555
+  TitleFontSize 12
+}
