@@ -144,7 +144,7 @@ export default function ResponseStrategies({ d, other, direction }: { d: Directi
 
       {progress && (
         <div className="sandbox-strat-prog" role="status">
-          <div className="bar"><i style={{ width: `${Math.round(progress.frac * 100)}%` }} /></div>
+          <div className="bar"><i style={{ transform: `scaleX(${progress.frac.toFixed(3)})` }} /></div>
           <span>{Math.round(progress.frac * 100)}% · {progress.label}</span>
         </div>
       )}
