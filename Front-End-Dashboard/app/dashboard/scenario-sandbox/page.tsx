@@ -40,6 +40,7 @@ import {
 } from "./scenarios/adapter";
 import ScenarioPanel, { TimeField, type DirectionScenarioData, type SkipPlan } from "./components/ScenarioPanel";
 import TrendCharts from "./components/TrendCharts";
+import ResponseStrategies from "./components/ResponseStrategies";
 import { recentAverage } from "./trends";
 import { candidatesFrom, HOTSPOT_FAMILIES, SCENARIO_DRAG_TYPE, SITE_FAMILIES, type Hotspots, type PickResult, type ResolvedPlace, type ScenarioDrop, type SiteOption } from "./components/placement";
 import { defaultOperatorLane, defaultVariant, getTemplate, type FamilyKey, type ScenarioVariant } from "./scenarios/catalogue";
@@ -3817,6 +3818,7 @@ export default function AiSandboxPage() {
               return (
                 <section key={dn} className="sandbox-dir-card" data-dir={dn}>
                   <RecoCard rec={recommendations[dn]} dataReco={dn} />
+                  <ResponseStrategies d={d} other={byDirection[dn === "NB" ? "SB" : "NB"]} direction={dn} />
                   <DirectionNotes d={d} direction={dn} />
                   {/* With events the comparison needs no capture: it is the same run without them (eventCompare). */}
                   {d.metrics && (d.eventCompare || (d.baseline && d.anyChange)) ? (
@@ -3833,6 +3835,7 @@ export default function AiSandboxPage() {
           ) : (
             <>
               <RecoCard rec={recommendation} />
+              <ResponseStrategies d={focused} other={byDirection[focusDirection === "NB" ? "SB" : "NB"]} direction={focusDirection} />
               {focused.metrics && !focused.metrics.warm && (
                 <p className="sandbox-live-note" title="The road is still filling, so these figures are not yet the scenario.">
                   Warming up · {Math.max(0, Math.ceil(WARMUP_S - focused.metrics.elapsedS))}s remaining

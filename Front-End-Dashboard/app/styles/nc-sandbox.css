@@ -1490,3 +1490,63 @@
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
 }
 .ds-main .sandbox-page .sandbox-rail-row .sandbox-rail-text .sandbox-rail-sum.is-idle { font-weight: 500 !important; color: var(--text-muted) !important; }
+
+/* ── Response strategies (Specific Objective 1, 12 Dec 2026) ────────────────────────────────────────────────────
+   Under the live recommendation: the responses the sandbox can simulate, ranked against doing nothing. */
+.sandbox-strat {
+  display: grid;
+  min-width: 0;
+  max-width: 100%;
+  box-sizing: border-box;
+  gap: 10px;
+  padding: 14px 16px;
+  border: 1px solid var(--border-default);
+  border-radius: 12px;
+  background: color-mix(in srgb, var(--bg-surface-solid) 70%, transparent);
+}
+.sandbox-strat-head { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0; }
+.sandbox-strat-head b { font-size: var(--fs-body); font-weight: 600; color: var(--text-primary); }
+.sandbox-strat-head .sandbox-note-icon { color: var(--action); }
+.sandbox-strat-head .sandbox-strat-run { margin-left: auto; padding: 6px 14px; }
+.sandbox-strat-hint { margin: 0; font-size: var(--fs-label); color: var(--text-secondary); }
+.sandbox-strat-prog { display: grid; gap: 6px; font-size: var(--fs-label); color: var(--text-secondary); }
+.sandbox-strat-prog .bar { height: 6px; border-radius: 3px; background: var(--border-default); overflow: hidden; }
+.sandbox-strat-prog .bar i { display: block; height: 100%; background: var(--action); transition: width 0.2s ease-out; }
+.sandbox-strat-pick {
+  display: grid;
+  gap: 4px;
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: color-mix(in srgb, var(--color-success) 9%, transparent);
+}
+.sandbox-strat-pick.neutral { background: color-mix(in srgb, var(--action) 7%, transparent); }
+.sandbox-strat-pick .k {
+  font-size: var(--fs-label);
+  font-weight: 600;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  color: var(--color-success);
+}
+.sandbox-strat-pick.neutral .k { color: var(--action); }
+.sandbox-strat-pick b { font-size: var(--fs-body); font-weight: 600; color: var(--text-primary); }
+.sandbox-strat-pick p { margin: 0; font-size: var(--fs-label); line-height: 1.55; color: var(--text-primary); }
+.sandbox-strat-pick p.how { color: var(--text-secondary); }
+.sandbox-strat-pick p.caveat { color: var(--color-warning); }
+.sandbox-strat-pick p.clear { margin-top: 4px; color: var(--text-secondary); }
+.sandbox-strat-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 0; min-width: 0; }
+.sandbox-strat-list li { padding: 8px 10px; border-bottom: 1px solid var(--border-default); min-width: 0; }
+.sandbox-strat-list li:last-child { border-bottom: 0; }
+.sandbox-strat-list li.is-pick { background: color-mix(in srgb, var(--color-success) 8%, transparent); border-radius: 8px; }
+.sandbox-strat-list .row1 { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.sandbox-strat-list .name { font-size: var(--fs-label); font-weight: 600; color: var(--text-primary); }
+.sandbox-strat-list li.is-pick .name::after { content: " · recommended"; font-weight: 500; color: var(--color-success); }
+.sandbox-strat-list .sandbox-strat-verdict { font-size: var(--fs-label); white-space: nowrap; flex: none; }
+.sandbox-strat-list .sandbox-strat-verdict i { font-style: normal; font-weight: 500; color: var(--text-secondary); }
+.sandbox-strat-list .row2 { margin-top: 2px; font-size: var(--fs-label); color: var(--text-secondary); font-variant-numeric: tabular-nums; }
+.sandbox-strat-verdict { font-weight: 600; }
+.sandbox-strat-verdict.better { color: var(--color-success); }
+.sandbox-strat-verdict.worse { color: var(--color-danger); }
+.sandbox-strat-verdict.no-difference,
+.sandbox-strat-verdict.reference { color: var(--text-secondary); }
+.sandbox-strat-pick p.mine { margin-top: 4px; }
+.sandbox-strat-pick p.mine .sandbox-strat-verdict.no-difference { color: var(--text-secondary); }
